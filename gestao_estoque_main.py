@@ -6587,14 +6587,31 @@ class AppGestaoEstoque:
 
 
     def abrir_gestor_buffet(self):
-        """Abre o painel de gestão inteligente do Buffet (Regra Fixos/Rotativos)."""
-        # [DEPURAÇÃO] O arquivo era salvo na "pasta atual" do terminal. Abrindo o programa
-        # por um atalho (outra pasta), a seleção de sabores "sumia". Agora fica sempre
-        # na pasta do programa (e ainda lê o arquivo antigo, se existir).
+        """
+        🍦 Gerenciador Inteligente de Buffet: dos sabores marcados, os que MAIS SAEM ficam ★ FIXOS nas cubas e o resto
+        ↻ RODA. [DEPURAÇÃO BUFFET 11/2026] Mede em litros (caixa de 5 L conta metade da de 10 L), não prejudica
+        sabor novo, não dá vaga a produto inativo, desempate fixo, avisa falha do banco (antes mostrava tudo como
+        "rotativo, consumo zero"), lembra os dias e as vagas, símbolos que aparecem no Linux (o 🔄 virava um
+        quadrado), procura no seletor de sabores, e não abre a janela duas vezes.
+        """
+        janela = getattr(self, '_janela_buffet', None)
+        if janela is not None:
+            try:
+                if janela.winfo_exists():
+                    janela.deiconify(); janela.lift(); janela.focus_force()
+                    return
+            except tk.TclError:
+                pass
+        # O arquivo fica na pasta do programa (lê também o antigo, da "pasta atual", se ainda existir)
         ARQUIVO_CONFIG_BUFFET = os.path.join(PASTA_DO_PROGRAMA, 'config_sabores_buffet.json')
         ARQUIVO_ANTIGO = os.path.abspath('config_sabores_buffet.json')
+        ARQUIVO_PREFS = os.path.join(PASTA_DO_PROGRAMA, 'config_buffet_preferencias.json')
+        # ★ ↻ ⚠ ⚖ ✖ existem na fonte padrão do Linux (DejaVu); 🔄 📏 🚫 viravam quadradinho na tabela
+        FIXO, ROTATIVO = "★ FIXO", "↻ ROTATIVO"
 
-        # Funções internas para gerenciar o "Cérebro" de seleção
+        def br(valor, casas=1):
+            return fmt_num(valor, casas).replace('.', ',')
+
         def carregar_ids_salvos():
             for caminho in (ARQUIVO_CONFIG_BUFFET, ARQUIVO_ANTIGO):
                 if os.path.exists(caminho):
@@ -6606,161 +6623,270 @@ class AppGestaoEstoque:
                         logger.warning(f"Arquivo de sabores do buffet ilegível ({caminho}): {e}")
             return []
 
-        def salvar_ids_config(lista_ids):
-            with open(ARQUIVO_CONFIG_BUFFET, 'w', encoding='utf-8') as f:
-                json.dump(lista_ids, f)
+        def gravar_json(caminho, dados):
+            """Grava inteiro ou nada (antes, se o programa fechasse no meio, a seleção de sabores se perdia)."""
+            tmp = caminho + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(dados, f)
+            os.replace(tmp, caminho)
+
+        def ler_prefs():
+            try:
+                with open(ARQUIVO_PREFS, 'r', encoding='utf-8') as f:
+                    p = json.load(f)
+                return int(p.get('dias', 90)), int(p.get('vagas', 36))
+            except (OSError, ValueError, TypeError, AttributeError):
+                return 90, 36
 
         popup = Toplevel(self.root)
+        self._janela_buffet = popup
         popup.title("🍦 Gerenciador Inteligente de Buffet")
-        popup.geometry("1000x600")
+        popup.geometry("1180x660")
+        popup.minsize(820, 420)
         popup.transient(self.root)
 
-        # --- Controle Superior ---
-        frame_topo = ttk.Frame(popup, padding="15")
+        # --- Controle superior ---
+        frame_topo = ttk.Frame(popup, padding=(15, 12, 15, 4))
         frame_topo.pack(fill=tk.X)
-
+        dias_salvos, vagas_salvas = ler_prefs()
         ttk.Label(frame_topo, text="Analisar últimos:").pack(side=tk.LEFT)
-        spin_dias = ttk.Spinbox(frame_topo, from_=30, to=365, width=5)
-        spin_dias.set(90)
+        spin_dias = ttk.Spinbox(frame_topo, from_=30, to=365, increment=15, width=5)
+        spin_dias.set(dias_salvos)
         spin_dias.pack(side=tk.LEFT, padx=5)
-        ttk.Label(frame_topo, text="dias.").pack(side=tk.LEFT)
-
-        ttk.Label(frame_topo, text="| Vagas FIXAS:").pack(side=tk.LEFT, padx=(10, 5))
+        ttk.Label(frame_topo, text="dias").pack(side=tk.LEFT)
+        ttk.Label(frame_topo, text="   Vagas FIXAS (cubas):").pack(side=tk.LEFT, padx=(10, 5))
         spin_vagas = ttk.Spinbox(frame_topo, from_=1, to=100, width=5)
-        spin_vagas.set(36)
+        spin_vagas.set(vagas_salvas)
         spin_vagas.pack(side=tk.LEFT, padx=5)
+        ttk.Button(frame_topo, text="↻ Atualizar tabela", command=lambda: gerar_analise()).pack(side=tk.LEFT, padx=10)
+        ttk.Button(frame_topo, text="🛠️ Selecionar sabores do buffet", command=lambda: abrir_seletor_manual()).pack(side=tk.RIGHT, padx=5)
+        for spin in (spin_dias, spin_vagas):
+            spin.bind('<Return>', lambda e: gerar_analise())
+            spin.bind('<<Increment>>', lambda e: popup.after(10, gerar_analise))
+            spin.bind('<<Decrement>>', lambda e: popup.after(10, gerar_analise))
 
-        btn_processar = ttk.Button(frame_topo, text="🔄 Atualizar Tabela", command=lambda: gerar_analise())
-        btn_processar.pack(side=tk.LEFT, padx=10)
-
-        # NOVO BOTÃO: SELETOR MANUAL
-        btn_seletor = ttk.Button(frame_topo, text="🛠️ Selecionar Sabores do Buffet", command=lambda: abrir_seletor_manual())
-        btn_seletor.pack(side=tk.RIGHT, padx=5)
+        legenda = ttk.Label(popup, padding=(15, 0, 15, 4), foreground='#55625F', wraplength=1100, justify=tk.LEFT,
+                            text=f"{FIXO} = fica sempre numa cuba (os que mais saem)   ·   {ROTATIVO} = entra quando abre vaga.   "
+                                 "Medido pelas compras (notas) do período: em litros quando o nome diz o tamanho da caixa "
+                                 "(CX 10L, CX 5L). Sabor novo é medido desde a 1ª compra.")
+        legenda.pack(fill=tk.X)
 
         # --- Tabela ---
-        frame_tabela = ttk.Frame(popup, padding="10")
+        frame_tabela = ttk.Frame(popup, padding=(10, 4, 10, 4))
         frame_tabela.pack(fill=tk.BOTH, expand=True)
-
-        cols = ('Posição', 'Status no Buffet', 'Sabor (Produto Mestre)', 'Unidades Compradas', 'UMD (Consumo/Dia)')
-        tree = ttk.Treeview(frame_tabela, columns=cols, show='headings', selectmode='none')
-
-        tree.heading('Posição', text='#'); tree.column('Posição', width=40, anchor='center')
-        tree.heading('Status no Buffet', text='Status no Buffet'); tree.column('Status no Buffet', width=150, anchor='center')
-        tree.heading('Sabor (Produto Mestre)', text='Sabor (Produto Mestre)'); tree.column('Sabor (Produto Mestre)', width=350)
-        tree.heading('Unidades Compradas', text='Unid. Compradas'); tree.column('Unidades Compradas', width=150, anchor='center')
-        tree.heading('UMD (Consumo/Dia)', text='UMD (Velocidade Diária)'); tree.column('UMD (Consumo/Dia)', width=150, anchor='center')
-
+        cols = ('pos', 'status', 'sabor', 'caixas', 'semana', 'cada', 'obs')
+        tree = ttk.Treeview(frame_tabela, columns=cols, show='headings', selectmode='browse')
+        cabecalhos = {'pos': ('#', 40, 'center'), 'status': ('Status no buffet', 120, 'center'),
+                      'sabor': ('Sabor (produto do estoque)', 330, 'w'), 'caixas': ('Caixas compradas', 120, 'center'),
+                      'semana': ('Litros por semana', 125, 'center'), 'cada': ('1 caixa a cada', 110, 'center'),
+                      'obs': ('Observação', 260, 'w')}
+        try:   # a coluna fica do tamanho do título (antes "UMD (Velocidade Diária)" aparecia cortado)
+            import tkinter.font as tkfont
+            fonte_cab = tkfont.Font(font=ttk.Style().lookup('Treeview.Heading', 'font') or 'TkHeadingFont')
+        except (tk.TclError, ImportError):
+            fonte_cab = None
+        for c, (titulo, largura, ancora) in cabecalhos.items():
+            tree.heading(c, text=titulo)
+            if fonte_cab is not None:
+                largura = max(largura, fonte_cab.measure('Caixas por semana' if c == 'semana' else titulo) + 24)
+            tree.column(c, width=largura, minwidth=40, anchor=ancora, stretch=(c in ('sabor', 'obs')))
         tree.tag_configure('fixo', background='#e6f4ea')
         tree.tag_configure('rotativo', background='#fff3cd')
-
+        tree.tag_configure('sem_compra', background='#f1f3f2', foreground='#55625F')
         sb = ttk.Scrollbar(frame_tabela, orient="vertical", command=tree.yview)
         tree.configure(yscrollcommand=sb.set)
         tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         sb.pack(side=tk.RIGHT, fill=tk.Y)
 
+        resumo = ttk.Label(popup, padding=(15, 4, 15, 12), wraplength=1100, justify=tk.LEFT)
+        resumo.pack(fill=tk.X)
+        popup.bind('<Configure>', lambda e: (legenda.configure(wraplength=max(popup.winfo_width() - 40, 300)),
+                                             resumo.configure(wraplength=max(popup.winfo_width() - 40, 300))) if e.widget is popup else None)
+        estado = {'ultimo': None}
+
         def gerar_analise():
-            for i in tree.get_children(): tree.delete(i)
-
+            for i in tree.get_children():
+                tree.delete(i)
+            resumo.configure(text='', foreground='')
             ids_permitidos = carregar_ids_salvos()
-
-            # Se o arquivo não existir ou estiver vazio, avisa o usuário
             if not ids_permitidos:
-                tree.insert("", "end", values=("", "⚠️ Nenhum sabor selecionado.", "Clique em 'Selecionar Sabores' acima para começar.", "", ""))
+                tree.insert("", "end", values=("", "", "⚠ Nenhum sabor selecionado.", "", "", "", "Clique em “Selecionar sabores do buffet”."))
                 return
-
             try:
-                dias = int(spin_dias.get())
-                vagas = int(spin_vagas.get())
-                if dias <= 0 or vagas <= 0: raise ValueError
+                dias = int(str(spin_dias.get()).strip())
+                vagas = int(str(spin_vagas.get()).strip())
+                if not (1 <= dias <= 3650) or not (1 <= vagas <= 500):
+                    raise ValueError
             except ValueError:
-                messagebox.showerror("Erro", "Dias e Vagas devem ser números inteiros maiores que zero.", parent=popup)
+                messagebox.showerror("Erro", "Dias e vagas precisam ser números inteiros maiores que zero.", parent=popup)
                 return
-
-            dados = list(database.gerar_ranking_sabores_buffet(dias, ids_permitidos) or [])
-            # [DEPURAÇÃO 2] sabores escolhidos que NÃO foram comprados no período também aparecem
-            # (no fim, como rotativos com consumo zero); antes sumiam da lista
-            com_compra = {d.get('ProdutoID') for d in dados}
-            nomes_por_id = {d['id']: n for n, d in self.mapa_produtos_mestre_contagem.items()}
-            for pid in ids_permitidos:
-                if pid not in com_compra and pid in nomes_por_id:
-                    dados.append({'ProdutoID': pid, 'NomeProduto': nomes_por_id[pid], 'TotalComprado': 0, 'UMD': 0})
-
-            if not dados:
-                tree.insert("", "end", values=("", "Sem dados de compra neste período.", "Nenhum dos sabores selecionados foi comprado nesses dias.", "", ""))
-                return
-
-            for index, item in enumerate(dados):
-                posicao = index + 1
-                if posicao <= vagas and float(item.get('UMD') or 0) > 0:   # sem compra nunca vira FIXO
-                    status, tag = "⭐ FIXO", "fixo"
-                else:
-                    status, tag = "🔄 ROTATIVO", "rotativo"
-
-                umd_fmt = f"{float(item['UMD'] or 0):.4f}"
-                comprado_fmt = f"{float(item['TotalComprado'] or 0):.2f}".rstrip('0').rstrip('.')
-
-                tree.insert("", "end", values=(posicao, status, item['NomeProduto'], comprado_fmt, umd_fmt), tags=(tag,))
+            try:
+                r = database.ranking_buffet(dias, ids_permitidos)
+            except Exception as e:
+                tree.insert("", "end", values=("", "", "✖ Não consegui ler as compras no banco.", "", "", "", "Confira a rede/servidor e atualize."))
+                resumo.configure(text="Não consegui ler o banco de dados: a tabela não está certa agora. Atualize daqui a pouco.", foreground='#c62828')
+                return self.falha_banco("as compras dos sabores do buffet", e, popup)
+            try:
+                gravar_json(ARQUIVO_PREFS, {'dias': dias, 'vagas': vagas})     # abre do mesmo jeito da próxima vez
+            except OSError as e:
+                logger.warning(f"Não consegui guardar dias/vagas do buffet: {e}")
+            litros = r['unidade'] == 'litros'
+            tree.heading('semana', text='Litros por semana' if litros else 'Caixas por semana')
+            itens = r['itens']
+            comum = None
+            if litros:
+                tamanhos = [it['LitrosCaixa'] for it in itens if it['Caixas'] > 0]
+                comum = max(set(tamanhos), key=lambda t: (tamanhos.count(t), t)) if tamanhos else None
+            n_fixos = 0
+            for pos, it in enumerate(itens, start=1):
+                tem = it['Caixas'] > 0
+                fixo = tem and pos <= vagas
+                n_fixos += fixo
+                obs = []
+                if not tem:
+                    obs.append("sem compra no período")
+                if it['Novo'] and tem:
+                    obs.append(f"novo: 1ª compra {it['PrimeiraCompra']:%d/%m} (medido em {it['DiasBase']} dias)")
+                if litros and it['LitrosEstimado']:
+                    obs.append(f"o nome não diz o tamanho: considerei {br(it['LitrosCaixa'], 1).replace(',0', '')} L")
+                elif litros and comum and it['LitrosCaixa'] != comum:
+                    obs.append(f"caixa de {br(it['LitrosCaixa'], 1).replace(',0', '')} L")
+                cada = ''
+                if it['CaixasDia'] > 0:
+                    d = 1 / it['CaixasDia']
+                    cada = f"{br(d, 1)} dias" if d >= 1 else "menos de 1 dia"
+                tree.insert("", "end", iid=str(it['ProdutoID']), tags=('fixo' if fixo else 'rotativo' if tem else 'sem_compra',),
+                            values=(pos, FIXO if fixo else ROTATIVO, it['NomeProduto'], fmt_qtd(it['Caixas']) if tem else '0',
+                                    br(it['Medida'] * 7, 1) if tem else '—', cada or '—', ' · '.join(obs)))
+            com_compra = sum(1 for it in itens if it['Caixas'] > 0)
+            linhas = [f"{len(itens)} sabores marcados · {vagas} vagas fixas → {n_fixos} {FIXO.split()[0]} fixos e "
+                      f"{len(itens) - n_fixos} {ROTATIVO.split()[0]} rotativos  ·  compras de {r['desde']:%d/%m/%Y} a "
+                      f"{r['ate']:%d/%m/%Y} ({r['dias']} dias)  ·  ordem: {'litros' if litros else 'caixas'} que saem por semana"]
+            if itens and len(itens) <= vagas:
+                linhas.append(f"⚠ São {len(itens)} sabores para {vagas} vagas fixas: todos ficam fixos e não sobra rotativo. "
+                              "Diminua as vagas ou marque mais sabores.")
+            elif com_compra < vagas:
+                linhas.append(f"⚠ Só {com_compra} sabores tiveram compra no período: {vagas - com_compra} vaga(s) fixa(s) ficaram sem sabor.")
+            if len(itens) > vagas and itens[vagas - 1]['Caixas'] > 0 and round(itens[vagas - 1]['Medida'], 6) == round(itens[vagas]['Medida'], 6):
+                linhas.append(f"⚖ Empate na última vaga fixa (#{vagas}): {itens[vagas - 1]['NomeProduto']} e {itens[vagas]['NomeProduto']} "
+                              "saem igual. Ficou fixo o comprado por último.")
+            estimados = [it for it in itens if it['LitrosEstimado']]
+            if estimados:
+                linhas.append(f"⚠ {len(estimados)} sabor(es) sem o tamanho da caixa no nome: considerei a caixa mais comum. "
+                              "Para ficar exato, ponha o tamanho no nome (ex.: CX 10L ...).")
+            if r['inativos']:
+                linhas.append(f"⚠ {len(r['inativos'])} sabor(es) marcado(s) estão INATIVOS e não ocupam vaga: {', '.join(r['inativos'][:6])}"
+                              + ('…' if len(r['inativos']) > 6 else '') + ". Desmarque em “Selecionar sabores”.")
+            if r['inexistentes']:
+                linhas.append(f"⚠ {r['inexistentes']} sabor(es) da seleção não existem mais no cadastro (foram apagados).")
+            resumo.configure(text='\n'.join(linhas), foreground='')
+            estado['ultimo'] = r
 
         def abrir_seletor_manual():
-            """Abre uma sub-janela com Checklist para você escolher os produtos reais do Buffet."""
-            win_sel = Toplevel(popup)
-            win_sel.title("Selecione os Produtos que vão para o Buffet")
-            win_sel.geometry("500x600")
-            win_sel.transient(popup)
-            win_sel.grab_set() # Foca o mouse apenas aqui
-
-            ttk.Label(win_sel, text="Marque na lista os verdadeiros sorvetes de massa do Buffet:\n(Pressione e arraste ou clique para marcar vários)", font=("Arial", 10, "bold")).pack(pady=10, padx=10, anchor="w")
-
-            # Lista com Scroll
-            frame_list = ttk.Frame(win_sel, padding="10")
-            frame_list.pack(fill=tk.BOTH, expand=True)
-
-            sb_list = ttk.Scrollbar(frame_list, orient="vertical")
-
-            # selectmode=tk.MULTIPLE permite clicar em vários sem precisar segurar o CTRL
-            listbox = tk.Listbox(frame_list, selectmode=tk.MULTIPLE, yscrollcommand=sb_list.set, font=("Arial", 10))
-            sb_list.config(command=listbox.yview)
-            listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-            sb_list.pack(side=tk.RIGHT, fill=tk.Y)
-
-            # Busca todos os produtos do estoque e organiza em ordem alfabética
+            """Lista de produtos para marcar os sabores que vão para o buffet (com procura e filtro por categoria)."""
             try:
                 produtos = database.listar_produtos_estoque(levantar_erro=True) or []   # [F-15]
             except Exception as e:
-                return self.falha_banco("os produtos", e, win_sel)
-            produtos_ordenados = sorted(produtos, key=lambda x: (x.NomeProduto or '').lower())
+                return self.falha_banco("os produtos", e, popup)
+            win_sel = Toplevel(popup)
+            win_sel.title("Selecione os sabores que vão para o buffet")
+            win_sel.geometry("620x680")
+            win_sel.transient(popup)
+            win_sel.grab_set()
+            marcados = set(carregar_ids_salvos())
+            existentes = {p.ProdutoID for p in produtos}
+            # produto inativo só aparece se estava marcado (para poder desmarcar)
+            lista = sorted(((p.ProdutoID, (p.NomeProduto or '').strip() or f"Produto {p.ProdutoID}", getattr(p, 'Categoria', None) or 'Geral',
+                             produto_inativo(p)) for p in produtos if not produto_inativo(p) or p.ProdutoID in marcados),
+                           key=lambda x: x[1].lower())
+            categorias = sorted({c for _, _, c, _ in lista}, key=str.lower)
 
-            mapa_indice_id = {}
-            ids_salvos = carregar_ids_salvos()
+            ttk.Label(win_sel, text="Clique nos sabores de massa que vão para o buffet (clique de novo para desmarcar).",
+                      font=("Arial", 10, "bold"), wraplength=580).pack(pady=(10, 4), padx=10, anchor="w")
+            filtros = ttk.Frame(win_sel, padding=(10, 0))
+            filtros.pack(fill=tk.X)
+            ttk.Label(filtros, text="Procurar:").pack(side=tk.LEFT)
+            var_busca = tk.StringVar()
+            ent = ttk.Entry(filtros, textvariable=var_busca, width=22)
+            ent.pack(side=tk.LEFT, padx=5)
+            var_cat = tk.StringVar(value="Todas as categorias")
+            combo = ttk.Combobox(filtros, textvariable=var_cat, state='readonly', width=20, values=["Todas as categorias"] + categorias)
+            combo.pack(side=tk.LEFT, padx=5)
+            var_so = tk.BooleanVar(value=False)
+            ttk.Checkbutton(filtros, text="só os marcados", variable=var_so, command=lambda: filtrar()).pack(side=tk.LEFT, padx=5)
 
-            for idx, p in enumerate(produtos_ordenados):
-                # Mostra o nome do produto na lista
-                listbox.insert(tk.END, f"{p.NomeProduto} (Cat: {getattr(p, 'Categoria', None) or 'Geral'})")
-                # Salva o ID verdadeiro dele escondido na memória
-                mapa_indice_id[idx] = p.ProdutoID
+            frame_list = ttk.Frame(win_sel, padding="10")
+            frame_list.pack(fill=tk.BOTH, expand=True)
+            sb_list = ttk.Scrollbar(frame_list, orient="vertical")
+            listbox = tk.Listbox(frame_list, selectmode=tk.MULTIPLE, yscrollcommand=sb_list.set, font=("Arial", 10), activestyle='none',
+                                 exportselection=False)
+            sb_list.config(command=listbox.yview)
+            listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+            sb_list.pack(side=tk.RIGHT, fill=tk.Y)
+            lbl_conta = ttk.Label(win_sel, padding=(10, 0))
+            lbl_conta.pack(fill=tk.X)
+            visiveis = []
 
-                # Se ele já estava selecionado antes, já deixa azulzinho
-                if p.ProdutoID in ids_salvos:
-                    listbox.selection_set(idx)
+            def contar():
+                fora = len([i for i in marcados if i not in existentes])
+                lbl_conta.configure(text=f"{len([i for i in marcados if i in existentes])} sabores marcados"
+                                         + (f"  ·  {fora} da seleção antiga não existem mais (saem ao salvar)" if fora else ""))
+
+            def filtrar(*_):
+                termo = sem_acento(var_busca.get()).strip()
+                cat = var_cat.get()
+                listbox.delete(0, tk.END)
+                visiveis.clear()
+                for pid, nome, categoria, inativo in lista:
+                    if cat != "Todas as categorias" and categoria != cat:
+                        continue
+                    if var_so.get() and pid not in marcados:
+                        continue
+                    alvo = sem_acento(nome)
+                    if termo and termo not in alvo:
+                        continue
+                    visiveis.append(pid)
+                    listbox.insert(tk.END, f"{nome}   ·   {categoria}" + ("   (inativo)" if inativo else ""))
+                    if pid in marcados:
+                        listbox.selection_set(tk.END)
+                contar()
+
+            def ao_clicar(_):
+                sel = set(listbox.curselection())
+                for idx, pid in enumerate(visiveis):
+                    if idx in sel:
+                        marcados.add(pid)
+                    else:
+                        marcados.discard(pid)
+                contar()
+
+            listbox.bind('<<ListboxSelect>>', ao_clicar)
+            var_busca.trace_add('write', filtrar)
+            combo.bind('<<ComboboxSelected>>', filtrar)
 
             def salvar_selecao():
-                selecionados_idx = listbox.curselection()
-                # Converte a seleção da tela para os IDs verdadeiros do banco
-                ids_para_salvar = [mapa_indice_id[i] for i in selecionados_idx]
-
+                ids_para_salvar = sorted(i for i in marcados if i in existentes)
                 try:
-                    salvar_ids_config(ids_para_salvar)
+                    gravar_json(ARQUIVO_CONFIG_BUFFET, ids_para_salvar)
                 except OSError as e:
                     messagebox.showerror("Erro", f"Não foi possível salvar a seleção:\n{e}", parent=win_sel)
                     return
-                messagebox.showinfo("Sucesso", f"{len(ids_para_salvar)} sabores configurados para análise de Buffet!", parent=win_sel)
-
+                messagebox.showinfo("Sucesso", f"{len(ids_para_salvar)} sabores marcados para o buffet.", parent=win_sel)
                 win_sel.destroy()
-                gerar_analise() # Atualiza a tabela na mesma hora!
+                gerar_analise()
 
-            ttk.Button(win_sel, text="💾 Salvar Seleção", command=salvar_selecao).pack(pady=15, fill=tk.X, padx=20, ipady=5)
+            botoes = ttk.Frame(win_sel, padding=(20, 8, 20, 15))
+            botoes.pack(fill=tk.X)
+            ttk.Button(botoes, text="💾 Salvar seleção", command=salvar_selecao).pack(side=tk.RIGHT, ipady=4)
+            ttk.Button(botoes, text="Cancelar", command=win_sel.destroy).pack(side=tk.RIGHT, padx=8, ipady=4)
+            win_sel.bind('<Escape>', lambda e: win_sel.destroy())
+            filtrar()
+            ent.focus_set()
+            self._seletor_buffet = {'janela': win_sel, 'listbox': listbox, 'busca': var_busca, 'categoria': var_cat, 'so': var_so,
+                                    'marcados': marcados, 'visiveis': visiveis, 'filtrar': filtrar, 'salvar': salvar_selecao, 'conta': lbl_conta}
 
-        # Roda a primeira vez automaticamente
+        self._buffet = {'janela': popup, 'tree': tree, 'resumo': resumo, 'dias': spin_dias, 'vagas': spin_vagas,
+                        'atualizar': gerar_analise, 'seletor': abrir_seletor_manual, 'estado': estado}
         gerar_analise()
 
     def abrir_popup_historico_compras(self, event):

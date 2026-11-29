@@ -72,7 +72,7 @@ Legenda: ✅ já existe na Web/app (só conferir) · 🧪 pronto na Web, falta v
 | Gerar sugestão (pontos A/B, janela de dias), ver o cálculo | Gestão › Sugestão (app usa o automático na lista) | 🟡 |
 | Exportar sugestão (Excel) | Gestão › Sugestão (baixar) | ⬜ |
 | Pedido por fornecedor + mensagem WhatsApp + Excel | App › Orçar faz o pedido por fornecedor | 🟡 |
-| 🍦 Buffet: top sabores e seleção de sabores | Gestão › Sugestão › Buffet | ⬜ |
+| 🍦 Buffet: top sabores e seleção de sabores (depurado 11/2026 no PC: litros 5L×10L, sabor novo, inativo, empate, erro do banco; regra em `database.ranking_buffet` para levar à Web) | Gestão › Sugestão › Buffet | ⬜ |
 
 ### 1.6 Solicitações dos líderes
 | Função | Na Web | Status |

@@ -9519,6 +9519,119 @@ def gerar_ranking_sabores_buffet(dias_analise=90, lista_ids_permitidos=None):
     finally:
         if conn: conn.close()
         
+# ==============================================================================
+# [BUFFET] 🍦 Gerenciador Inteligente de Buffet: quais sabores ficam FIXOS nas cubas e quais rodam
+# ==============================================================================
+# Mede o quanto cada sabor marcado SAI pelas compras (notas) do período. Correções da depuração (11/2026):
+#   - mede em LITROS quando o nome diz o tamanho (CX 10L, CX 5L): uma caixa de 5 L conta metade de uma de 10 L
+#     (antes 5 caixas de 5 L passavam na frente de 4 de 10 L);
+#   - sabor NOVO (1ª compra dentro do período) divide pelos dias desde a 1ª compra (mínimo 30), e não pelo
+#     período inteiro (antes um sabor novo que vende bem ficava lá embaixo);
+#   - produto INATIVO não ocupa vaga; produto apagado é avisado; empate tem desempate fixo (o comprado por último
+#     primeiro, depois o nome) — antes a ordem do empate mudava a cada atualização;
+#   - falha do banco levanta erro (antes a tela mostrava tudo como "rotativo, consumo zero").
+BUFFET_DIAS_MINIMOS_NOVO = 30
+
+
+def litros_no_nome(nome):
+    """Litros de UMA caixa pelo nome ('CX 10L Creme' -> 10; 'Pote 1,5 L' -> 1.5; 'CX 500ML' -> 0.5); None se não diz."""
+    import re as _re
+    t = str(nome or '')
+    m = _re.search(r'(?<![\d,.])(\d+(?:[.,]\d+)?)\s*(ML|L|LT|LTS|LITROS?)\b', t, _re.I)
+    if not m:
+        return None
+    v = Decimal(m.group(1).replace(',', '.'))
+    if m.group(2).upper() == 'ML':
+        v = v / 1000
+    return v if 0 < v <= 100 else None
+
+
+def ranking_buffet(dias_analise, ids_marcados, hoje=None):
+    """
+    Ranking dos sabores marcados para o buffet. Devolve
+      {'itens': [{'ProdutoID', 'NomeProduto', 'Categoria', 'Caixas', 'LitrosCaixa', 'LitrosEstimado', 'DiasBase', 'Novo',
+                  'PrimeiraCompra', 'UltimaCompra', 'CaixasDia', 'Medida'}],   (na ordem: o que mais sai primeiro)
+       'unidade': 'litros' | 'caixas', 'desde': date, 'ate': date, 'dias': int,
+       'inativos': [nomes], 'inexistentes': int}
+    Levanta Exception se o banco falhar.
+    """
+    hoje = _como_data(hoje) or date.today()
+    dias = int(dias_analise)
+    if dias <= 0:
+        raise ValueError("Dias precisa ser maior que zero.")
+    ids = []
+    for x in ids_marcados or []:
+        try:
+            x = int(x)
+        except (TypeError, ValueError):
+            continue
+        if x not in ids:
+            ids.append(x)
+    desde = hoje - timedelta(days=dias - 1)
+    saida = {'itens': [], 'unidade': 'caixas', 'desde': desde, 'ate': hoje, 'dias': dias, 'inativos': [], 'inexistentes': 0}
+    if not ids:
+        return saida
+    conn = get_db_connection()
+    if not conn:
+        raise Exception("Falha de conexão com o banco de dados.")
+    try:
+        cursor = conn.cursor()
+        produtos, compras = {}, {}
+        for k in range(0, len(ids), 500):          # SQL Server aceita no máximo 2100 parâmetros
+            parte = ids[k:k + 500]
+            marcas = ','.join('?' * len(parte))
+            cursor.execute(f"SELECT ProdutoID, NomeProduto, Categoria FROM ProdutosEstoque WHERE ProdutoID IN ({marcas})", *parte)
+            for pid, nome, cat in cursor.fetchall():
+                produtos[int(pid)] = {'nome': (nome or '').strip() or f"Produto {pid}", 'categoria': cat or 'Geral'}
+            cursor.execute(f"""
+                SELECT PF.ProdutoID, NF.DataEmissao, INI.Quantidade
+                FROM ItensNotaFiscalEntrada INI
+                JOIN NotasFiscaisEntrada NF ON INI.NotaID = NF.NotaID
+                JOIN ProdutosFornecedor PF ON INI.ProdutoFornecedorID = PF.ProdutoFornecedorID
+                WHERE PF.ProdutoID IN ({marcas}) AND INI.Quantidade > 0
+            """, *parte)
+            for pid, dt, qtd in cursor.fetchall():
+                dt = _como_data(dt)
+                if dt and dt <= hoje:
+                    compras.setdefault(int(pid), []).append((dt, _dec(qtd)))
+        inativos = ids_produtos_inativos(cursor)
+    finally:
+        conn.close()
+    saida['inexistentes'] = sum(1 for i in ids if i not in produtos)
+    saida['inativos'] = sorted((produtos[i]['nome'] for i in ids if i in produtos and i in inativos), key=str.lower)
+    itens = []
+    for pid in ids:
+        if pid not in produtos or pid in inativos:
+            continue
+        lista = compras.get(pid, [])
+        primeira = min((d for d, _ in lista), default=None)
+        no_periodo = [(d, q) for d, q in lista if d >= desde]
+        caixas = sum((q for _, q in no_periodo), Decimal('0'))
+        novo = bool(primeira and primeira >= desde)
+        dias_base = min(dias, max(BUFFET_DIAS_MINIMOS_NOVO, (hoje - primeira).days + 1)) if novo else dias
+        itens.append({'ProdutoID': pid, 'NomeProduto': produtos[pid]['nome'], 'Categoria': produtos[pid]['categoria'],
+                      'Caixas': caixas, 'LitrosCaixa': litros_no_nome(produtos[pid]['nome']), 'LitrosEstimado': False,
+                      'DiasBase': dias_base, 'Novo': novo, 'PrimeiraCompra': primeira,
+                      'UltimaCompra': max((d for d, _ in no_periodo), default=None),
+                      'CaixasDia': caixas / dias_base if caixas > 0 else Decimal('0')})
+    # Litros: se pelo menos um sabor com compra diz o tamanho no nome, todos são medidos em litros
+    # (quem não diz fica com o tamanho mais comum entre os outros, e a tela avisa)
+    tamanhos = [it['LitrosCaixa'] for it in itens if it['LitrosCaixa'] and it['Caixas'] > 0]
+    if tamanhos:
+        saida['unidade'] = 'litros'
+        comum = max(set(tamanhos), key=lambda t: (tamanhos.count(t), t))
+        for it in itens:
+            if not it['LitrosCaixa']:
+                it['LitrosCaixa'], it['LitrosEstimado'] = comum, True
+            it['Medida'] = it['CaixasDia'] * it['LitrosCaixa']
+    else:
+        for it in itens:
+            it['Medida'] = it['CaixasDia']
+    itens.sort(key=lambda it: (-it['Medida'], -(it['UltimaCompra'].toordinal() if it['UltimaCompra'] else 0), it['NomeProduto'].lower()))
+    saida['itens'] = itens
+    return saida
+
+
 def listar_configuracoes_pico_diario():
     """Lista as configurações de horário de pico para todos os 7 dias da semana."""
     conn = get_db_connection()
