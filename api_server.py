@@ -997,8 +997,10 @@ def rota_escala_hoje():
                 saida = fmt(dados.HorarioSaida) if dados.HorarioSaida else "--"
                 detalhes = f"Até {saida}" 
 
-                # Checagem visual de intervalo
-                if dados.InicioIntervalo and dados.FimIntervalo:
+                # Checagem visual de intervalo ([2ª PAUSA] o 1º e o 2º)
+                pausas_turno = [(a, b) for a, b in ((dados.InicioIntervalo, dados.FimIntervalo),
+                                                    (getattr(dados, 'InicioIntervalo2', None), getattr(dados, 'FimIntervalo2', None))) if a and b]
+                if pausas_turno:
                     try:
                         # Converte para objeto time para comparar
                         # Truque: converte a string HH:MM:SS para time
@@ -1016,23 +1018,24 @@ def rota_escala_hoje():
                                 except: return None
                             return None
 
-                        ini_t = to_time(dados.InicioIntervalo)
-                        fim_t = to_time(dados.FimIntervalo)
-
-                        if ini_t and fim_t:
+                        em_intervalo = False
+                        for p_ini, p_fim in pausas_turno:
+                            ini_t, fim_t = to_time(p_ini), to_time(p_fim)
+                            if not (ini_t and fim_t):
+                                continue
                             # Se agora estiver dentro do intervalo
                             # [DEPURAÇÃO] Intervalo que vira a meia-noite (ex.: 23:30 às 00:30)
                             # nunca era reconhecido. E o 'timedelta' usado em to_time() não
                             # estava importado: esse caso sempre caía no "(Intervalo)".
                             if ini_t <= fim_t:
-                                em_intervalo = ini_t <= agora_time <= fim_t
+                                em_intervalo = em_intervalo or ini_t <= agora_time <= fim_t
                             else:
-                                em_intervalo = agora_time >= ini_t or agora_time <= fim_t
-                            if em_intervalo:
-                                detalhes = "EM INTERVALO ☕"
-                                cor = "#FFBB33" # Amarelo
-                            else:
-                                detalhes += f" (☕ {fmt(dados.InicioIntervalo)})"
+                                em_intervalo = em_intervalo or agora_time >= ini_t or agora_time <= fim_t
+                        if em_intervalo:
+                            detalhes = "EM INTERVALO ☕"
+                            cor = "#FFBB33" # Amarelo
+                        else:
+                            detalhes += f" (☕ {' e '.join(fmt(a) for a, _ in pausas_turno)})"
                     except Exception as e_int:
                         # Em caso de erro no cálculo de hora, segue normal
                         detalhes += " (Intervalo)"
@@ -1080,7 +1083,10 @@ def rota_escala_ocupacao():
                 "saida": formatar_hora(row[1]),
                 "int_ini": formatar_hora(row[2]),
                 "int_fim": formatar_hora(row[3]),
-                "setor": row[4]
+                "setor": row[4],
+                # [2ª PAUSA]
+                "int2_ini": formatar_hora(row[5]) if len(row) > 6 else None,
+                "int2_fim": formatar_hora(row[6]) if len(row) > 6 else None,
             })
 
         return jsonify(dados_formatados), 200
@@ -1155,6 +1161,8 @@ def rota_escala_tabela():
                     "saida": safe_fmt(row[6]),
                     "int_ini": safe_fmt(row[7]),
                     "int_fim": safe_fmt(row[8]),
+                    "int2_ini": safe_fmt(row[12]) if len(row) > 13 else "--:--",      # [2ª PAUSA]
+                    "int2_fim": safe_fmt(row[13]) if len(row) > 13 else "--:--",
                     "status": "normal" # Simplificado para evitar erro de lógica de tempo
                 }
 
@@ -2309,6 +2317,13 @@ def api_gestao_escala_previa_free(usuario):
 @compras_login(somente_gestor=True)
 def api_gestao_escala_turno(usuario):
     return _resposta_gestao(gestao_escala.salvar_turno, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/escala/turno/<int:escala_id>/mover', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_escala_mover(usuario, escala_id):
+    """[LINHA DO TEMPO] troca a posição do turno (mesmo horário)."""
+    return _resposta_gestao(gestao_escala.mover_turno, escala_id, ler_json() or {}, usuario)
 
 
 @app.route('/api/gestao/escala/turno/<int:escala_id>/excluir', methods=['POST'])

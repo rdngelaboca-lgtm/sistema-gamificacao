@@ -7,6 +7,63 @@
   .alternar button { border: 0; background: #fff; padding: 6px 12px; font-weight: 600; }
   .alternar button.sel { background: var(--verde-claro); color: var(--verde-esc); }
 
+
+  /* ---------- [LINHA DO TEMPO] uma linha por pessoa, barras de 30 em 30 min, pausas tracejadas ---------- */
+  .lt-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .lt-topo h3 { margin: 0; font-size: 15px; }
+  .lt-rolagem { overflow-x: auto; padding-bottom: 6px; }
+  .lt { display: grid; grid-template-columns: 170px 150px 62px 62px var(--larg-tempo) 34px; align-items: center; row-gap: 5px;
+    min-width: max-content; --slot: 28px; }
+  .lt .cab { font-size: 12px; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
+  .lt .cab.c { text-align: center; }
+  .lt .horas { position: relative; height: 18px; }
+  .lt .horas span { position: absolute; top: 0; font-size: 12px; font-weight: 700; color: var(--suave); padding-left: 3px;
+    border-left: 1px solid var(--linha); height: 18px; }
+  .lt .grupo { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--suave);
+    margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+  .lt .grupo i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .lt .nome { font-weight: 700; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0;
+    background: none; text-align: left; font-size: 14px; cursor: pointer; }
+  .lt .nome:hover { text-decoration: underline; }
+  .lt .nome small { font-size: 10px; font-weight: 700; background: #EFE7FB; color: #5B3B8C; border-radius: 99px; padding: 1px 6px; margin-left: 4px; }
+  .lt .nome.sem { color: var(--laranja); font-style: italic; }
+  .lt select.pos, .lt input.hr { font-size: 13px; padding: 4px 6px; border-radius: 8px; margin-right: 6px; }
+  .lt select.pos { width: 142px; }
+  .lt input.hr { width: 56px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lt .trilho { position: relative; height: 30px; border-radius: 6px;
+    background-image: repeating-linear-gradient(90deg, var(--linha) 0 1px, transparent 1px var(--slot)),
+                      repeating-linear-gradient(90deg, var(--linha2) 0 1px, transparent 1px calc(var(--slot) / 2));
+    background-size: calc(var(--slot) * 2) 100%, var(--slot) 100%; cursor: copy; }
+  .lt .seg { position: absolute; top: 0; bottom: 0; border-radius: 7px; cursor: pointer; }
+  .lt .seg.trab { background: var(--c); }
+  .lt .seg.trab:hover { filter: brightness(1.12); }
+  .lt .seg.pausa { background: repeating-linear-gradient(135deg, #fff 0 5px, #EEF1F0 5px 10px); border: 1px dashed #7d8b88;
+    font-size: 10px; color: var(--suave); display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 1; }
+  .lt .x { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--linha); background: #fff; color: var(--suave); margin-left: 6px; }
+  .lt .x:hover { color: var(--erro); border-color: var(--erro); }
+  .lt .res { grid-column: 1 / 5; font-weight: 600; padding: 3px 0; border-top: 1px solid var(--linha2); font-size: 14px; }
+  .lt .res small { color: var(--suave); font-weight: 400; }
+  .lt .nums { display: flex; border-top: 1px solid var(--linha2); }
+  .lt .nums span { width: calc(var(--slot) * 2); text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; padding: 3px 0; flex-shrink: 0; }
+  .lt .nums span.baixo { color: var(--erro); font-weight: 800; background: #FDECEC; border-radius: 6px; }
+  .lt .nums.tot span { font-weight: 800; }
+  .lt .fim-res { border-top: 1px solid var(--linha2); align-self: stretch; }
+  .lt-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--suave); margin-top: 10px; align-items: center; }
+  .lt-legenda i { width: 14px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
+  .lt-legenda .verm { color: var(--erro); font-weight: 700; }
+  .lt-pos-lista { display: grid; gap: 10px; }
+  .lt-pos-lista .botoes-pos { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* impressão da linha do tempo (folha deitada) */
+  #impressao .lt-imp { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #impressao .lt-imp td, #impressao .lt-imp th { border: 1px solid #999; padding: .08em .25em; font-size: .78em; white-space: nowrap; overflow: hidden; }
+  #impressao .lt-imp td.s { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #impressao .lt-imp td.s.p { background: repeating-linear-gradient(135deg, #fff 0 3px, #bbb 3px 4px); text-align: center; font-size: .6em; }
+  #impressao .lt-imp th.h { text-align: left; }
+  #impressao .lt-imp td.n { text-align: center; font-weight: 700; }
+  #impressao .lt-imp td.n.baixo { background: #fbdada; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #impressao .lt-imp tr.grp td { background: #eee; font-weight: 700; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #impressao.deitada { width: 277mm; }
+
   /* ---------- área principal ---------- */
   .area { display: flex; gap: 12px; padding: 12px 16px; align-items: flex-start; }
   .vista { flex: 1; min-width: 0; }
@@ -241,7 +298,7 @@
     <div class="linha">
       <span id="resumo"></span>
       <div class="alternar" role="group" aria-label="Ver como">
-        <button id="ver-mapa" type="button">🗺️ Mapa</button><button id="ver-lista" type="button">📋 Lista</button>
+        <button id="ver-mapa" type="button">🗺️ Mapa</button><button id="ver-lista" type="button">📋 Lista</button><button id="ver-linha" type="button" title="Uma linha por pessoa, com as pausas e quantos de cada setor estão na loja em cada hora">📊 Linha do tempo</button>
       </div>
     </div>
   </section>
@@ -267,6 +324,7 @@
         Presença (link do 📱 WhatsApp): ✅ confirmou · ⏳ ainda não respondeu · ❌ avisou que não vem.</div>
     </div>
     <div class="vista" id="vista-lista" hidden></div>
+    <div class="vista" id="vista-linha" hidden></div>
 
     <aside id="painel" hidden>
       <div class="cab"><b id="painel-titulo">Escalando</b><button class="btn ico" id="fechar-painel" title="Fechar painel">✕</button></div>
@@ -293,6 +351,9 @@
       <label>Intervalo (início – fim):</label>
       <div class="duas"><input id="ini" inputmode="numeric" maxlength="5" aria-label="Início do intervalo">
         <span>–</span><input id="fim" inputmode="numeric" maxlength="5" aria-label="Fim do intervalo"></div>
+      <label>2º intervalo (opcional):</label>
+      <div class="duas"><input id="ini2" inputmode="numeric" maxlength="5" aria-label="Início do 2º intervalo">
+        <span>–</span><input id="fim2" inputmode="numeric" maxlength="5" aria-label="Fim do 2º intervalo"></div>
       <div id="diaria" hidden><b class="mini">Diária do freelancer:</b>
         <label style="font-weight:600;color:inherit"><input type="radio" name="diaria" value="curta"> Curta</label>
         <label style="font-weight:600;color:inherit"><input type="radio" name="diaria" value="longa"> Longa</label></div>
@@ -352,7 +413,7 @@ async function carregarDia(manterPainel) {
 }
 function limparVista(msg) {
   $('#titulo-dia').textContent = ''; $('#resumo').textContent = '';
-  $('#mapa').innerHTML = ''; $('#mapa-caixa').style.height = '0px'; $('#vista-lista').innerHTML = '';
+  $('#mapa').innerHTML = ''; $('#mapa-caixa').style.height = '0px'; $('#vista-lista').innerHTML = ''; $('#vista-linha').innerHTML = '';
   $('#aviso-fora').hidden = true; $('#grafico').innerHTML = '';
   $('#alertas').innerHTML = `<li class="n-erro">${esc(msg)}</li>`;
 }
@@ -388,9 +449,11 @@ function desenhar() {
   desenharClima(d.clima);
   $('#ver-mapa').classList.toggle('sel', S.vista === 'mapa');
   $('#ver-lista').classList.toggle('sel', S.vista === 'lista');
+  $('#ver-linha').classList.toggle('sel', S.vista === 'linha');
   $('#vista-mapa').hidden = S.vista !== 'mapa';
   $('#vista-lista').hidden = S.vista !== 'lista';
-  if (S.vista === 'mapa') desenharMapa(); else desenharLista();
+  $('#vista-linha').hidden = S.vista !== 'linha';
+  if (S.vista === 'mapa') desenharMapa(); else if (S.vista === 'linha') desenharLinha(); else desenharLista();
   desenharAlertas();
   desenharFluxo();
 }
@@ -409,6 +472,7 @@ function desenharClima(c) {
 }
 $('#ver-mapa').onclick = () => { S.vista = 'mapa'; gravarLocal('gestao_vista', 'mapa'); desenhar(); };
 $('#ver-lista').onclick = () => { sairArrumar(); S.vista = 'lista'; gravarLocal('gestao_vista', 'lista'); desenhar(); };
+$('#ver-linha').onclick = () => { sairArrumar(); S.vista = 'linha'; gravarLocal('gestao_vista', 'linha'); desenhar(); };
 
 // O mapa é desenhado como no PC: a imagem da loja esticada em 1180x600 no canto de cima e as
 // posições em pixels (antigas) ou em proporção (o servidor já manda x/y em pixels da planta: depois do
@@ -566,6 +630,317 @@ function desenharLista() {
         <span class="bola" style="background:${esc(p.cor)}"></span>
         <span><b>${esc(p.nome)}</b>${p.linhas.map(l => `<div class="mini">${esc(l)}</div>`).join('')}</span></button>`).join('')}</div></div>`;
 }
+// ------------------------------------------------------------------ [LINHA DO TEMPO] 📊
+// Uma linha por pessoa (agrupada por setor): a barra do turno numa régua de 30 em 30 min, os 2 intervalos tracejados
+// e, embaixo, quantos de cada setor estão na loja em cada hora — o MENOR número dentro da hora (quem está no intervalo
+// não conta), para um buraco de 30 min não sumir. Vermelho = menos de 2 no setor.
+const LT_MIN_SETOR = 2;
+const LT_SLOT = 28;                          // px de cada meia hora
+const LT_CORES = ['#8E44AD', '#C0392B', '#16A085', '#D35400', '#5D6D7E', '#AD1457', '#1F618D', '#7D6608'];
+function corSetor(setor, todos) {
+  const n = semAcento(setor), fixo = x => /cozinha|caixa|atend|frente|balc/.test(semAcento(x));
+  if (/cozinha/.test(n)) return '#2E7D5B';
+  if (/caixa/.test(n)) return '#3B6FB6';
+  if (/atend|frente|balc/.test(n)) return '#B7791F';
+  const outros = todos.filter(x => !fixo(x));
+  return LT_CORES[Math.max(0, outros.indexOf(setor)) % LT_CORES.length];
+}
+const minDe = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const horaDe = m => hhmm(m);
+// régua do turno: saída depois da meia-noite ganha +24h; os intervalos vão para a mesma régua
+function faixasDoTurno(t) {
+  const e = minDe(t.entrada), s0 = minDe(t.saida);
+  if (e == null || s0 == null) return null;
+  const s = s0 <= e ? s0 + 1440 : s0;
+  const pausas = [[t.int_ini, t.int_fim, 1], [t.int2_ini, t.int2_fim, 2]].map(([a, b, n]) => {
+    let x = minDe(a), y = minDe(b);
+    if (x == null || y == null) return null;
+    if (x < e) x += 1440;
+    if (y < x) y += 1440;
+    return y > x ? {ini: x, fim: y, n, txt: `${a}–${b}`} : null;
+  }).filter(Boolean).sort((a, b) => a.ini - b.ini);
+  return {ent: e, sai: s, pausas};
+}
+function trabalhandoEm(f, m) { return f.ent <= m && m < f.sai && !f.pausas.some(p => p.ini <= m && m < p.fim); }
+function pedacosTrabalhados(f) {
+  const out = []; let cur = f.ent;
+  for (const p of f.pausas) {
+    const a = Math.max(p.ini, f.ent), b = Math.min(p.fim, f.sai);
+    if (b <= a) continue;
+    if (a > cur) out.push([cur, a]);
+    cur = Math.max(cur, b);
+  }
+  if (cur < f.sai) out.push([cur, f.sai]);
+  return out;
+}
+function linhasDoDia() {
+  const linhas = [];
+  for (const p of todasPos()) for (const t of p.turnos) {
+    const f = faixasDoTurno(t);
+    if (f) linhas.push({t, p, f, setor: p.removida ? 'Posições removidas do mapa' : (p.setor || 'Sem setor')});
+  }
+  return linhas;
+}
+// a régua do dia e a contagem por setor em cada hora (o menor número de cada hora)
+function montarLinha() {
+  const linhas = linhasDoDia();
+  if (!linhas.length) return {linhas};
+  const ini = Math.floor(Math.min(...linhas.map(l => l.f.ent)) / 60) * 60;
+  const fim = Math.ceil(Math.max(...linhas.map(l => l.f.sai)) / 60) * 60;
+  const horas = (fim - ini) / 60;
+  const setores = [...new Set(linhas.map(l => l.setor))].sort((a, b) => a.localeCompare(b, 'pt'));
+  const cor = Object.fromEntries(setores.map(x => [x, corSetor(x, setores)]));
+  const contar = filtro => Array.from({length: horas}, (_, h) => {
+    let menor = Infinity;
+    for (let m = ini + h * 60; m < ini + h * 60 + 60; m++) {
+      const n = linhas.filter(l => filtro(l) && trabalhandoEm(l.f, m)).length;
+      if (n < menor) menor = n;
+    }
+    return menor;
+  });
+  const total = contar(() => true);
+  const porSetor = Object.fromEntries(setores.map(x => [x, contar(l => l.setor === x)]));
+  return {linhas, ini, fim, horas, setores, cor, total, porSetor};
+}
+function opcoesPosicao(t) {
+  const grupos = {};
+  for (const p of S.dia.posicoes) (grupos[p.setor || 'Sem setor'] = grupos[p.setor || 'Sem setor'] || []).push(p);
+  const atualAtiva = S.dia.posicoes.some(p => p.id === t.posicao_id);
+  return (atualAtiva ? '' : `<option value="${t.posicao_id}" selected disabled>(posição removida)</option>`) +
+    Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'pt')).map(g => `<optgroup label="${esc(g)}">${
+      grupos[g].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(p =>
+        `<option value="${p.id}" ${p.id === t.posicao_id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
+}
+function desenharLinha() {
+  const el = $('#vista-linha'), L = montarLinha();
+  const topo = `<div class="lt-topo"><h3>📊 Linha do tempo do dia</h3>
+      <button class="btn prim" type="button" id="lt-escalar">➕ Escalar pessoa</button>
+      <button class="btn" type="button" id="lt-imprimir">🖨️ Imprimir (folha deitada)</button></div>`;
+  if (!L.linhas.length) {
+    el.innerHTML = topo + '<div class="vazio suave" style="padding:24px 0">Ninguém escalado neste dia ainda. Toque em <b>➕ Escalar pessoa</b>.</div>';
+    return;
+  }
+  const px = m => (m - L.ini) / 30 * LT_SLOT, larg = L.horas * 2 * LT_SLOT;
+  let h = `<div class="cab">Colaborador</div><div class="cab">Posição</div><div class="cab c">Entrada</div><div class="cab c">Saída</div>
+    <div class="horas">${Array.from({length: L.horas}, (_, i) => `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
+  for (const setor of L.setores) {
+    h += `<div class="grupo"><i style="background:${L.cor[setor]}"></i>${esc(setor)}</div>`;
+    const doSetor = L.linhas.filter(x => x.setor === setor)
+      .sort((a, b) => a.f.ent - b.f.ent || (a.t.nome || '').localeCompare(b.t.nome || '', 'pt'));
+    for (const {t, f} of doSetor) {
+      const nome = t.nome || '(sem pessoa)';
+      const segs = pedacosTrabalhados(f).map(([a, b]) => `<div class="seg trab" data-lt-trab="${t.id}" style="left:${px(a)}px;width:${px(b) - px(a)}px;--c:${L.cor[setor]}"
+          title="${esc(nome)} ${horaDe(a)}–${horaDe(b)} · clique para pôr um intervalo aqui"></div>`).join('')
+        + f.pausas.map(p => `<div class="seg pausa" data-lt-pausa="${t.id}" data-n="${p.n}" style="left:${px(p.ini)}px;width:${px(p.fim) - px(p.ini)}px"
+          title="${p.n}º intervalo ${esc(p.txt)} · clique para mudar ou tirar">${px(p.fim) - px(p.ini) >= 34 ? 'pausa' : ''}</div>`).join('');
+      h += `<button type="button" class="nome ${t.pessoa ? '' : 'sem'}" data-lt-editar="${t.id}" title="Abrir no painel (pessoa, horário, intervalos, foco do dia)">${
+          iconePresenca(t)}${t.fixo ? '📌 ' : ''}${esc(nome)}${t.tipo === 'free' ? '<small>Free</small>' : ''}</button>
+        <select class="pos" data-lt-pos="${t.id}" aria-label="Posição de ${esc(nome)}">${opcoesPosicao(t)}</select>
+        <input class="hr" data-lt-ent="${t.id}" value="${esc(t.entrada)}" inputmode="numeric" maxlength="5" aria-label="Entrada de ${esc(nome)}">
+        <input class="hr" data-lt-sai="${t.id}" value="${esc(t.saida)}" inputmode="numeric" maxlength="5" aria-label="Saída de ${esc(nome)}">
+        <div class="trilho" data-lt-trilho="${t.id}" style="width:${larg}px">${segs}</div>
+        <button type="button" class="x" data-lt-x="${t.id}" title="Tirar ${esc(nome)} da escala do dia" aria-label="Tirar ${esc(nome)} da escala">✕</button>`;
+    }
+  }
+  const nums = (vals, cls, minimo) => `<div class="nums ${cls || ''}" style="width:${larg}px">${vals.map((v, i) =>
+    `<span class="${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}" title="${(L.ini / 60 + i) % 24}h: ${v}">${v}</span>`).join('')}</div><div class="fim-res"></div>`;
+  for (const setor of L.setores) h += `<div class="res">${esc(setor)} na loja <small>(mín. ${LT_MIN_SETOR})</small></div>${nums(L.porSetor[setor], '', LT_MIN_SETOR)}`;
+  h += `<div class="res"><b>Total na loja</b></div>${nums(L.total, 'tot')}`;
+  el.innerHTML = topo + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}</div></div>
+    <div class="lt-legenda">${L.setores.map(x => `<span><i style="background:${L.cor[x]}"></i>${esc(x)} trabalhando</span>`).join('')}
+      <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#DDE3E1 3px 6px);border:1px dashed #7d8b88"></i>intervalo</span>
+      <span><i style="background:#fff;border:1px solid var(--linha2)"></i>fora do turno</span>
+      <span class="verm">vermelho = menos de ${LT_MIN_SETOR} no setor</span></div>
+    <div class="mini suave" style="margin-top:6px">Contagem de cada hora = o menor número de pessoas dentro daquela hora (quem está no intervalo não conta).
+      Clique no <b>nome</b> para abrir no painel. Mude a <b>posição</b>, a <b>entrada</b> e a <b>saída</b> direto na linha.
+      Clique na <b>barra</b> para pôr um intervalo ali; clique no <b>intervalo</b> para mudar ou tirar.</div>`;
+}
+function turnoPorId(id) {
+  for (const p of todasPos()) { const t = p.turnos.find(x => x.id === id); if (t) return {t, p}; }
+  return null;
+}
+function editarTurno(id) {
+  const a = turnoPorId(id);
+  if (!a) return;
+  abrirPainel(a.p.id);
+  const tr = document.querySelector(`#turnos-pos tr[data-turno="${id}"]`);
+  if (tr) tr.click();
+  $('#painel').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+async function salvarHorarioLinha(id) {
+  const a = turnoPorId(id), ent = document.querySelector(`[data-lt-ent="${id}"]`), sai = document.querySelector(`[data-lt-sai="${id}"]`);
+  if (!a || !ent || !sai || !diaPronto()) return;
+  normalizarHora(ent); normalizarHora(sai);
+  const t = a.t;
+  if (ent.value === t.entrada && sai.value === t.saida) return;
+  if (!t.pessoa) { alert('Este turno está sem pessoa: abra no painel (clique no nome) e escolha quem vai.'); ent.value = t.entrada; sai.value = t.saida; return; }
+  try {
+    const r = await comPerguntas('/api/gestao/escala/turno', {data: S.data, posicao_id: t.posicao_id, escala_id: t.id, pessoa: t.pessoa,
+      entrada: ent.value, saida: sai.value, int_ini: t.int_ini, int_fim: t.int_fim, int2_ini: t.int2_ini || '', int2_fim: t.int2_fim || '',
+      foco: t.foco, tipo_diaria: t.tipo === 'free' ? t.tipo_diaria : null, fixo: null});
+    if (r && r.ok) { status(r.mensagem); S.extra = null; }
+  } catch (e) { falhou(e); }
+  carregarDia(!$('#painel').hidden);
+}
+async function moverLinha(id, posId) {
+  if (!diaPronto()) return;
+  try {
+    const r = await api('POST', `/api/gestao/escala/turno/${id}/mover`, {data: S.data, posicao_id: posId});
+    status(r.mensagem);
+  } catch (e) { falhou(e); }
+  carregarDia(!$('#painel').hidden);
+}
+async function excluirLinha(id) {
+  const a = turnoPorId(id);
+  if (!a || !diaPronto()) return;
+  if (!a.t.pago && !confirm(`Tirar ${a.t.nome || 'este turno'} da escala de ${dataBR(S.data, true)}?`)) return;
+  try {
+    const r = await comPerguntas(`/api/gestao/escala/turno/${id}/excluir`, {data: S.data});
+    if (r && r.ok) status(r.mensagem);
+  } catch (e) { falhou(e); }
+  carregarDia();
+}
+// ☕ pôr / mudar / tirar um intervalo pela linha do tempo
+function modalPausa(id, n, inicio) {
+  const a = turnoPorId(id);
+  if (!a || !diaPronto()) return;
+  const t = a.t, f = faixasDoTurno(t), dataJanela = S.data;
+  const atual = k => k === 1 ? [t.int_ini, t.int_fim] : [t.int2_ini || '', t.int2_fim || ''];
+  if (!n) n = !t.int_ini ? 1 : (!t.int2_ini ? 2 : 1);
+  const duracao = k => +(lerLocal(`gestao_lt_dur${k}`, '60')) || 60;
+  const sugestao = k => {
+    const [x, y] = atual(k);
+    if (x && y && inicio == null) return [x, y];
+    const ini = inicio != null ? inicio : f.ent + 120;
+    return [horaDe(ini), horaDe(Math.min(ini + duracao(k), f.sai))];
+  };
+  abrirModal(`<h3>☕ Intervalo — ${esc(t.nome || '?')}</h3>
+    <div class="mini suave" style="margin-bottom:8px">Turno ${esc(t.entrada)}–${esc(t.saida)}${textoPausas(t) ? ` · intervalos agora: ${esc(textoPausas(t))}` : ' · sem intervalo ainda'}</div>
+    <form class="form" id="form-pausa">
+      <label>Qual intervalo<select id="pz-n"><option value="1">1º intervalo${t.int_ini ? ` (${esc(t.int_ini)}–${esc(t.int_fim)})` : ''}</option>
+        <option value="2">2º intervalo${t.int2_ini ? ` (${esc(t.int2_ini)}–${esc(t.int2_fim)})` : ''}</option></select></label>
+      <div class="dupla"><label>Começa<input id="pz-ini" inputmode="numeric" maxlength="5"></label>
+        <label>Termina<input id="pz-fim" inputmode="numeric" maxlength="5"></label></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" aria-label="Duração">${[15, 30, 45, 60, 90].map(d =>
+        `<button type="button" class="btn" data-dur="${d}">${d < 60 ? d + ' min' : d === 60 ? '1 h' : '1h30'}</button>`).join('')}</div>
+      <div class="botoes"><button type="button" class="btn perigo" id="pz-tirar">🗑️ Tirar este intervalo</button>
+        <button type="submit" class="btn prim">✅ Salvar</button></div>
+    </form>`, null, true);
+  const preencher = k => { const [x, y] = sugestao(k); $('#pz-ini').value = x; $('#pz-fim').value = y; $('#pz-tirar').hidden = !atual(k)[0]; };
+  $('#pz-n').value = String(n); preencher(n);
+  $('#pz-n').onchange = () => preencher(+$('#pz-n').value);
+  for (const id_ of ['#pz-ini', '#pz-fim']) { $(id_).addEventListener('input', mascara); $(id_).addEventListener('blur', e => normalizarHora(e.target)); }
+  document.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => {
+    normalizarHora($('#pz-ini'));
+    const m = minDe($('#pz-ini').value);
+    if (m != null) { $('#pz-fim').value = horaDe(m + +b.dataset.dur); gravarLocal(`gestao_lt_dur${$('#pz-n').value}`, b.dataset.dur); }
+  });
+  const gravar = async (ini, fim) => {
+    const k = +$('#pz-n').value, outro = atual(k === 1 ? 2 : 1);
+    const corpo = {data: dataJanela, escala_id: t.id};
+    if (k === 1) Object.assign(corpo, {int_ini: ini, int_fim: fim, int2_ini: outro[0], int2_fim: outro[1]});
+    else Object.assign(corpo, {int_ini: outro[0], int_fim: outro[1], int2_ini: ini, int2_fim: fim});
+    try { await api('POST', '/api/gestao/escala/intervalos/salvar', corpo); fecharModal(); status(`Intervalo de ${t.nome || '?'} salvo.`); carregarDia(!$('#painel').hidden); }
+    catch (e) { falhou(e); }
+  };
+  $('#pz-tirar').onclick = () => gravar('', '');
+  $('#form-pausa').onsubmit = ev => {
+    ev.preventDefault(); normalizarHora($('#pz-ini')); normalizarHora($('#pz-fim'));
+    const x = minDe($('#pz-ini').value), y = minDe($('#pz-fim').value);
+    if (x != null && y != null && y > x) gravarLocal(`gestao_lt_dur${$('#pz-n').value}`, String(y - x));
+    gravar($('#pz-ini').value, $('#pz-fim').value);
+  };
+}
+function escolherPosicaoParaEscalar() {
+  if (!diaPronto()) return;
+  const grupos = {};
+  for (const p of S.dia.posicoes) (grupos[p.setor || 'Sem setor'] = grupos[p.setor || 'Sem setor'] || []).push(p);
+  abrirModal(`<h3>➕ Escalar pessoa — em qual posição?</h3>
+    <div class="lt-pos-lista">${Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'pt')).map(g => `<div><b class="mini">${esc(g)}</b>
+      <div class="botoes-pos">${grupos[g].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(p => `<button type="button" class="btn" data-lt-escolher="${p.id}">${esc(p.nome)}${
+        p.turnos.length ? ` <span class="mini suave">(${p.turnos.length})</span>` : ''}</button>`).join('')}</div></div>`).join('')
+      || '<div class="suave">Nenhuma posição no mapa ainda.</div>'}</div>
+    <div class="mini suave" style="margin-top:8px">Depois de escolher, o painel abre para você escolher a pessoa e o horário (as regras de sempre).</div>`, null, true);
+  document.querySelectorAll('[data-lt-escolher]').forEach(b => b.onclick = () => {
+    fecharModal(); abrirPainel(+b.dataset.ltEscolher); $('#pessoa-busca').focus();
+  });
+}
+$('#vista-linha').addEventListener('click', e => {
+  const alvo = e.target.closest('[data-lt-editar],[data-lt-x],[data-lt-pausa],[data-lt-trab],#lt-escalar,#lt-imprimir');
+  if (!alvo) return;
+  if (alvo.id === 'lt-escalar') return escolherPosicaoParaEscalar();
+  if (alvo.id === 'lt-imprimir') return imprimirLinha();
+  if (alvo.dataset.ltEditar) return editarTurno(+alvo.dataset.ltEditar);
+  if (alvo.dataset.ltX) return excluirLinha(+alvo.dataset.ltX);
+  if (alvo.dataset.ltPausa) return modalPausa(+alvo.dataset.ltPausa, +alvo.dataset.n, null);
+  if (alvo.dataset.ltTrab) {
+    const trilho = alvo.closest('.trilho'), r = trilho.getBoundingClientRect(), L = montarLinha();
+    const inicio = L.ini + Math.floor((e.clientX - r.left) / LT_SLOT) * 30;    // a meia hora clicada
+    return modalPausa(+alvo.dataset.ltTrab, null, inicio);
+  }
+});
+$('#vista-linha').addEventListener('change', e => {
+  if (e.target.matches('select[data-lt-pos]')) moverLinha(+e.target.dataset.ltPos, +e.target.value);
+  else if (e.target.matches('input[data-lt-ent],input[data-lt-sai]')) salvarHorarioLinha(+(e.target.dataset.ltEnt || e.target.dataset.ltSai));
+});
+$('#vista-linha').addEventListener('input', e => { if (e.target.matches('input.hr')) mascara(e); });
+$('#vista-linha').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input.hr')) { e.preventDefault(); e.target.blur(); }
+});
+
+// 🖨️ linha do tempo numa folha A4 DEITADA (a letra diminui até caber)
+const A4_DEITADA_ALTURA_PX = 190 * 96 / 25.4 * 0.97;
+function imprimirLinha() {
+  if (!diaPronto()) return;
+  const L = montarLinha();
+  if (!L.linhas.length) { alert('Ninguém escalado neste dia.'); return; }
+  let caixa = document.getElementById('impressao');
+  if (!caixa) { caixa = document.createElement('div'); caixa.id = 'impressao'; document.body.appendChild(caixa); }
+  const slots = L.horas * 2, agora = new Date(), dd = n => String(n).padStart(2, '0');
+  const estado = (f, a) => {          // 'p' (intervalo), 'w' (trabalhando) ou '' nesta meia hora
+    let trab = 0, pausa = 0;
+    for (let m = a; m < a + 30; m++) { if (f.ent <= m && m < f.sai) { if (f.pausas.some(p => p.ini <= m && m < p.fim)) pausa++; else trab++; } }
+    return pausa && pausa >= trab ? 'p' : trab >= 15 ? 'w' : pausa ? 'p' : '';
+  };
+  const linhas = [];
+  for (const setor of L.setores) {
+    linhas.push(`<tr class="grp"><td colspan="${4 + slots}">${esc(setor)}</td></tr>`);
+    for (const {t, p, f} of L.linhas.filter(x => x.setor === setor).sort((a, b) => a.f.ent - b.f.ent || (a.t.nome || '').localeCompare(b.t.nome || '', 'pt'))) {
+      const cel = Array.from({length: slots}, (_, i) => {
+        const e = estado(f, L.ini + i * 30);
+        return e === 'w' ? `<td class="s" style="background:${L.cor[setor]}"></td>` : e === 'p' ? '<td class="s p">P</td>' : '<td class="s"></td>';
+      }).join('');
+      linhas.push(`<tr><td><b>${esc(t.nome || '(sem pessoa)')}</b></td><td>${esc(p.nome)}</td><td>${esc(t.entrada)}</td><td>${esc(t.saida)}</td>${cel}</tr>`);
+    }
+  }
+  const nums = (vals, minimo) => vals.map((v, i) => `<td colspan="2" class="n ${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}">${v}</td>`).join('');
+  for (const setor of L.setores) linhas.push(`<tr><td colspan="4">${esc(setor)} na loja (mín. ${LT_MIN_SETOR})</td>${nums(L.porSetor[setor], LT_MIN_SETOR)}</tr>`);
+  linhas.push(`<tr><td colspan="4"><b>Total na loja</b></td>${nums(L.total)}</tr>`);
+  const cab = Array.from({length: L.horas}, (_, i) => `<th colspan="2" class="h">${(L.ini / 60 + i) % 24}h</th>`).join('');
+  caixa.className = 'deitada';
+  caixa.innerHTML = `<div class="imp-cab"><div><b>Gela Boca</b> · Linha do tempo · ${esc(S.dia.titulo)} · ${esc(dataBR(S.data))}</div>
+      <div class="imp-quando">impressa em ${dd(agora.getDate())}/${dd(agora.getMonth() + 1)} às ${dd(agora.getHours())}:${dd(agora.getMinutes())}</div></div>
+    <table class="lt-imp" style="width:277mm"><colgroup><col style="width:40mm"><col style="width:26mm"><col style="width:11mm"><col style="width:11mm">${
+      `<col style="width:${((277 - 88) / slots).toFixed(2)}mm">`.repeat(slots)}</colgroup>
+      <thead><tr><th>Nome</th><th>Posição</th><th>Ent.</th><th>Saída</th>${cab}</tr></thead><tbody>${linhas.join('')}</tbody></table>
+    <div style="margin-top:.4em;font-size:.75em">P = intervalo · cada quadrinho = 30 min · contagem de cada hora = o menor número de pessoas na hora
+      (sem quem está no intervalo) · vermelho = menos de ${LT_MIN_SETOR} no setor</div>`;
+  // mede fora da tela e diminui a letra até caber numa folha deitada
+  caixa.classList.add('medindo');
+  let fs = 14; caixa.style.fontSize = fs + 'pt';
+  while (caixa.scrollHeight > A4_DEITADA_ALTURA_PX && fs > 6) { fs -= 0.25; caixa.style.fontSize = fs + 'pt'; }
+  const cabe = caixa.scrollHeight <= A4_DEITADA_ALTURA_PX;
+  caixa.classList.remove('medindo');
+  if (!cabe && !confirm('Não coube em 1 folha deitada, nem com a letra pequena.\n\nImprimir em mais de uma folha?')) { caixa.innerHTML = ''; caixa.className = ''; return; }
+  let estilo = document.getElementById('pagina-deitada');
+  if (!estilo) { estilo = document.createElement('style'); estilo.id = 'pagina-deitada'; document.head.appendChild(estilo); }
+  estilo.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+  window.print();
+}
+addEventListener('afterprint', () => {
+  const estilo = document.getElementById('pagina-deitada'); if (estilo) estilo.remove();
+  const c = document.getElementById('impressao'); if (c) c.className = '';
+});
 document.addEventListener('click', e => {
   const alvo = e.target.closest('[data-pos]');
   if (alvo && !e.target.closest('#painel')) abrirPainel(+alvo.dataset.pos);
@@ -615,7 +990,7 @@ function abrirPainel(posId) {
       t.tipo_diaria ? ` <span class="mini suave">(${esc(t.tipo_diaria)})</span>` : ''}${t.pago ? ' <span class="mini" title="Já pago">💰</span>' : ''}${
       t.confirmacao && t.confirmacao.status === 'recusado' ? `<div class="motivo-nao">Avisou que não vem${
         t.confirmacao.motivo ? ': ' + esc(t.confirmacao.motivo) : ''}</div>` : ''}</td>
-      <td>${esc(t.entrada)}</td><td>${esc(t.saida)}</td><td>${t.int_ini ? esc(t.int_ini + '–' + t.int_fim) : ''}</td></tr>`).join('')
+      <td>${esc(t.entrada)}</td><td>${esc(t.saida)}</td><td>${esc(textoPausas(t))}</td></tr>`).join('')
     || '<tr><td colspan="4" class="suave">Ninguém escalado nesta posição.</td></tr>';
   $('#turnos-pos').querySelectorAll('tr.lin').forEach(tr => {
     const t = p.turnos.find(x => x.id === +tr.dataset.turno);
@@ -641,6 +1016,10 @@ function fecharPainel() {
 }
 $('#fechar-painel').onclick = fecharPainel;
 
+// [2ª PAUSA] '15:00–16:00' ou '15:00–16:00 e 19:00–19:30'
+function textoPausas(t) {
+  return [[t.int_ini, t.int_fim], [t.int2_ini, t.int2_fim]].filter(([a, b]) => a && b).map(([a, b]) => `${a}–${b}`).join(' e ');
+}
 function hhmm(minutos) { minutos = ((Math.round(minutos) % 1440) + 1440) % 1440; return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`; }
 function saidaPelaJornada() {
   const v = $('#ent').value;
@@ -652,7 +1031,7 @@ function saidaPelaJornada() {
 function limparForm() {
   S.turno = null; S.tipoManual = false;
   $('#ent').value = '08:00'; saidaPelaJornada(); escolherPessoa('', false);
-  $('#ini').value = ''; $('#fim').value = ''; $('#foco').value = '';
+  $('#ini').value = ''; $('#fim').value = ''; $('#ini2').value = ''; $('#fim2').value = ''; $('#foco').value = '';
   document.querySelectorAll('input[name=diaria]').forEach(r => { r.checked = false; });
   $('#btn-salvar').textContent = '✅ Salvar';
   document.querySelectorAll('#turnos-pos tr.sel').forEach(r => r.classList.remove('sel'));
@@ -667,6 +1046,7 @@ $('#turnos-pos').addEventListener('click', e => {
   S.turno = t;
   document.querySelectorAll('#turnos-pos tr').forEach(r => r.classList.toggle('sel', r === tr));
   $('#ent').value = t.entrada; $('#sai').value = t.saida; $('#ini').value = t.int_ini; $('#fim').value = t.int_fim;
+  $('#ini2').value = t.int2_ini || ''; $('#fim2').value = t.int2_fim || '';
   escolherPessoa(t.pessoa || '', false);
   $('#foco').value = t.foco;
   S.tipoManual = t.tipo_diaria === 'curta' || t.tipo_diaria === 'longa';
@@ -677,9 +1057,9 @@ $('#turnos-pos').addEventListener('click', e => {
 
 function normalizarHorarios() {
   if (normalizarHora($('#ent'))) saidaPelaJornada();
-  for (const id of ['#sai', '#ini', '#fim']) normalizarHora($(id));
+  for (const id of ['#sai', '#ini', '#fim', '#ini2', '#fim2']) normalizarHora($(id));
 }
-for (const id of ['#ent', '#sai', '#ini', '#fim']) {
+for (const id of ['#ent', '#sai', '#ini', '#fim', '#ini2', '#fim2']) {
   $(id).addEventListener('input', mascara);
   $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvarTurno(); } });
   $(id).addEventListener('blur', e => {
@@ -931,7 +1311,8 @@ async function salvarTurno() {
   try {
     const r = await comPerguntas('/api/gestao/escala/turno', {data: S.data, posicao_id: S.pos, escala_id: S.turno ? S.turno.id : null,
       pessoa: $('#pessoa').value, entrada: $('#ent').value, saida: $('#sai').value, int_ini: $('#ini').value,
-      int_fim: $('#fim').value, foco: $('#foco').value, tipo_diaria: ehFree() ? tipoDiaria() : null, fixo});
+      int_fim: $('#fim').value, int2_ini: $('#ini2').value, int2_fim: $('#fim2').value,
+      foco: $('#foco').value, tipo_diaria: ehFree() ? tipoDiaria() : null, fixo});
     if (r && r.ok) { status(r.mensagem); S.extra = null; await carregarDia(true); }
   } catch (e) { falhou(e); }
   salvando = false; $('#btn-salvar').disabled = false;
@@ -1070,7 +1451,7 @@ async function abrirFixos() {
   const posicoes = S.dia.posicoes.slice().sort((a, b) => (a.setor + a.nome).localeCompare(b.setor + b.nome, 'pt'));
   const cartao = f => `<div class="fixo-cartao" data-fid="${f.funcionario_id}">
       <div class="topo"><b>📌 ${esc(f.nome)}</b><span class="mini suave">${esc(f.posicao)}${f.posicao_ativa ? '' : ' <span class="n-aviso">(removida do mapa: escolha outra)</span>'}
-        · ${esc(f.entrada)}–${esc(f.saida)}${f.int_ini ? ` (intervalo ${esc(f.int_ini)}–${esc(f.int_fim)})` : ''} · ${esc(f.dias_texto)}</span></div>
+        · ${esc(f.entrada)}–${esc(f.saida)}${textoPausas(f) ? ` (intervalo ${esc(textoPausas(f))})` : ''} · ${esc(f.dias_texto)}</span></div>
       <div class="campos">
         <label>Posição<select data-c="pos">${posicoes.map(p => `<option value="${p.id}" ${p.id === f.posicao_id ? 'selected' : ''}>${esc(p.nome)}${p.setor ? ' · ' + esc(p.setor) : ''}</option>`).join('')}
           ${f.posicao_ativa ? '' : `<option value="${f.posicao_id}" selected>${esc(f.posicao)} (removida)</option>`}</select></label>
@@ -1078,6 +1459,8 @@ async function abrirFixos() {
         <label>Saída<input data-c="sai" value="${esc(f.saida)}" inputmode="numeric" maxlength="5"></label>
         <label>Intervalo<span style="display:flex;gap:4px"><input data-c="ini" value="${esc(f.int_ini)}" inputmode="numeric" maxlength="5" aria-label="Início do intervalo">
           <input data-c="fim" value="${esc(f.int_fim)}" inputmode="numeric" maxlength="5" aria-label="Fim do intervalo"></span></label>
+        <label>2º intervalo<span style="display:flex;gap:4px"><input data-c="ini2" value="${esc(f.int2_ini || '')}" inputmode="numeric" maxlength="5" aria-label="Início do 2º intervalo">
+          <input data-c="fim2" value="${esc(f.int2_fim || '')}" inputmode="numeric" maxlength="5" aria-label="Fim do 2º intervalo"></span></label>
         ${f.padrao_5x2 ? `<label>Folgas<span class="mini">${esc(f.padrao_5x2)} ·
           <a href="/gestao/freelancers?aba=folgas" title="As folgas 5x2 e o rodízio ficam em 👥 Equipe › 📅 Folgas">📅 mudar</a></span></label>`
           : `<label>Folga da semana<select data-c="folga">${nomesFolga.map((n, i) => `<option value="${i}" ${(f.dia_folga || 0) === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
@@ -1122,7 +1505,7 @@ async function abrirFixos() {
     b.disabled = true;
     try {
       const x = await api('POST', '/api/gestao/escala/fixos', {funcionario_id: f.funcionario_id, posicao_id: +v('pos'),
-        entrada: v('ent'), saida: v('sai'), int_ini: v('ini'), int_fim: v('fim'), dias});
+        entrada: v('ent'), saida: v('sai'), int_ini: v('ini'), int_fim: v('fim'), int2_ini: v('ini2'), int2_fim: v('fim2'), dias});
       status(x.mensagem); abrirFixos();
     } catch (err) { falhou(err); b.disabled = false; }
   });
@@ -1154,42 +1537,54 @@ $('#btn-intervalos').onclick = async () => {
   const st = {sel: null};
   abrirModal(`<h3>⏱️ Gerenciar intervalos — ${esc(dataBR(dataJanela, true))}</h3>
     <div class="tabela-rolagem"><table class="grade"><thead><tr><th>Setor</th><th>Posição</th><th>Funcionário</th>
-      <th>Entrada</th><th>Saída</th><th>Início int.</th><th>Fim int.</th></tr></thead><tbody id="tab-int"></tbody></table></div>
+      <th>Entrada</th><th>Saída</th><th>Início int.</th><th>Fim int.</th><th>Início 2º</th><th>Fim 2º</th></tr></thead><tbody id="tab-int"></tbody></table></div>
     <div class="editor-int"><div style="flex:1 1 100%;font-weight:700;color:#0056b3" id="int-nome">Selecione alguém na lista…</div>
       <label>Início do intervalo<br><input id="int-ini" inputmode="numeric" maxlength="5"></label>
       <label>Fim do intervalo<br><input id="int-fim" inputmode="numeric" maxlength="5"></label>
+      <label>Início do 2º<br><input id="int-ini2" inputmode="numeric" maxlength="5"></label>
+      <label>Fim do 2º<br><input id="int-fim2" inputmode="numeric" maxlength="5"></label>
       <button class="btn prim" id="int-salvar">✅ SALVAR (Enter)</button></div>
-    <div class="mini suave" style="margin-top:6px">Verde = já tem intervalo · vermelho = sem intervalo. Deixe os dois vazios para remover.</div>
+    <div class="mini suave" style="margin-top:6px">Verde = já tem intervalo · vermelho = sem intervalo. Deixe o início e o fim vazios para remover.
+      O 2º intervalo é opcional.</div>
     <div class="botoes" style="margin-top:10px;max-width:520px"><button class="btn" id="int-wpp">☕ Enviar no WhatsApp</button>
       <button class="btn" id="int-imprimir">🖨️ Imprimir escala</button></div>`,
     () => carregarDia(true));
   $('#int-wpp').onclick = () => { fecharModal(); enviarIntervalos(); };
   $('#int-imprimir').onclick = () => { fecharModal(); imprimirEscala(); };
   const linhaHtml = t => `<td>${esc(t.setor)}</td><td>${esc(t.posicao)}</td><td>${esc(t.nome)}</td><td>${esc(t.entrada)}</td>
-      <td>${esc(t.saida)}</td><td>${esc(t.int_ini)}</td><td>${esc(t.int_fim)}</td>`;
+      <td>${esc(t.saida)}</td><td>${esc(t.int_ini)}</td><td>${esc(t.int_fim)}</td><td>${esc(t.int2_ini || '')}</td><td>${esc(t.int2_fim || '')}</td>`;
   $('#tab-int').innerHTML = lista.map((t, i) => `<tr data-i="${i}" class="${t.definido ? 'def' : 'pend'}">${linhaHtml(t)}</tr>`).join('')
-    || '<tr><td colspan="7" class="suave">Ninguém escalado neste dia.</td></tr>';
+    || '<tr><td colspan="9" class="suave">Ninguém escalado neste dia.</td></tr>';
   function selecionar(i) {
     st.sel = i;
     document.querySelectorAll('#tab-int tr').forEach(r => r.classList.toggle('sel', +r.dataset.i === i));
     const t = lista[i];
     $('#int-nome').textContent = `${t.nome} (${t.setor} - ${t.posicao}) | Turno: ${t.entrada} às ${t.saida}`;
     $('#int-ini').value = t.int_ini; $('#int-fim').value = t.int_fim;
+    $('#int-ini2').value = t.int2_ini || ''; $('#int-fim2').value = t.int2_fim || '';
     $('#int-ini').focus(); $('#int-ini').select();
     const tr = document.querySelector(`#tab-int tr[data-i="${i}"]`); if (tr) tr.scrollIntoView({block: 'nearest'});
   }
   $('#tab-int').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr) selecionar(+tr.dataset.i); };
-  for (const id of ['#int-ini', '#int-fim']) $(id).addEventListener('input', mascara);
-  $('#int-ini').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#int-fim').focus(); $('#int-fim').select(); } });
-  $('#int-fim').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvarInt(); } });
+  for (const id of ['#int-ini', '#int-fim', '#int-ini2', '#int-fim2']) {
+    $(id).addEventListener('input', mascara); $(id).addEventListener('blur', e => normalizarHora(e.target));
+  }
+  // Enter: início → fim → (2º: início → fim) → salva. Sem 2º intervalo, o Enter no fim do 1º já salva.
+  const proximo = (de, para) => $(de).addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); normalizarHora(e.target);
+    if (para && (de !== '#int-fim' || $('#int-ini2').value || $('#int-fim2').value)) { $(para).focus(); $(para).select(); } else salvarInt();
+  });
+  proximo('#int-ini', '#int-fim'); proximo('#int-fim', '#int-ini2'); proximo('#int-ini2', '#int-fim2'); proximo('#int-fim2', null);
   $('#int-salvar').onclick = salvarInt;
   async function salvarInt() {
     if (st.sel == null) return;
     const t = lista[st.sel];
     try {
       const r = await api('POST', '/api/gestao/escala/intervalos/salvar', {data: dataJanela, escala_id: t.id,
-        int_ini: $('#int-ini').value, int_fim: $('#int-fim').value});
-      t.int_ini = r.int_ini; t.int_fim = r.int_fim; t.definido = !!r.int_ini;
+        int_ini: $('#int-ini').value, int_fim: $('#int-fim').value, int2_ini: $('#int-ini2').value, int2_fim: $('#int-fim2').value});
+      t.int_ini = r.int_ini; t.int_fim = r.int_fim; t.int2_ini = r.int2_ini; t.int2_fim = r.int2_fim;
+      t.definido = !!(r.int_ini || r.int2_ini);
       const tr = document.querySelector(`#tab-int tr[data-i="${st.sel}"]`);
       tr.innerHTML = linhaHtml(t); tr.className = t.definido ? 'def' : 'pend';
       if (st.sel + 1 < lista.length) selecionar(st.sel + 1);
@@ -1439,15 +1834,17 @@ function montarImpressao(r, op) {
     for (const t of r.turnos) {
       if (t.setor !== setor) { setor = t.setor; linhas.push(`<tr class="imp-grupo"><td colspan="5">${esc(setor)}</td></tr>`); }
       linhas.push(`<tr><td>${esc(t.posicao)}</td><td><b>${esc(t.nome)}</b></td><td class="h">${esc(t.entrada)}</td>
-        <td class="h">${esc(t.saida)}</td><td class="h">${t.definido ? esc(`${t.int_ini} às ${t.int_fim}`) : '—'}</td></tr>`);
+        <td class="h">${esc(t.saida)}</td><td class="h">${t.definido ? esc(textoPausas(t)) : '—'}</td></tr>`);
     }
     partes.push(`<h2>🗓️ Escala do dia</h2><table><thead><tr><th>Posição</th><th>Nome</th><th class="h">Entrada</th>
       <th class="h">Saída</th><th class="h">Intervalo</th></tr></thead><tbody>${linhas.join('')}</tbody></table>`);
   }
   if (op.intervalos) {
     // turno que vira a meia-noite: o intervalo depois das 00:00 fica no fim da lista
-    const ordem = r.turnos.filter(t => t.definido)
-      .map(t => Object.assign({k: min(t.int_ini) + (min(t.int_ini) < min(t.entrada) ? 1440 : 0)}, t)).sort((a, b) => a.k - b.k);
+    // [2ª PAUSA] quem tem 2 intervalos aparece 2 vezes (cada saída no seu horário)
+    const ordem = r.turnos.flatMap(t => [[t.int_ini, t.int_fim], [t.int2_ini, t.int2_fim]].filter(([a, b]) => a && b)
+        .map(([a, b]) => Object.assign({}, t, {int_ini: a, int_fim: b, k: min(a) + (min(a) < min(t.entrada) ? 1440 : 0)})))
+      .sort((a, b) => a.k - b.k);
     const sem = r.turnos.filter(t => !t.definido).map(t => t.nome);
     // [A4] muita gente: a lista vai em 2 colunas (lê de cima para baixo, primeiro a da esquerda), com o nome curto
     // numa linha só ("ROSANGELA LISBOA DA SILVA" -> "ROSANGELA LISBOA"; o nome completo está na escala do dia)

@@ -653,6 +653,30 @@ Para o produto que chega e fica esquecido na câmara fria (o repositor não rep�
   `GET /api/compras/frente/checklist/<id>`, `POST /api/compras/frente/acao/<id>`; gestão (só gestor) `GET /api/gestao/frente`,
   `POST /api/gestao/frente/expositores[/<id>[/excluir|/produtos]|/ordem]`, `POST /api/gestao/frente/config`.
 
+### Novo (só na Web) — 📊 Linha do tempo da escala e 2ª pausa (12/2026: Gestão › 🗓️ Escala › 📊 Linha do tempo)
+A escala continua por posição (mapa, fixos, regras e envios iguais); a linha do tempo é outro jeito de VER e ajustar o dia.
+- **Linha do tempo** (ao lado de 🗺️ Mapa e 📋 Lista): uma linha por pessoa, agrupada por setor (cor do setor), com a posição
+  (troca na própria linha: confere se a posição está livre), entrada e saída (editáveis na linha, com as regras de sempre),
+  a barra numa régua de 30 em 30 min e os intervalos tracejados. Clique na barra = pôr um intervalo ali (1º ou 2º, com
+  15 min / 30 min / 45 min / 1 h / 1h30); clique no intervalo = mudar ou tirar; clique no nome = abre o painel de sempre;
+  ✕ = tira da escala (pergunta; turno pago pergunta de novo); ➕ Escalar pessoa = escolhe a posição e abre o painel.
+- **Contagem por hora**, embaixo: quantos de cada setor e o total na loja em cada hora — o MENOR número dentro da hora
+  (quem está no intervalo não conta), para um buraco de 30 min não sumir. **Vermelho = menos de 2 no setor** (o mesmo
+  número para todos os setores, como pediu o Rodrigo; só nas horas em que tem alguém na loja). Venda por hora: ainda não
+  (o faturamento é lançado por dia).
+- **🖨️ Imprimir (folha deitada)**: A4 deitado, uma linha por pessoa com os quadrinhos de 30 min (P = intervalo) e as
+  contagens; a letra diminui até caber numa folha.
+- **2ª pausa** (`InicioIntervalo2`/`FimIntervalo2` em `EscalaDiaria` e `EscalaFixa`, criadas sozinhas, do mesmo tipo do 1º
+  intervalo): no painel, em ⏱️ Gerenciar intervalos, nos 📌 Fixos (entra sozinha todo dia), na cópia da escala, nos
+  alertas (fora do turno / cruza com o 1º), nas pessoas por hora (gráfico, linha do tempo e TV), nas horas trabalhadas
+  (📊 Folha e 📅 Folgas), nos 📨 Comunicados (não manda no intervalo), no Telegram, nas mensagens do WhatsApp (confirmação
+  e ☕ intervalos), na escala impressa (quem tem 2 pausas aparece 2 vezes na ordem dos intervalos) e no painel da TV.
+  O 🪄 automático preenche o 1º intervalo e não grava em cima de uma 2ª pausa já marcada (avisa).
+  **Programa do PC (escala_loja_main.py)**: não mostra a 2ª pausa, mas também não a apaga ao salvar (a gravação sem a 2ª
+  pausa mantém a que já está no turno); os alertas e as mensagens dele já contam as 2 pausas (regras em `escala_regras.py`).
+- Rotas novas: `POST /api/gestao/escala/turno/<id>/mover` (trocar a posição). As de turno e intervalos aceitam
+  `int2_ini`/`int2_fim` (sem os campos = a 2ª pausa fica como está).
+
 ### Novo (só na Web) — 🛵 Delivery: página de pedidos para a bio e os posts (11/2026: `/pedir` + Gestão › 🛵 Delivery)
 Uma página PÚBLICA com a identidade da Gela Boca, com as marcas do delivery e os botões dos apps — o link da bio e dos posts.
 - **Página `/pedir`** (`delivery.py`, `templates/pedir.html`): capa e logo, nome e frase, **🟢 Aberto agora / abre às…** (pelo

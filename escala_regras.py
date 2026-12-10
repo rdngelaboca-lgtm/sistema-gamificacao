@@ -129,6 +129,63 @@ def problema_intervalo(ent, sai, ini, fim):
     return None
 
 
+# [2ª PAUSA] cada turno pode ter um 2º intervalo (InicioIntervalo2/FimIntervalo2). Sem a coluna no banco
+# (programa antigo) ou sem preencher, tudo funciona como antes, com 1 intervalo só.
+def faixa_pausa(ent, sai, ini, fim):
+    """(início, fim) do intervalo em minutos, na mesma régua do turno (que pode virar a meia-noite); None se vazio/inválido."""
+    turno = faixa_turno(ent, sai)
+    a, b = minutos_do_horario(ini), minutos_do_horario(fim)
+    if turno is None or a is None or b is None:
+        return None
+    if a < turno[0]:
+        a += 1440
+    if b < a:
+        b += 1440
+    return (a, b) if b > a else None
+
+
+def problema_segunda_pausa(ent, sai, ini, fim, ini2, fim2):
+    """Problema do 2º intervalo (fora do turno, só início/fim, cruza com o 1º) ou None se estiver certo/vazio."""
+    prob = problema_intervalo(ent, sai, ini2, fim2)
+    if prob:
+        return prob.replace('intervalo', '2º intervalo', 1)
+    if ini2 and fim2 and ini and fim:
+        a, b = faixa_pausa(ent, sai, ini, fim), faixa_pausa(ent, sai, ini2, fim2)
+        if a and b and sobrepoe(a, b):
+            return "2º intervalo cruza com o 1º intervalo"
+    return None
+
+
+def pausas_do_turno(turno):
+    """[(início, fim)] dos intervalos preenchidos do turno (1º e 2º)."""
+    saida = []
+    for a, b in (('InicioIntervalo', 'FimIntervalo'), ('InicioIntervalo2', 'FimIntervalo2')):
+        ini, fim = getattr(turno, a, None), getattr(turno, b, None)
+        if ini and fim:
+            saida.append((ini, fim))
+    return saida
+
+
+def minutos_trabalhados(ent, sai, pausas=()):
+    """Minutos do turno sem os intervalos (cada intervalo só conta se cabe no turno)."""
+    f = faixa_turno(ent, sai)
+    if not f:
+        return 0
+    total = f[1] - f[0]
+    for ini, fim in pausas:
+        p = faixa_pausa(ent, sai, ini, fim)
+        if p and f[0] <= p[0] and p[1] <= f[1]:
+            total -= p[1] - p[0]
+    return max(total, 0)
+
+
+def texto_pausas(int_ini, int_fim, int2_ini=None, int2_fim=None, fmt=None):
+    """'15:00 às 16:00' ou '15:00 às 16:00 e 19:00 às 19:30' ('' sem intervalo)."""
+    fmt = fmt or formatar_hora_curta
+    partes = [f"{fmt(a)} às {fmt(b)}" for a, b in ((int_ini, int_fim), (int2_ini, int2_fim)) if a and b]
+    return ' e '.join(partes)
+
+
 def chave_pessoa(turno):
     """Identifica a pessoa do turno: ('func', id) / ('free', id) / None (turno sem ninguém)."""
     if getattr(turno, 'FuncionarioID', None):
@@ -171,8 +228,13 @@ def analisar_escala_do_dia(escala, posicoes, indisponivel=None):
             if prob:
                 alertas.append(('erro', f"{nome}: {prob} ({onde}, intervalo "
                                         f"{formatar_hora_curta(t.InicioIntervalo) or '?'}-{formatar_hora_curta(t.FimIntervalo) or '?'})."))
-            elif faixa[1] - faixa[0] > TURNO_EXIGE_INTERVALO_MIN and not (t.InicioIntervalo and t.FimIntervalo):
+            elif faixa[1] - faixa[0] > TURNO_EXIGE_INTERVALO_MIN and not pausas_do_turno(t):
                 sem_intervalo.append(nome)
+            ini2, fim2 = getattr(t, 'InicioIntervalo2', None), getattr(t, 'FimIntervalo2', None)
+            prob2 = problema_segunda_pausa(t.HorarioEntrada, t.HorarioSaida, t.InicioIntervalo, t.FimIntervalo, ini2, fim2)
+            if prob2 and not prob:
+                alertas.append(('erro', f"{nome}: {prob2} ({onde}, 2º intervalo "
+                                        f"{formatar_hora_curta(ini2) or '?'}-{formatar_hora_curta(fim2) or '?'})."))
             if pessoa[0] == 'func' and indisponivel:
                 motivo = indisponivel(pessoa[1])
                 if motivo:
@@ -430,7 +492,7 @@ HORAS_FLUXO = list(range(7, 24))     # 07:00 às 23:00
 def fluxo_por_hora(horarios, setor_filtro=SETOR_TODOS):
     """
     Pessoas trabalhando em cada hora cheia (7h..23h), sem contar quem está no intervalo.
-    horarios: linhas (Entrada, Saída, InícioIntervalo, FimIntervalo, Setor).
+    horarios: linhas (Entrada, Saída, InícioIntervalo, FimIntervalo, Setor[, InícioIntervalo2, FimIntervalo2]).
     """
     contagem = []
     for h in HORAS_FLUXO:
@@ -447,8 +509,12 @@ def fluxo_por_hora(horarios, setor_filtro=SETOR_TODOS):
             if not no_turno:
                 continue
             no_intervalo = False
-            if ini and fim:
-                no_intervalo = (ini <= momento < fim) if ini <= fim else (momento >= ini or momento < fim)
+            pausas = [(ini, fim)]
+            if len(row) > 6:                          # [2ª PAUSA]
+                pausas.append((parse_horario(row[5]), parse_horario(row[6])))
+            for ini, fim in pausas:
+                if ini and fim and ((ini <= momento < fim) if ini <= fim else (momento >= ini or momento < fim)):
+                    no_intervalo = True
             if not no_intervalo:
                 qtd += 1
         contagem.append(qtd)
@@ -507,12 +573,14 @@ def setor_da_diretriz(setor):
     return MAPA_FUNCAO_DIRETRIZ.get(setor, setor)
 
 
-def mensagem_confirmacao_escala(nome, data_escala, posicao, entrada, saida, int_ini=None, int_fim=None, link=None):
+def mensagem_confirmacao_escala(nome, data_escala, posicao, entrada, saida, int_ini=None, int_fim=None, link=None,
+                                int2_ini=None, int2_fim=None):
     """Mensagem de confirmação de escala para o WhatsApp de uma pessoa (link = ✅ confirmar presença)."""
     fmt = lambda v: v.strftime('%H:%M') if hasattr(v, 'strftime') else str(v)[:5]
     dia = datetime.strptime(str(data_escala)[:10], '%Y-%m-%d')
     data_fmt = f"{dia:%d/%m} ({DIAS_SEMANA[dia.weekday()]})"      # 17/10 (sábado)
-    intervalo = f"\n☕ Intervalo: *{fmt(int_ini)} às {fmt(int_fim)}*" if int_ini and int_fim else ""
+    pausas = [f"*{fmt(a)} às {fmt(b)}*" for a, b in ((int_ini, int_fim), (int2_ini, int2_fim)) if a and b]
+    intervalo = f"\n☕ {'Intervalos' if len(pausas) > 1 else 'Intervalo'}: {' e '.join(pausas)}" if pausas else ""
     return (f"Olá, *{nome}*! 👋\n"
             f"Confirmação de Escala:\n"
             f"📅 Data: *{data_fmt}*\n"
@@ -528,14 +596,15 @@ AVISO_INTERVALO = ("⚠️ *Importante:* respeite o horário do seu intervalo. S
 LIMITE_AVISO_INTERVALO = 600
 
 
-def mensagem_intervalo(nome, data_escala, posicao, int_ini, int_fim, aviso=None):
-    """Só o horário de intervalo do dia, para o WhatsApp de uma pessoa (+ o aviso de que é para seguir o horário)."""
+def mensagem_intervalo(nome, data_escala, posicao, int_ini, int_fim, aviso=None, int2_ini=None, int2_fim=None):
+    """Só o(s) horário(s) de intervalo do dia, para o WhatsApp de uma pessoa (+ o aviso de que é para seguir o horário)."""
     fmt = lambda v: v.strftime('%H:%M') if hasattr(v, 'strftime') else str(v)[:5]
     dia = datetime.strptime(str(data_escala)[:10], '%Y-%m-%d')
     aviso = (aviso or '').strip() or AVISO_INTERVALO
+    pausas = [f"⏰ *{fmt(a)} às {fmt(b)}*" for a, b in ((int_ini, int_fim), (int2_ini, int2_fim)) if a and b]
     return (f"Olá, *{nome}*! ☕\n"
-            f"Seu intervalo de {DIAS_SEMANA[dia.weekday()]}, {dia:%d/%m}:\n"
-            f"⏰ *{fmt(int_ini)} às {fmt(int_fim)}*\n"
+            f"{'Seus intervalos' if len(pausas) > 1 else 'Seu intervalo'} de {DIAS_SEMANA[dia.weekday()]}, {dia:%d/%m}:\n"
+            + "\n".join(pausas) + "\n"
             f"📍 {posicao}\n\n"
             f"{aviso}\n\n"
             "Bom trabalho!")
@@ -549,7 +618,8 @@ def enviar_intervalos_whatsapp(lista, data_escala, enviar, aviso=None, esperar=N
     for item in lista:
         try:
             ok, resp = enviar(item['telefone'], mensagem_intervalo(item['nome'], data_escala, item['posicao'],
-                                                                  item['int_ini'], item['int_fim'], aviso))
+                                                                  item['int_ini'], item['int_fim'], aviso,
+                                                                  item.get('int2_ini'), item.get('int2_fim')))
             if ok:
                 enviados += 1
             else:
@@ -597,7 +667,8 @@ def lista_envio_whatsapp(escala, posicoes):
                               'tipo': 'freelancer' if getattr(t, 'FreelancerID', None) else 'funcionario',
                               'posicao': pos[1] if pos else "Posição", 'setor': pos[5] if pos else None,
                               'entrada': t.HorarioEntrada, 'saida': t.HorarioSaida,
-                              'int_ini': t.InicioIntervalo, 'int_fim': t.FimIntervalo})
+                              'int_ini': t.InicioIntervalo, 'int_fim': t.FimIntervalo,
+                              'int2_ini': getattr(t, 'InicioIntervalo2', None), 'int2_fim': getattr(t, 'FimIntervalo2', None)})
     return lista
 
 
@@ -616,7 +687,7 @@ def enviar_confirmacoes_whatsapp(lista, data_escala, enviar, buscar_diretriz, es
         try:
             ok, resp = enviar(item['telefone'], mensagem_confirmacao_escala(
                 item['nome'], data_escala, item['posicao'], item['entrada'], item['saida'], item['int_ini'], item['int_fim'],
-                (links or {}).get(item.get('escala_id'))))
+                (links or {}).get(item.get('escala_id')), item.get('int2_ini'), item.get('int2_fim')))
             if ok:
                 enviados += 1
                 if item['setor']:

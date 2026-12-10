@@ -39,15 +39,16 @@ def _horas(minutos):
     return f"{h}h{m:02d}" if m else f"{h}h"
 
 
-def _minutos_turno(ent, sai, ini=None, fim=None):
-    """Minutos de trabalho do turno (sem o intervalo)."""
+def _minutos_turno(ent, sai, ini=None, fim=None, ini2=None, fim2=None):
+    """Minutos de trabalho do turno (sem os intervalos: o 1º e o 2º)."""
     fx = R.faixa_turno(ent, sai)
     if not fx:
         return 0
     total = fx[1] - fx[0]
-    iv = R.faixa_turno(ini, fim) if ini and fim else None
-    if iv:
-        total -= iv[1] - iv[0]
+    for a, b in ((ini, fim), (ini2, fim2)):
+        iv = R.faixa_turno(a, b) if a and b else None
+        if iv:
+            total -= iv[1] - iv[0]
     return max(total, 0)
 
 
@@ -78,14 +79,14 @@ def _turnos(ini, fim):
         raise ErroEscala("Sem conexão com o banco de dados.", 503)
     try:
         cur = conn.cursor()
-        cur.execute("""SELECT E.DataEscala, E.FuncionarioID, E.HorarioEntrada, E.HorarioSaida, E.InicioIntervalo, E.FimIntervalo,
-                              PL.Setor
+        cur.execute(f"""SELECT E.DataEscala, E.FuncionarioID, E.HorarioEntrada, E.HorarioSaida, E.InicioIntervalo, E.FimIntervalo,
+                              PL.Setor, {database._colunas_pausa2('E')}
                        FROM EscalaDiaria E LEFT JOIN PosicoesLoja PL ON PL.PosicaoID = E.PosicaoID
                        WHERE E.FuncionarioID IS NOT NULL AND E.DataEscala >= ? AND E.DataEscala <= ?""",
                     ini.isoformat(), fim.isoformat())
         saida = {}
-        for d, fid, ent, sai, ii, fi, setor in cur.fetchall():
-            saida.setdefault((int(fid), FG.como_data(d)), []).append((_minutos_turno(ent, sai, ii, fi), (setor or '').strip()))
+        for d, fid, ent, sai, ii, fi, setor, ii2, fi2 in cur.fetchall():
+            saida.setdefault((int(fid), FG.como_data(d)), []).append((_minutos_turno(ent, sai, ii, fi, ii2, fi2), (setor or '').strip()))
         return saida
     finally:
         conn.close()
@@ -164,7 +165,8 @@ def grade(dados):
             if ts:
                 minutos, setor, na_escala = sum(m for m, _ in ts), ts[0][1], True
             elif not s and cfg and d >= hoje and R.dia_semana_banco(d) in cfg['dias']:
-                minutos = _minutos_turno(cfg['entrada'], cfg['saida'], cfg['int_ini'], cfg['int_fim'])
+                minutos = _minutos_turno(cfg['entrada'], cfg['saida'], cfg['int_ini'], cfg['int_fim'],
+                                         cfg.get('int2_ini'), cfg.get('int2_fim'))
                 setor, previsto = pos_setor.get(cfg['posicao_id'], ''), True
             else:
                 minutos, setor = 0, None

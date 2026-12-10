@@ -9853,11 +9853,65 @@ def salvar_escala_dia(data, posicao_id, func_id, free_id, h_ent, h_sai, h_int_in
             conn.close()
     return False
 
+# ==============================================================================
+# [2ª PAUSA] Cada turno pode ter um 2º intervalo. As colunas InicioIntervalo2/FimIntervalo2 são criadas sozinhas
+# (do mesmo tipo do 1º intervalo). Quem grava sem mandar a 2ª pausa (programa do PC) não a apaga.
+# ==============================================================================
+_pausa2_ok = False
+MANTER_PAUSA2 = object()          # salvar_escala_dia_v3: "não mexer na 2ª pausa"
+
+
+def garantir_segunda_pausa():
+    """Cria as colunas da 2ª pausa em EscalaDiaria, se ainda não existem. True se existem."""
+    global _pausa2_ok
+    if _pausa2_ok:
+        return True
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT COL_LENGTH('EscalaDiaria', 'InicioIntervalo2')")
+        r = cur.fetchone()
+        if r is None or r[0] is None:
+            cur.execute("SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS "
+                        "WHERE TABLE_NAME = 'EscalaDiaria' AND COLUMN_NAME = 'InicioIntervalo'")
+            t = cur.fetchone()
+            tipo, dt = 'TIME', str(t[0]).lower() if t and t[0] else ''
+            if dt in ('varchar', 'nvarchar', 'char', 'nchar'):
+                tipo = f"{dt.upper()}({int(t[1] or 8)})"
+            elif dt in ('time', 'datetime', 'smalldatetime', 'datetime2'):
+                tipo = dt.upper()
+            cur.execute(f"ALTER TABLE EscalaDiaria ADD InicioIntervalo2 {tipo} NULL")
+            cur.execute(f"ALTER TABLE EscalaDiaria ADD FimIntervalo2 {tipo} NULL")
+            conn.commit()
+            logger.info(f"[2ª PAUSA] colunas InicioIntervalo2/FimIntervalo2 ({tipo}) criadas em EscalaDiaria.")
+        _pausa2_ok = True
+        return True
+    except Exception as e:
+        logger.error(f"[2ª PAUSA] não consegui criar as colunas da 2ª pausa: {e}")
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return False
+    finally:
+        conn.close()
+
+
+def _colunas_pausa2(alias):
+    """'E.InicioIntervalo2, E.FimIntervalo2' (ou NULLs, se o banco ainda não tem as colunas)."""
+    if garantir_segunda_pausa():
+        return f"{alias}.InicioIntervalo2, {alias}.FimIntervalo2"
+    return "NULL AS InicioIntervalo2, NULL AS FimIntervalo2"
+
+
 def buscar_escala_do_dia(data_str):
     """
     (VERSÃO V2 - MULTI-TURNO)
     Retorna um dicionário onde a CHAVE é o PosicaoID e o VALOR é uma LISTA de registros.
     """
+    garantir_segunda_pausa()          # [2ª PAUSA] o E.* já traz InicioIntervalo2/FimIntervalo2
     conn = get_db_connection()
     escala_map = {}
     if conn:
@@ -9957,7 +10011,8 @@ def gerar_relatorio_escala_texto(data_str):
                     ED.HorarioEntrada,
                     ED.HorarioSaida,
                     ED.InicioIntervalo,
-                    ED.FimIntervalo
+                    ED.FimIntervalo,
+                    {pausa2}
                 FROM EscalaDiaria ED
                 JOIN PosicoesLoja PL ON ED.PosicaoID = PL.PosicaoID
                 LEFT JOIN Funcionarios F ON ED.FuncionarioID = F.FuncionarioID
@@ -9973,7 +10028,7 @@ def gerar_relatorio_escala_texto(data_str):
             """
             # [DEPURAÇÃO ESCALA 2] sem o PL.Setor, os setores fora da lista (Camara Fria, Limpeza, Varanda...) saíam
             # misturados pela ordem do nome da posição, com o título do setor repetido no Telegram
-            cursor.execute(sql, data_str)
+            cursor.execute(sql.replace('{pausa2}', _colunas_pausa2('ED')), data_str)
             resultados = cursor.fetchall()
 
             if not resultados:
@@ -9988,7 +10043,7 @@ def gerar_relatorio_escala_texto(data_str):
             setor_atual = ""
 
             for row in resultados:
-                setor, pos, nome, ent, sai, ini, fim = row
+                setor, pos, nome, ent, sai, ini, fim, ini2, fim2 = row
                 setor = setor if setor else "Geral"
                 pos = html.escape(str(pos or ''))
                 nome = html.escape(str(nome or ''))
@@ -10002,8 +10057,10 @@ def gerar_relatorio_escala_texto(data_str):
                     horario = f"({ent.strftime('%H:%M')} - {sai.strftime('%H:%M')})"
 
                 intervalo = ""
-                if ini and fim:
-                    intervalo = f"\n   ☕ Intervalo: {ini.strftime('%H:%M')} às {fim.strftime('%H:%M')}"
+                pausas = [f"{a.strftime('%H:%M')} às {b.strftime('%H:%M')}" for a, b in ((ini, fim), (ini2, fim2))
+                          if a and b and hasattr(a, 'strftime') and hasattr(b, 'strftime')]
+                if pausas:
+                    intervalo = f"\n   ☕ {'Intervalos' if len(pausas) > 1 else 'Intervalo'}: {' e '.join(pausas)}"
 
                 texto += f"▪️ {pos}: <b>{nome}</b> {horario}{intervalo}\n"
 
@@ -10032,7 +10089,8 @@ def buscar_horarios_ocupacao_hoje(data_str, dia_semana_int):
                     ED.HorarioSaida AS Saida, 
                     ED.InicioIntervalo, 
                     ED.FimIntervalo,
-                    PL.Setor -- Nova coluna
+                    PL.Setor, -- Nova coluna
+                    {pausa2}
                 FROM EscalaDiaria ED
                 INNER JOIN PosicoesLoja PL ON ED.PosicaoID = PL.PosicaoID
                 WHERE ED.DataEscala = ?
@@ -10040,7 +10098,7 @@ def buscar_horarios_ocupacao_hoje(data_str, dia_semana_int):
                   AND (ED.FuncionarioID IS NOT NULL OR ED.FreelancerID IS NOT NULL)
             """
             # [DEPURAÇÃO ESCALA 2] turno SEM pessoa (freelancer excluído) contava como gente trabalhando no gráfico
-            cursor.execute(sql, data_str)
+            cursor.execute(sql.replace('{pausa2}', _colunas_pausa2('ED')), data_str)
             return cursor.fetchall()
         except Exception as e:
             logging.error(f"Erro ao buscar horários de ocupação: {e}")
@@ -11918,12 +11976,17 @@ def _soltar_pagamento_do_turno(cursor, escala_id):
     cursor.execute("DELETE FROM PagamentosFreelancer WHERE EscalaID = ? AND Pago = 0", escala_id)
 
 
-def salvar_escala_dia_v3(escala_id, data, pos_id, func_id, free_id, h_ent, h_sai, h_int_ini, h_int_fim, foco):
+def salvar_escala_dia_v3(escala_id, data, pos_id, func_id, free_id, h_ent, h_sai, h_int_ini, h_int_fim, foco,
+                         int2_ini=MANTER_PAUSA2, int2_fim=MANTER_PAUSA2):
     """
     (VERSÃO V3 - CRUD EXPLÍCITO)
     Se escala_id for fornecido, faz UPDATE. Se não, faz INSERT.
     Valida conflitos de horário na mesma posição antes de salvar.
+    [2ª PAUSA] int2_ini/int2_fim: sem mandar (programa do PC) = a 2ª pausa que já está no turno fica como está.
     """
+    mexer_pausa2 = int2_ini is not MANTER_PAUSA2 and garantir_segunda_pausa()
+    int2_ini = (int2_ini or None) if mexer_pausa2 else None
+    int2_fim = (int2_fim or None) if mexer_pausa2 else None
     conn = get_db_connection()
     if conn:
         try:
@@ -11960,6 +12023,16 @@ def salvar_escala_dia_v3(escala_id, data, pos_id, func_id, free_id, h_ent, h_sai
                     WHERE EscalaID = ?
                 """
                 cursor.execute(sql, func_id, free_id, h_ent, h_sai, h_int_ini, h_int_fim, foco, escala_id)
+                if mexer_pausa2:
+                    cursor.execute("UPDATE EscalaDiaria SET InicioIntervalo2 = ?, FimIntervalo2 = ? WHERE EscalaID = ?",
+                                   int2_ini, int2_fim, escala_id)
+            elif mexer_pausa2:
+                cursor.execute("""
+                    INSERT INTO EscalaDiaria
+                    (DataEscala, PosicaoID, FuncionarioID, FreelancerID, HorarioEntrada, HorarioSaida, InicioIntervalo, FimIntervalo,
+                     FocoDoDia, InicioIntervalo2, FimIntervalo2)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, data, pos_id, func_id, free_id, h_ent, h_sai, h_int_ini, h_int_fim, foco, int2_ini, int2_fim)
             else:
                 # INSERT
                 sql = """
@@ -12141,7 +12214,8 @@ def listar_escala_detalhada_ordenada(data_str):
                     E.FimIntervalo,
                     E.FuncionarioID,
                     E.FreelancerID,
-                    E.FocoDoDia
+                    E.FocoDoDia,
+                    {pausa2}
                 FROM EscalaDiaria E
                 JOIN PosicoesLoja PL ON E.PosicaoID = PL.PosicaoID
                 LEFT JOIN Funcionarios F ON E.FuncionarioID = F.FuncionarioID
@@ -12160,7 +12234,7 @@ def listar_escala_detalhada_ordenada(data_str):
                     PL.Setor, 
                     E.HorarioEntrada
             """
-            cursor.execute(sql, data_str)
+            cursor.execute(sql.replace('{pausa2}', _colunas_pausa2('E')), data_str)
             resultados = cursor.fetchall()
 
             # print(f"--> [DB DEBUG] Encontrados {len(resultados)} registros.")
@@ -12965,6 +13039,7 @@ def copiar_escala_dia(data_origem, data_destino):
     Copia todos os turnos de um dia específico para outro dia.
     Substitui a escala do dia de destino caso ela já exista.
     """
+    com_pausa2 = garantir_segunda_pausa()      # [2ª PAUSA] antes de abrir a transação (o ALTER TABLE não pode esperar por ela)
     conn = get_db_connection()
     if conn:
         try:
@@ -12992,6 +13067,9 @@ def copiar_escala_dia(data_origem, data_destino):
                 FROM EscalaDiaria 
                 WHERE DataEscala = ?
             """
+            if com_pausa2:                       # [2ª PAUSA] vai junto na cópia
+                sql_copy = sql_copy.replace("FocoDoDia, TipoDiaria)", "FocoDoDia, TipoDiaria, InicioIntervalo2, FimIntervalo2)") \
+                                   .replace("FocoDoDia, TipoDiaria\n", "FocoDoDia, TipoDiaria, InicioIntervalo2, FimIntervalo2\n")
             cursor.execute(sql_copy, data_destino, data_origem)
             # [DEPURAÇÃO ESCALA 2] o dia foi refeito: os 📌 fixos são conferidos de novo nele (escala_fixa.py).
             # Antes, copiar pelo PC deixava o dia "já conferido" e o fixo que não estava na cópia sumia.
@@ -13265,6 +13343,24 @@ def buscar_funcionarios_ativos_simples():
         return []
     finally:
         conn.close()
+
+def mudar_posicao_turno(escala_id, posicao_id):
+    """[LINHA DO TEMPO] Passa um turno para outra posição (o conflito de horário é conferido antes, em gestao_escala)."""
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        cursor = conn.cursor()
+        cursor.execute("UPDATE EscalaDiaria SET PosicaoID = ? WHERE EscalaID = ?", posicao_id, escala_id)
+        ok = cursor.rowcount > 0
+        conn.commit()
+        return ok
+    except Exception as e:
+        logger.error(f"Erro ao mudar a posição do turno {escala_id}: {e}")
+        return False
+    finally:
+        conn.close()
+
 
 def atualizar_item_escala_web(escala_id, entrada, saida, int_ini, int_fim):
     """Atualiza horários de um card específico."""

@@ -378,14 +378,15 @@ def _atipicos(cur, ini, fim):
     return {database._como_data(d): (m or 'Dia atípico') for d, m in cur.fetchall()}
 
 
-def _minutos(ent, sai, ini_int=None, fim_int=None):
+def _minutos(ent, sai, ini_int=None, fim_int=None, ini2=None, fim2=None):
     f = R.faixa_turno(ent, sai)
     if not f:
         return 0
     total = f[1] - f[0]
-    i = R.faixa_turno(ini_int, fim_int)
-    if i and 0 < i[1] - i[0] < total:
-        total -= i[1] - i[0]
+    for a, b in ((ini_int, fim_int), (ini2, fim2)):          # [2ª PAUSA] as duas pausas saem das horas
+        i = R.faixa_turno(a, b)
+        if i and 0 < i[1] - i[0] < total:
+            total -= i[1] - i[0]
     return total
 
 
@@ -435,16 +436,16 @@ def _escala(cur, ini, fim):
     {data: {'fixos': {ids}, 'freelas': {ids}, 'freelas_setor': {setor: {ids}}, 'min_fixos', 'min_freelas',
             'min_freelas_setor': {setor: minutos}, 'turnos_freelas_setor': {setor: turnos}}}.
     """
-    cur.execute("""SELECT E.DataEscala, E.FuncionarioID, E.FreelancerID, E.HorarioEntrada, E.HorarioSaida, E.InicioIntervalo,
-                          E.FimIntervalo, PL.Setor
+    cur.execute(f"""SELECT E.DataEscala, E.FuncionarioID, E.FreelancerID, E.HorarioEntrada, E.HorarioSaida, E.InicioIntervalo,
+                          E.FimIntervalo, PL.Setor, {database._colunas_pausa2('E')}
                    FROM EscalaDiaria E LEFT JOIN PosicoesLoja PL ON E.PosicaoID = PL.PosicaoID
                    WHERE E.DataEscala >= ? AND E.DataEscala <= ?""", str(ini), str(fim))
     por_dia = {}
-    for d, fid, frid, ent, sai, ii, fi, setor in cur.fetchall():
+    for d, fid, frid, ent, sai, ii, fi, setor, ii2, fi2 in cur.fetchall():
         d = database._como_data(d)
         x = por_dia.setdefault(d, {'fixos': set(), 'freelas': set(), 'freelas_setor': {}, 'min_fixos': 0, 'min_freelas': 0,
                                    'min_freelas_setor': {}, 'turnos_freelas_setor': {}})
-        m = _minutos(ent, sai, ii, fi)
+        m = _minutos(ent, sai, ii, fi, ii2, fi2)
         if frid:
             x['freelas'].add(frid)
             x['freelas_setor'].setdefault(_setor(setor), set()).add(frid)

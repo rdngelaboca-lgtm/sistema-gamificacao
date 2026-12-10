@@ -154,13 +154,14 @@ def _turnos(de, ate):
     conn = _conexao()
     try:
         cur = conn.cursor()
-        cur.execute("""SELECT DataEscala, FuncionarioID, FreelancerID, HorarioEntrada, HorarioSaida, InicioIntervalo, FimIntervalo
-                       FROM EscalaDiaria WHERE DataEscala >= ? AND DataEscala <= ?""", str(de), str(ate))
+        cur.execute(f"""SELECT DataEscala, FuncionarioID, FreelancerID, HorarioEntrada, HorarioSaida, InicioIntervalo, FimIntervalo,
+                              {database._colunas_pausa2('E')}
+                       FROM EscalaDiaria E WHERE DataEscala >= ? AND DataEscala <= ?""", str(de), str(ate))
         linhas = cur.fetchall()
     finally:
         conn.close()
     turnos = []
-    for d, fid, frid, ent, sai, ini, fim in linhas:
+    for d, fid, frid, ent, sai, ini, fim, ini2, fim2 in linhas:
         chave = ('func', int(fid)) if fid else (('free', int(frid)) if frid else None)
         dia, h_ent, h_sai = database._como_data(d), R.parse_horario(ent), R.parse_horario(sai)
         if not (chave and dia and h_ent and h_sai):
@@ -168,17 +169,18 @@ def _turnos(de, ate):
         inicio, fim_t = datetime.combine(dia, h_ent), datetime.combine(dia, h_sai)
         if fim_t <= inicio:
             fim_t += timedelta(days=1)                 # turno que vira a meia-noite
-        intervalo = None
-        h_ini, h_fim = R.parse_horario(ini), R.parse_horario(fim)
-        if h_ini and h_fim:
-            a = datetime.combine(dia, h_ini)
-            if a < inicio:
-                a += timedelta(days=1)
-            b = datetime.combine(a.date(), h_fim)
-            if b <= a:
-                b += timedelta(days=1)
-            intervalo = (a, b)
-        turnos.append({'chave': chave, 'inicio': inicio, 'fim': fim_t, 'intervalo': intervalo})
+        intervalos = []                                # [2ª PAUSA] o 1º e o 2º intervalo
+        for p_ini, p_fim in ((ini, fim), (ini2, fim2)):
+            h_ini, h_fim = R.parse_horario(p_ini), R.parse_horario(p_fim)
+            if h_ini and h_fim:
+                a = datetime.combine(dia, h_ini)
+                if a < inicio:
+                    a += timedelta(days=1)
+                b = datetime.combine(a.date(), h_fim)
+                if b <= a:
+                    b += timedelta(days=1)
+                intervalos.append((a, b))
+        turnos.append({'chave': chave, 'inicio': inicio, 'fim': fim_t, 'intervalos': intervalos})
     return turnos
 
 
@@ -186,7 +188,7 @@ def _pode_receber(t, agora):
     """De 30 min antes da entrada até 10 min antes de sair, fora do intervalo."""
     if not (t['inicio'] - timedelta(minutes=ANTECEDENCIA_MIN) <= agora < t['fim'] - timedelta(minutes=MARGEM_FIM_MIN)):
         return False
-    return not (t['intervalo'] and t['intervalo'][0] <= agora < t['intervalo'][1])
+    return not any(a <= agora < b for a, b in t['intervalos'])
 
 
 def _quem_trabalha_agora(agora):
@@ -202,8 +204,9 @@ def _proximos_turnos(agora, dias=VALIDADE_MAX_DIAS):
         if t['fim'] - timedelta(minutes=MARGEM_FIM_MIN) <= agora:
             continue
         recebe = max(t['inicio'] - timedelta(minutes=ANTECEDENCIA_MIN), agora)
-        if t['intervalo'] and t['intervalo'][0] <= recebe < t['intervalo'][1]:
-            recebe = t['intervalo'][1]                  # no intervalo não manda: vai na volta
+        for a, b in sorted(t['intervalos']):
+            if a <= recebe < b:
+                recebe = b                              # no intervalo não manda: vai na volta
         if t['chave'] not in prox or recebe < prox[t['chave']]['recebe']:
             prox[t['chave']] = {'recebe': recebe, 'inicio': t['inicio']}
     return prox

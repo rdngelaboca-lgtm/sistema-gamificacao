@@ -146,13 +146,11 @@ function renderizarGraficoOcupacao(novosDados) {
             if (!noTurno) return;
 
             let noIntervalo = false;
-            if (intIni !== null && intFim !== null) {
-                if (intIni <= intFim) {
-                    noIntervalo = intIni <= momentoAnalise && momentoAnalise < intFim;
-                } else {
-                    noIntervalo = momentoAnalise >= intIni || momentoAnalise < intFim;
-                }
-            }
+            // [2ª PAUSA] quem está em qualquer um dos 2 intervalos não conta
+            [[intIni, intFim], [paraMinutos(item.int2_ini), paraMinutos(item.int2_fim)]].forEach(([a, b]) => {
+                if (a === null || b === null) return;
+                if (a <= b ? (a <= momentoAnalise && momentoAnalise < b) : (momentoAnalise >= a || momentoAnalise < b)) noIntervalo = true;
+            });
             if (!noIntervalo) qtdPessoas++;
         });
 
@@ -647,13 +645,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     let statusClass = 'status-futuro';
                     let icone = '';
                     let textoHorario = 'Sem intervalo';
-                    const mIni = paraMinutos(f.int_ini);
-                    const mFim = paraMinutos(f.int_fim);
+                    // [2ª PAUSA] o card mostra a pausa de agora (ou a próxima; ou a última, se já passaram todas)
+                    const pausas = [[f.int_ini, f.int_fim], [f.int2_ini, f.int2_fim]]
+                        .filter(([a, b]) => paraMinutos(a) !== null && paraMinutos(b) !== null);
+                    const emCurso = pausas.find(([a, b]) => { const x = paraMinutos(a), y = paraMinutos(b);
+                        return x > y ? (minutosAgora >= x || minutosAgora < y) : (minutosAgora >= x && minutosAgora < y); });
+                    const proxima = pausas.find(([a, b]) => paraMinutos(a) <= paraMinutos(b) && minutosAgora < paraMinutos(b));
+                    const escolhida = emCurso || proxima || pausas[pausas.length - 1] || [null, null];
+                    const mIni = paraMinutos(escolhida[0]);
+                    const mFim = paraMinutos(escolhida[1]);
 
                     // [DEPURAÇÃO] a API manda "--:--" quando não há intervalo; antes isso
                     // aparecia como "--:-- - --:--" e era tratado como horário válido
                     if (mIni !== null && mFim !== null) {
-                        textoHorario = `${extrairHora(f.int_ini)} - ${extrairHora(f.int_fim)}`;
+                        textoHorario = pausas.map(([a, b]) => `${extrairHora(a)} - ${extrairHora(b)}`).join(' · ');
                         const cruzaMeiaNoite = mIni > mFim;
                         const emPausa = cruzaMeiaNoite
                             ? (minutosAgora >= mIni || minutosAgora < mFim)

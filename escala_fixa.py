@@ -77,6 +77,9 @@ def garantir_tabelas():
                 PRIMARY KEY (DataEscala, FuncionarioID)
             )
         """)
+        # [2ª PAUSA] o fixo também pode ter o 2º intervalo
+        cur.execute("IF COL_LENGTH('EscalaFixa', 'InicioIntervalo2') IS NULL ALTER TABLE EscalaFixa ADD InicioIntervalo2 VARCHAR(5) NULL")
+        cur.execute("IF COL_LENGTH('EscalaFixa', 'FimIntervalo2') IS NULL ALTER TABLE EscalaFixa ADD FimIntervalo2 VARCHAR(5) NULL")
         conn.commit()
         _tabelas_ok = True
     finally:
@@ -112,7 +115,7 @@ def _dias(texto):
 # ------------------------------------------------------------------------------
 def _ler_fixos(cur, funcionario_id=None):
     sql = ("SELECT FuncionarioID, PosicaoID, HorarioEntrada, HorarioSaida, InicioIntervalo, FimIntervalo, DiasSemana, "
-           "AtualizadoEm, AtualizadoPor FROM EscalaFixa")
+           "AtualizadoEm, AtualizadoPor, InicioIntervalo2, FimIntervalo2 FROM EscalaFixa")
     if funcionario_id is not None:
         cur.execute(sql + " WHERE FuncionarioID = ?", funcionario_id)
     else:
@@ -120,6 +123,7 @@ def _ler_fixos(cur, funcionario_id=None):
     return {r[0]: {'funcionario_id': r[0], 'posicao_id': r[1], 'entrada': R.formatar_hora_curta(r[2]),
                    'saida': R.formatar_hora_curta(r[3]), 'int_ini': R.formatar_hora_curta(r[4]) or '',
                    'int_fim': R.formatar_hora_curta(r[5]) or '', 'dias': _dias(r[6]),
+                   'int2_ini': R.formatar_hora_curta(r[9]) or '', 'int2_fim': R.formatar_hora_curta(r[10]) or '',
                    'atualizado': _quando(r[7]) + (f" por {r[8]}" if r[8] else '')} for r in cur.fetchall()}
 
 
@@ -312,7 +316,8 @@ def aplicar(datas, funcionario_id=None, hoje=None):
                     continue
                 outro = R.conflito_na_posicao(escala, c['posicao_id'], None, c['entrada'], c['saida'])
                 if outro or not database.salvar_escala_dia_v3(None, data, c['posicao_id'], fid, None, c['entrada'],
-                                                              c['saida'], c['int_ini'] or None, c['int_fim'] or None, ''):
+                                                              c['saida'], c['int_ini'] or None, c['int_fim'] or None, '',
+                                                              c['int2_ini'] or None, c['int2_fim'] or None):
                     # posição ocupada: tenta de novo na próxima vez (o gestor pode liberar a posição)
                     cur.execute("DELETE FROM EscalaFixaAplicada WHERE DataEscala = ? AND FuncionarioID = ?", data, fid)
                     conn.commit()
@@ -442,14 +447,24 @@ def ressincronizar(funcionario_id, desde=None, hoje=None):
                 ini, fim = ini_dia, fim_dia
             else:
                 ini = fim = None
+            # [2ª PAUSA] a do fixo; sem ela, a do dia fica se ainda couber
+            ini2_dia = R.formatar_hora_curta(getattr(turno, 'InicioIntervalo2', None)) or None
+            fim2_dia = R.formatar_hora_curta(getattr(turno, 'FimIntervalo2', None)) or None
+            if cfg.get('int2_ini'):
+                ini2, fim2 = cfg['int2_ini'], cfg['int2_fim']
+            elif ini2_dia and fim2_dia and not R.problema_segunda_pausa(cfg['entrada'], cfg['saida'], ini, fim, ini2_dia, fim2_dia):
+                ini2, fim2 = ini2_dia, fim2_dia
+            else:
+                ini2 = fim2 = None
             iguais = (turno.PosicaoID == cfg['posicao_id'] and R.formatar_hora_curta(turno.HorarioEntrada) == cfg['entrada']
-                      and R.formatar_hora_curta(turno.HorarioSaida) == cfg['saida'] and ini == ini_dia and fim == fim_dia)
+                      and R.formatar_hora_curta(turno.HorarioSaida) == cfg['saida'] and ini == ini_dia and fim == fim_dia
+                      and ini2 == ini2_dia and fim2 == fim2_dia)
             if iguais:
                 continue
             if R.conflito_na_posicao(escala, cfg['posicao_id'], eid, cfg['entrada'], cfg['saida']):
                 continue
             if database.salvar_escala_dia_v3(eid, data, cfg['posicao_id'], funcionario_id, None, cfg['entrada'], cfg['saida'],
-                                             ini, fim, turno.FocoDoDia or ''):
+                                             ini, fim, turno.FocoDoDia or '', ini2, fim2):
                 if turno.PosicaoID != cfg['posicao_id']:
                     _mudar_posicao(cur, eid, cfg['posicao_id'])
                 cur.execute("UPDATE EscalaFixaAplicada SET PosicaoID = ?, HorarioEntrada = ?, HorarioSaida = ? "
@@ -509,11 +524,15 @@ def salvar(dados, usuario):
     sai = _hora(dados.get('saida'), "a saída")
     ini = _hora(dados.get('int_ini'), "o início do intervalo", False)
     fim = _hora(dados.get('int_fim'), "o fim do intervalo", False)
+    ini2 = _hora(dados.get('int2_ini'), "o início do 2º intervalo", False)
+    fim2 = _hora(dados.get('int2_fim'), "o fim do 2º intervalo", False)
     if ent == sai:
         raise ErroFixo("Entrada e saída não podem ser iguais.")
     if bool(ini) != bool(fim):
         raise ErroFixo("Preencha o início E o fim do intervalo (ou deixe os dois vazios).")
-    prob = R.problema_intervalo(ent, sai, ini, fim)
+    if bool(ini2) != bool(fim2):
+        raise ErroFixo("Preencha o início E o fim do 2º intervalo (ou deixe os dois vazios).")
+    prob = R.problema_intervalo(ent, sai, ini, fim) or R.problema_segunda_pausa(ent, sai, ini, fim, ini2, fim2)
     if prob:
         raise ErroFixo(f"O {prob} ({ent} às {sai}).")
     conn = _conexao()
@@ -540,8 +559,9 @@ def salvar(dados, usuario):
         quem = str((usuario or {}).get('nome') or '?')[:80]
         cur.execute("DELETE FROM EscalaFixa WHERE FuncionarioID = ?", func.FuncionarioID)
         cur.execute("INSERT INTO EscalaFixa (FuncionarioID, PosicaoID, HorarioEntrada, HorarioSaida, InicioIntervalo, "
-                    "FimIntervalo, DiasSemana, AtualizadoEm, AtualizadoPor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    func.FuncionarioID, pos_id, ent, sai, ini, fim, ",".join(map(str, dias)), datetime.now(), quem)
+                    "FimIntervalo, DiasSemana, AtualizadoEm, AtualizadoPor, InicioIntervalo2, FimIntervalo2) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    func.FuncionarioID, pos_id, ent, sai, ini, fim, ",".join(map(str, dias)), datetime.now(), quem, ini2, fim2)
         conn.commit()
     finally:
         conn.close()

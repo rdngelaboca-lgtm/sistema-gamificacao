@@ -97,6 +97,7 @@ def _turno_json(t, pagos, fixos=None, presenca=None):
             'pessoa': f"{tipo}:{t.FuncionarioID or t.FreelancerID}" if tipo else None,
             'nome': t.NomePessoa or '', 'entrada': _h(t.HorarioEntrada), 'saida': _h(t.HorarioSaida),
             'int_ini': _h(t.InicioIntervalo), 'int_fim': _h(t.FimIntervalo), 'foco': t.FocoDoDia or '',
+            'int2_ini': _h(getattr(t, 'InicioIntervalo2', None)), 'int2_fim': _h(getattr(t, 'FimIntervalo2', None)),
             'tipo_diaria': getattr(t, 'TipoDiaria', None) if tipo == 'free' else None,
             'pago': t.EscalaID in pagos,
             'confirmacao': (presenca or {}).get(t.EscalaID)}          # [PRESENÇA] ✅ / ❌ / ⏳ (None = não recebeu o link)
@@ -436,11 +437,17 @@ def salvar_turno(dados, usuario):
     h_sai = _hora(dados.get('saida'), "a saída")
     h_ini = _hora(dados.get('int_ini'), "o início do intervalo")
     h_fim = _hora(dados.get('int_fim'), "o fim do intervalo")
+    # [2ª PAUSA] sem os campos (página antiga aberta) = a 2ª pausa do turno fica como está
+    tem_pausa2 = 'int2_ini' in dados or 'int2_fim' in dados
+    h_ini2 = _hora(dados.get('int2_ini'), "o início do 2º intervalo") if tem_pausa2 else None
+    h_fim2 = _hora(dados.get('int2_fim'), "o fim do 2º intervalo") if tem_pausa2 else None
     foco = str(dados.get('foco') or '').strip()[:500]
     if not h_ent or not h_sai:
         raise ErroEscala("Preencha os horários de Entrada e Saída.")
     if bool(h_ini) != bool(h_fim):
         raise ErroEscala("Preencha o início E o fim do intervalo (ou deixe os dois vazios).")
+    if bool(h_ini2) != bool(h_fim2):
+        raise ErroEscala("Preencha o início E o fim do 2º intervalo (ou deixe os dois vazios).")
     if h_ent == h_sai:
         raise ErroEscala("Entrada e saída não podem ser iguais.")
     prob = R.problema_intervalo(h_ent, h_sai, h_ini, h_fim)
@@ -471,6 +478,12 @@ def salvar_turno(dados, usuario):
             # "salvo" (o turno continuava na outra posição)
             raise ErroEscala(f"Este turno está em {nomes_pos.get(turno_antigo.PosicaoID, 'outra posição')}, não em "
                              f"{nomes_pos[pos_id]} (a escala mudou em outro lugar). Atualize a página.", 409)
+
+    if not tem_pausa2 and turno_antigo is not None:      # confere a 2ª pausa que já está no turno com o horário novo
+        h_ini2, h_fim2 = _h(getattr(turno_antigo, 'InicioIntervalo2', None)) or None, _h(getattr(turno_antigo, 'FimIntervalo2', None)) or None
+    prob2 = R.problema_segunda_pausa(h_ent, h_sai, h_ini, h_fim, h_ini2, h_fim2)
+    if prob2:
+        raise ErroEscala(f"O {prob2} ({h_ent} às {h_sai}).")
 
     pessoa = (tipo, pessoa_id)
     erros, avisos = R.conflitos_ao_salvar(escala, escala_id, pessoa, h_ent, h_sai, nome_pessoa, nomes_pos)
@@ -510,7 +523,8 @@ def salvar_turno(dados, usuario):
         return {'perguntas': perguntas}
 
     func_id, free_id = (pessoa_id, None) if tipo == 'func' else (None, pessoa_id)
-    if not database.salvar_escala_dia_v3(escala_id, data, pos_id, func_id, free_id, h_ent, h_sai, h_ini, h_fim, foco):
+    if not database.salvar_escala_dia_v3(escala_id, data, pos_id, func_id, free_id, h_ent, h_sai, h_ini, h_fim, foco,
+                                         *((h_ini2, h_fim2) if tem_pausa2 else ())):
         raise ErroEscala("Não foi possível salvar.\n\nProvável conflito de horário com outro turno desta "
                          "posição (ou falha no banco).", 409)
     extra = ""
@@ -536,7 +550,7 @@ def salvar_turno(dados, usuario):
             # horário de todos os próximos). O horário do fixo muda em 📌 Fixos.
             if dados['fixo'] and not (cfg and cfg['posicao_id'] == pos_id):
                 r = escala_fixa.salvar({'funcionario_id': func_id, 'posicao_id': pos_id, 'entrada': h_ent, 'saida': h_sai,
-                                        'int_ini': h_ini, 'int_fim': h_fim}, usuario)
+                                        'int_ini': h_ini, 'int_fim': h_fim, 'int2_ini': h_ini2, 'int2_fim': h_fim2}, usuario)
                 mensagem += "\n" + r['mensagem']
                 sem_folga = r['sem_folga']
             elif not dados['fixo'] and cfg and cfg['posicao_id'] == pos_id:
@@ -547,6 +561,32 @@ def salvar_turno(dados, usuario):
             logger.error(f"Escala fixa: o turno de {nome_pessoa} foi salvo, mas o fixo falhou: {e}", exc_info=True)
             mensagem += "\n⚠️ O turno foi salvo, mas o fixo não (erro no servidor; tente de novo em 📌 Fixos)."
     return {'ok': True, 'mensagem': mensagem, 'sem_folga': sem_folga}
+
+
+def mover_turno(escala_id, dados, usuario):
+    """[LINHA DO TEMPO] Passa o turno para outra posição (mesmo horário). Confere se a posição está livre nesse horário."""
+    data, _d = _data(dados.get('data'))
+    pos_id = _id(dados.get('posicao_id'), "a posição")
+    _exigir_banco()
+    posicoes = database.listar_posicoes_loja()
+    nomes_pos = {p[0]: p[1] for p in posicoes}
+    if pos_id not in nomes_pos:
+        raise ErroEscala("Esta posição não está mais no mapa. Atualize a página.", 409)
+    escala = database.buscar_escala_do_dia(data)
+    turno = next((t for ts in escala.values() for t in ts if t.EscalaID == escala_id), None)
+    if not turno:
+        raise ErroEscala("Este turno não existe mais. Atualize a página.", 409)
+    if turno.PosicaoID == pos_id:
+        return {'ok': True, 'mensagem': "Já está nesta posição."}
+    outro = R.conflito_na_posicao(escala, pos_id, escala_id, turno.HorarioEntrada, turno.HorarioSaida)
+    if outro:
+        raise ErroEscala(f"Já tem {outro.NomePessoa or 'alguém'} em {nomes_pos[pos_id]} das {_h(outro.HorarioEntrada)} às "
+                         f"{_h(outro.HorarioSaida)}: os horários se cruzam.", 409)
+    if not database.mudar_posicao_turno(escala_id, pos_id):
+        raise ErroEscala("Falha ao mudar a posição.", 500)
+    logger.info(f"[GESTÃO] {usuario.get('nome')}: {turno.NomePessoa} passou de {nomes_pos.get(turno.PosicaoID, '?')} para "
+                f"{nomes_pos[pos_id]} em {data}.")
+    return {'ok': True, 'mensagem': f"{turno.NomePessoa or '?'} agora em {nomes_pos[pos_id]}."}
 
 
 def excluir_turno(escala_id, dados, usuario):
@@ -661,6 +701,16 @@ def gerar_intervalos(dados, usuario):
     except Exception as e:
         logger.exception(f"Falha na calculadora de intervalos: {e}")
         raise ErroEscala(f"Falha na calculadora de intervalos: {e}", 500)
+    # [2ª PAUSA] o automático preenche o 1º intervalo; se cair em cima da 2ª pausa já marcada, não grava esse
+    for eid in list(sugestoes):
+        t = por_turno.get(eid)
+        ini2, fim2 = (getattr(t, 'InicioIntervalo2', None), getattr(t, 'FimIntervalo2', None)) if t else (None, None)
+        if ini2 and fim2:
+            a, b = sugestoes[eid]
+            if R.problema_segunda_pausa(t.HorarioEntrada, t.HorarioSaida, a.strftime('%H:%M'), b.strftime('%H:%M'), ini2, fim2):
+                erros.append(f"{t.NomePessoa}: o automático daria {a:%H:%M}–{b:%H:%M}, em cima da 2ª pausa ({_h(ini2)}–{_h(fim2)}). "
+                             "Ajuste à mão.")
+                del sugestoes[eid]
     if sugestoes and not R.gravar_intervalos(sugestoes):
         raise ErroEscala("Falha ao gravar os intervalos. Nenhuma alteração foi salva.", 500)
     texto = ("🪄 Intervalos automáticos:\n" + "\n".join(erros)) if erros \
@@ -675,8 +725,10 @@ def listar_intervalos(data_txt):
     linhas = []
     for r in database.listar_escala_detalhada_ordenada(data) or []:
         ini, fim = _h(r[7]), _h(r[8])
+        ini2, fim2 = (_h(r[12]), _h(r[13])) if len(r) > 13 else ('', '')      # [2ª PAUSA]
         linhas.append({'id': r[0], 'setor': r[2], 'posicao': r[3], 'nome': r[4] or '?', 'entrada': _h(r[5]),
-                       'saida': _h(r[6]), 'int_ini': ini, 'int_fim': fim, 'definido': bool(ini and fim)})
+                       'saida': _h(r[6]), 'int_ini': ini, 'int_fim': fim, 'int2_ini': ini2, 'int2_fim': fim2,
+                       'definido': bool((ini and fim) or (ini2 and fim2))})
     # [IMPRIMIR] o mesmo aviso da mensagem do intervalo vai no rodapé da escala impressa (sem o * do WhatsApp)
     return {'data': data, 'turnos': linhas, 'dia': _dia_semana_br(data), 'aviso': R.AVISO_INTERVALO.replace('*', '')}
 
@@ -690,20 +742,28 @@ def salvar_intervalo(dados, usuario):
     _exigir_banco()
     ini = _hora(dados.get('int_ini'), "o início do intervalo")
     fim = _hora(dados.get('int_fim'), "o fim do intervalo")
+    tem_pausa2 = 'int2_ini' in dados or 'int2_fim' in dados          # [2ª PAUSA] sem os campos = fica como está
+    ini2 = _hora(dados.get('int2_ini'), "o início do 2º intervalo") if tem_pausa2 else None
+    fim2 = _hora(dados.get('int2_fim'), "o fim do 2º intervalo") if tem_pausa2 else None
     if bool(ini) != bool(fim):
         raise ErroEscala("Preencha o início E o fim do intervalo (ou deixe os dois vazios para remover).")
+    if bool(ini2) != bool(fim2):
+        raise ErroEscala("Preencha o início E o fim do 2º intervalo (ou deixe os dois vazios para remover).")
     linha = next((r for r in database.listar_escala_detalhada_ordenada(data) or [] if r[0] == escala_id), None)
     if not linha:
         raise ErroEscala("Este turno não existe mais. Atualize a lista.", 409)
     h_ent, h_sai = _h(linha[5]), _h(linha[6])
-    prob = R.problema_intervalo(h_ent, h_sai, ini, fim)
+    if not tem_pausa2 and len(linha) > 13:
+        ini2, fim2 = _h(linha[12]) or None, _h(linha[13]) or None
+    prob = R.problema_intervalo(h_ent, h_sai, ini, fim) or R.problema_segunda_pausa(h_ent, h_sai, ini, fim, ini2, fim2)
     if prob:
         raise ErroEscala(f"O {prob} ({h_ent} às {h_sai}).")
     if not database.salvar_escala_dia_v3(escala_id, data, linha[1], linha[9], linha[10], h_ent or None, h_sai or None,
-                                         ini, fim, linha[11]):
+                                         ini, fim, linha[11], *((ini2, fim2) if tem_pausa2 else ())):
         raise ErroEscala("Falha ao salvar. Verifique conflitos.", 409)
-    logger.info(f"[GESTÃO] {usuario.get('nome')}: intervalo de {linha[4]} em {data}: {ini or '-'}–{fim or '-'}.")
-    return {'ok': True, 'int_ini': ini or '', 'int_fim': fim or ''}
+    logger.info(f"[GESTÃO] {usuario.get('nome')}: intervalo de {linha[4]} em {data}: {ini or '-'}–{fim or '-'}"
+                + (f" e {ini2 or '-'}–{fim2 or '-'}" if tem_pausa2 else "") + ".")
+    return {'ok': True, 'int_ini': ini or '', 'int_fim': fim or '', 'int2_ini': ini2 or '', 'int2_fim': fim2 or ''}
 
 
 # ------------------------------------------------------------------------------
@@ -828,8 +888,9 @@ def _lista_intervalos(data):
     """(com intervalo e telefone, nomes sem intervalo, nomes sem telefone)"""
     escala = database.buscar_escala_do_dia(data)
     lista = R.lista_envio_whatsapp(escala, database.listar_posicoes_loja())
-    com = [i for i in lista if i['int_ini'] and i['int_fim']]
-    sem_intervalo = [i['nome'] for i in lista if not (i['int_ini'] and i['int_fim'])]
+    tem = lambda i: (i['int_ini'] and i['int_fim']) or (i.get('int2_ini') and i.get('int2_fim'))     # [2ª PAUSA]
+    com = [i for i in lista if tem(i)]
+    sem_intervalo = [i['nome'] for i in lista if not tem(i)]
     sem_telefone = sorted({t.NomePessoa for ts in escala.values() for t in ts
                            if t.NomePessoa and not getattr(t, 'TelefonePessoa', None)})
     return com, sem_intervalo, sem_telefone
@@ -839,11 +900,15 @@ def previa_intervalos(data_txt):
     data, _d = _data(data_txt)
     _exigir_banco()
     com, sem_intervalo, sem_telefone = _lista_intervalos(data)
-    grupos = {q: {'titulo': t, 'nomes': [f"{i['nome']} ({R.formatar_hora_curta(i['int_ini'])})" for i in R.filtrar_envio(com, q)]}
+    horas = lambda i: ' e '.join(R.formatar_hora_curta(a) for a, b in ((i['int_ini'], i['int_fim']), (i.get('int2_ini'), i.get('int2_fim')))
+                                 if a and b)
+    grupos = {q: {'titulo': t, 'nomes': [f"{i['nome']} ({horas(i)})" for i in R.filtrar_envio(com, q)]}
               for q, t in R.QUEM_ENVIO.items()}
     for g in grupos.values():
         g['pessoas'] = len(g['nomes'])
-    exemplo = R.mensagem_intervalo(com[0]['nome'], data, com[0]['posicao'], com[0]['int_ini'], com[0]['int_fim']) if com else None
+    ex = next((i for i in com if i.get('int2_ini')), com[0]) if com else None       # mostra um com 2 pausas, se tiver
+    exemplo = R.mensagem_intervalo(ex['nome'], data, ex['posicao'], ex['int_ini'], ex['int_fim'], None,
+                                   ex.get('int2_ini'), ex.get('int2_fim')) if ex else None
     return {'pessoas': len(com), 'grupos': grupos, 'dia': _dia_semana_br(data), 'sem_intervalo': sem_intervalo,
             'sem_telefone': sem_telefone, 'aviso': R.AVISO_INTERVALO, 'exemplo': exemplo}
 
