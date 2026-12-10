@@ -12,7 +12,7 @@
   .lt-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   .lt-topo h3 { margin: 0; font-size: 15px; }
   .lt-rolagem { overflow-x: auto; padding-bottom: 6px; }
-  .lt { display: grid; grid-template-columns: 210px 172px 62px 62px var(--larg-tempo) 34px; align-items: center; row-gap: 5px;
+  .lt { position: relative; display: grid; grid-template-columns: 210px 172px 62px 62px var(--larg-tempo) 34px; align-items: center; row-gap: 5px;
     min-width: max-content; --slot: 28px; }
   .lt .cab { font-size: 12px; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
   .lt .cab.c { text-align: center; }
@@ -39,6 +39,13 @@
   .lt .seg { position: absolute; top: 0; bottom: 0; border-radius: 7px; cursor: pointer; }
   .lt .seg.trab { background: var(--c); }
   .lt .seg.trab:hover { filter: brightness(1.12); }
+  /* [HORA NA BARRA] a hora escrita dentro da barra (e um risquinho em cada hora): dá para ler a hora nas últimas linhas */
+  .lt .seg .hm { position: absolute; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 700; line-height: 1;
+    color: rgba(255,255,255,.92); padding-left: 3px; pointer-events: none; white-space: nowrap; text-shadow: 0 0 2px rgba(0,0,0,.25); }
+  .lt .horas.repete { margin-top: 6px; }
+  .lt-guia { position: absolute; top: 0; bottom: 0; width: 2px; background: #16201F; opacity: .6; pointer-events: none; z-index: 3; display: none; }
+  .lt-guia span { position: absolute; left: 5px; background: #16201F; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px;
+    border-radius: 6px; white-space: nowrap; }
   .lt .seg.pausa { background: repeating-linear-gradient(135deg, #fff 0 5px, #EEF1F0 5px 10px); border: 1px dashed #7d8b88;
     font-size: 10px; color: var(--suave); display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 1; }
   .lt .x { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--linha); background: #fff; color: var(--suave); margin-left: 6px; }
@@ -728,6 +735,7 @@ function desenharLinha() {
     return;
   }
   const px = m => (m - L.ini) / 30 * LT_SLOT, larg = L.horas * 2 * LT_SLOT;
+  S.ltIni = L.ini;                          // a linha-guia usa (sem recalcular a cada movimento do mouse)
   let h = `<div class="cab">Colaborador</div><div class="cab">Posição</div><div class="cab c">Entrada</div><div class="cab c">Saída</div>
     <div class="horas">${Array.from({length: L.horas}, (_, i) => `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
   for (const setor of L.setores) {
@@ -736,10 +744,16 @@ function desenharLinha() {
       .sort((a, b) => a.f.ent - b.f.ent || (a.t.nome || '').localeCompare(b.t.nome || '', 'pt'));
     for (const {t, f} of doSetor) {
       const nome = t.nome || '(sem pessoa)';
-      const segs = pedacosTrabalhados(f).map(([a, b]) => `<div class="seg trab" data-lt-trab="${t.id}" style="left:${px(a)}px;width:${px(b) - px(a)}px;--c:${L.cor[setor]}"
-          title="${esc(nome)} ${horaDe(a)}–${horaDe(b)} · clique para pôr um intervalo aqui"></div>`).join('')
+      const segs = pedacosTrabalhados(f).map(([a, b]) => {
+          const h1 = Math.ceil(a / 60) * 60;                     // 1ª hora cheia dentro do pedaço
+          const marcas = [];
+          for (let m = h1; m < b; m += 60) if (px(b) - px(m) >= 20) marcas.push(`<span class="hm" style="left:${px(m) - px(a)}px">${(m / 60) % 24}h</span>`);
+          return `<div class="seg trab" data-lt-trab="${t.id}" style="left:${px(a)}px;width:${px(b) - px(a)}px;--c:${L.cor[setor]};
+            background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px ${2 * LT_SLOT}px);background-position-x:${px(h1) - px(a)}px"
+            title="${esc(nome)} ${horaDe(a)}–${horaDe(b)} · clique no horário para pôr o descanso">${marcas.join('')}</div>`;
+        }).join('')
         + f.pausas.map(p => `<div class="seg pausa" data-lt-pausa="${t.id}" data-n="${p.n}" style="left:${px(p.ini)}px;width:${px(p.fim) - px(p.ini)}px"
-          title="${p.n}º intervalo ${esc(p.txt)} · clique para mudar ou tirar">${px(p.fim) - px(p.ini) >= 34 ? 'pausa' : ''}</div>`).join('');
+          title="${p.n}º intervalo ${esc(p.txt)} · clique para mudar ou tirar">${px(p.fim) - px(p.ini) >= 34 ? esc(p.txt.split('–')[0]) : ''}</div>`).join('');
       h += `<button type="button" class="nome ${t.pessoa ? '' : 'sem'}" data-lt-editar="${t.id}" title="Abrir no painel (pessoa, horário, intervalos, foco do dia)">${
           iconePresenca(t)}${t.fixo ? '📌 ' : ''}${esc(nome)}${t.tipo === 'free' ? '<small>Free</small>' : ''}</button>
         <select class="pos" data-lt-pos="${t.id}" aria-label="Posição de ${esc(nome)}">${opcoesPosicao(t)}</select>
@@ -751,9 +765,11 @@ function desenharLinha() {
   }
   const nums = (vals, cls, minimo) => `<div class="nums ${cls || ''}" style="width:${larg}px">${vals.map((v, i) =>
     `<span class="${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}" title="${(L.ini / 60 + i) % 24}h: ${v}">${v}</span>`).join('')}</div><div class="fim-res"></div>`;
+  h += `<div style="grid-column:1/5"></div><div class="horas repete">${Array.from({length: L.horas}, (_, i) =>
+    `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
   for (const setor of L.setores) h += `<div class="res">${esc(setor)} na loja <small>(mín. ${LT_MIN_SETOR})</small></div>${nums(L.porSetor[setor], '', LT_MIN_SETOR)}`;
   h += `<div class="res"><b>Total na loja</b></div>${nums(L.total, 'tot')}`;
-  el.innerHTML = topo + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}</div></div>
+  el.innerHTML = topo + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}<div class="lt-guia"><span></span></div></div></div>
     <div class="lt-legenda">${L.setores.map(x => `<span><i style="background:${L.cor[x]}"></i>${esc(x)} trabalhando</span>`).join('')}
       <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#DDE3E1 3px 6px);border:1px dashed #7d8b88"></i>intervalo</span>
       <span><i style="background:#fff;border:1px solid var(--linha2)"></i>fora do turno</span>
@@ -919,6 +935,20 @@ $('#vista-linha').addEventListener('click', e => {
     return aplicarDescanso(+alvo.dataset.ltTrab, inicio);
   }
 });
+// [HORA NA BARRA] linha-guia: acompanha o mouse por cima das barras e mostra a meia hora em que o clique põe o descanso
+$('#vista-linha').addEventListener('mousemove', e => {
+  const lt = e.target.closest('.lt'), guia = lt && lt.querySelector('.lt-guia'), trilho = lt && lt.querySelector('.trilho');
+  if (!guia || !trilho) return;
+  const caixa = lt.getBoundingClientRect(), tr = trilho.getBoundingClientRect(), x = e.clientX - tr.left;
+  if (x < 0 || x >= tr.width || !e.target.closest('.trilho, .nums, .horas')) { guia.style.display = 'none'; return; }
+  const slot = Math.floor(x / LT_SLOT);
+  guia.style.display = 'block';
+  guia.style.left = (tr.left - caixa.left + slot * LT_SLOT) + 'px';
+  const rot = guia.firstElementChild;
+  rot.textContent = horaDe(S.ltIni + slot * 30);
+  rot.style.top = Math.max(0, e.clientY - caixa.top - 26) + 'px';
+});
+$('#vista-linha').addEventListener('mouseleave', () => { const g = document.querySelector('#vista-linha .lt-guia'); if (g) g.style.display = 'none'; });
 $('#vista-linha').addEventListener('change', e => {
   if (e.target.matches('#lt-dur1, #lt-dur2')) gravarLocal(`gestao_lt_dur${e.target.id.slice(-1)}`, e.target.value);
 });
