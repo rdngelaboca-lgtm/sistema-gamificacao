@@ -12,7 +12,7 @@
   .lt-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   .lt-topo h3 { margin: 0; font-size: 15px; }
   .lt-rolagem { overflow-x: auto; padding-bottom: 6px; }
-  .lt { display: grid; grid-template-columns: 170px 150px 62px 62px var(--larg-tempo) 34px; align-items: center; row-gap: 5px;
+  .lt { display: grid; grid-template-columns: 210px 172px 62px 62px var(--larg-tempo) 34px; align-items: center; row-gap: 5px;
     min-width: max-content; --slot: 28px; }
   .lt .cab { font-size: 12px; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
   .lt .cab.c { text-align: center; }
@@ -28,7 +28,9 @@
   .lt .nome small { font-size: 10px; font-weight: 700; background: #EFE7FB; color: #5B3B8C; border-radius: 99px; padding: 1px 6px; margin-left: 4px; }
   .lt .nome.sem { color: var(--laranja); font-style: italic; }
   .lt select.pos, .lt input.hr { font-size: 13px; padding: 4px 6px; border-radius: 8px; margin-right: 6px; }
-  .lt select.pos { width: 142px; }
+  .lt select.pos { width: 164px; }
+  .lt-dur { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); margin-left: 6px; flex-wrap: wrap; }
+  .lt-dur select { font-size: 13px; padding: 3px 4px; border-radius: 8px; }
   .lt input.hr { width: 56px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .lt .trilho { position: relative; height: 30px; border-radius: 6px;
     background-image: repeating-linear-gradient(90deg, var(--linha) 0 1px, transparent 1px var(--slot)),
@@ -713,9 +715,14 @@ function opcoesPosicao(t) {
 }
 function desenharLinha() {
   const el = $('#vista-linha'), L = montarLinha();
+  const opDur = k => [15, 20, 30, 45, 60, 90, 120].map(d => `<option value="${d}" ${durDescanso(k) === d ? 'selected' : ''}>${
+    d < 60 ? d + ' min' : d === 60 ? '1 h' : d === 90 ? '1h30' : '2 h'}</option>`).join('');
   const topo = `<div class="lt-topo"><h3>📊 Linha do tempo do dia</h3>
       <button class="btn prim" type="button" id="lt-escalar">➕ Escalar pessoa</button>
-      <button class="btn" type="button" id="lt-imprimir">🖨️ Imprimir (folha deitada)</button></div>`;
+      <button class="btn" type="button" id="lt-imprimir">🖨️ Imprimir (folha deitada)</button>
+      <span class="lt-dur" title="Clique na barra da pessoa, no horário: o descanso entra na hora com esta duração">☕ Clique na barra = descanso de
+        <select id="lt-dur1" aria-label="Duração do 1º descanso">${opDur(1)}</select> (1º) e
+        <select id="lt-dur2" aria-label="Duração do 2º descanso">${opDur(2)}</select> (2º)</span></div>`;
   if (!L.linhas.length) {
     el.innerHTML = topo + '<div class="vazio suave" style="padding:24px 0">Ninguém escalado neste dia ainda. Toque em <b>➕ Escalar pessoa</b>.</div>';
     return;
@@ -753,7 +760,8 @@ function desenharLinha() {
       <span class="verm">vermelho = menos de ${LT_MIN_SETOR} no setor</span></div>
     <div class="mini suave" style="margin-top:6px">Contagem de cada hora = o menor número de pessoas dentro daquela hora (quem está no intervalo não conta).
       Clique no <b>nome</b> para abrir no painel. Mude a <b>posição</b>, a <b>entrada</b> e a <b>saída</b> direto na linha.
-      Clique na <b>barra</b> para pôr um intervalo ali; clique no <b>intervalo</b> para mudar ou tirar.</div>`;
+      <b>Clique na barra no horário do descanso: ele entra na hora</b> (1º; depois o 2º; se já tem os dois, muda o mais perto).
+      Clique no <b>descanso</b> para mudar a hora, a duração ou tirar.</div>`;
 }
 function turnoPorId(id) {
   for (const p of todasPos()) { const t = p.turnos.find(x => x.id === id); if (t) return {t, p}; }
@@ -807,7 +815,7 @@ function modalPausa(id, n, inicio) {
   const t = a.t, f = faixasDoTurno(t), dataJanela = S.data;
   const atual = k => k === 1 ? [t.int_ini, t.int_fim] : [t.int2_ini || '', t.int2_fim || ''];
   if (!n) n = !t.int_ini ? 1 : (!t.int2_ini ? 2 : 1);
-  const duracao = k => +(lerLocal(`gestao_lt_dur${k}`, '60')) || 60;
+  const duracao = durDescanso;
   const sugestao = k => {
     const [x, y] = atual(k);
     if (x && y && inicio == null) return [x, y];
@@ -851,6 +859,38 @@ function modalPausa(id, n, inicio) {
     gravar($('#pz-ini').value, $('#pz-fim').value);
   };
 }
+// [CLIQUE = DESCANSO] clicou na barra da pessoa no horário: o descanso já entra (sem janela). Sem descanso: põe o 1º;
+// com o 1º: põe o 2º; com os dois: muda o que está mais perto para o horário clicado (com a mesma duração).
+// Não passa da saída nem invade o outro descanso. Para escolher a hora exata, clique no descanso já posto.
+function durDescanso(k) { return +(lerLocal(`gestao_lt_dur${k}`, '60')) || 60; }
+let aplicandoDescanso = false;
+async function aplicarDescanso(id, slot) {
+  const a = turnoPorId(id);
+  if (!a || aplicandoDescanso || !diaPronto()) return;
+  const t = a.t, f = faixasDoTurno(t);
+  if (!f) return;
+  const p = {1: f.pausas.find(x => x.n === 1), 2: f.pausas.find(x => x.n === 2)};
+  let ini = Math.max(slot, f.ent), n, dur;
+  if (!p[1]) { n = 1; dur = durDescanso(1); }
+  else if (!p[2]) { n = 2; dur = durDescanso(2); }
+  else { n = Math.abs(p[1].ini - ini) <= Math.abs(p[2].ini - ini) ? 1 : 2; dur = p[n].fim - p[n].ini; }
+  const outra = p[n === 1 ? 2 : 1];
+  if (outra && outra.ini <= ini && ini < outra.fim) ini = outra.fim;           // a meia hora começa dentro do outro descanso
+  let fim = Math.min(ini + dur, f.sai);
+  if (outra && ini < outra.ini) fim = Math.min(fim, outra.ini);               // não invade o outro descanso
+  if (fim - ini < 10) { status('Não cabe um descanso aqui (fim do turno ou outro descanso logo depois).', 'aviso'); return; }
+  const novo = [horaDe(ini), horaDe(fim)], outro = outra ? [horaDe(outra.ini), horaDe(outra.fim)] : ['', ''];
+  const corpo = {data: S.data, escala_id: t.id};
+  if (n === 1) Object.assign(corpo, {int_ini: novo[0], int_fim: novo[1], int2_ini: outro[0], int2_fim: outro[1]});
+  else Object.assign(corpo, {int_ini: outro[0], int_fim: outro[1], int2_ini: novo[0], int2_fim: novo[1]});
+  aplicandoDescanso = true;
+  try {
+    await api('POST', '/api/gestao/escala/intervalos/salvar', corpo);
+    status(`☕ ${n}º descanso de ${t.nome || '?'}: ${novo[0]}–${novo[1]}${fim - ini < dur ? ' (encurtado para caber)' : ''}. Clique nele para mudar ou tirar.`);
+  } catch (e) { falhou(e); }
+  aplicandoDescanso = false;
+  carregarDia(!$('#painel').hidden);
+}
 function escolherPosicaoParaEscalar() {
   if (!diaPronto()) return;
   const grupos = {};
@@ -876,8 +916,11 @@ $('#vista-linha').addEventListener('click', e => {
   if (alvo.dataset.ltTrab) {
     const trilho = alvo.closest('.trilho'), r = trilho.getBoundingClientRect(), L = montarLinha();
     const inicio = L.ini + Math.floor((e.clientX - r.left) / LT_SLOT) * 30;    // a meia hora clicada
-    return modalPausa(+alvo.dataset.ltTrab, null, inicio);
+    return aplicarDescanso(+alvo.dataset.ltTrab, inicio);
   }
+});
+$('#vista-linha').addEventListener('change', e => {
+  if (e.target.matches('#lt-dur1, #lt-dur2')) gravarLocal(`gestao_lt_dur${e.target.id.slice(-1)}`, e.target.value);
 });
 $('#vista-linha').addEventListener('change', e => {
   if (e.target.matches('select[data-lt-pos]')) moverLinha(+e.target.dataset.ltPos, +e.target.value);

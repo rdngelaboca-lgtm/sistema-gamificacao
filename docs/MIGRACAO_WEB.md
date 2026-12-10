@@ -657,8 +657,9 @@ Para o produto que chega e fica esquecido na câmara fria (o repositor não rep�
 A escala continua por posição (mapa, fixos, regras e envios iguais); a linha do tempo é outro jeito de VER e ajustar o dia.
 - **Linha do tempo** (ao lado de 🗺️ Mapa e 📋 Lista): uma linha por pessoa, agrupada por setor (cor do setor), com a posição
   (troca na própria linha: confere se a posição está livre), entrada e saída (editáveis na linha, com as regras de sempre),
-  a barra numa régua de 30 em 30 min e os intervalos tracejados. Clique na barra = pôr um intervalo ali (1º ou 2º, com
-  15 min / 30 min / 45 min / 1 h / 1h30); clique no intervalo = mudar ou tirar; clique no nome = abre o painel de sempre;
+  a barra numa régua de 30 em 30 min e os intervalos tracejados. **Clique na barra no horário = o descanso entra na hora**
+  (sem janela: o 1º; depois o 2º; com os dois, muda o mais perto; a duração de cada um se escolhe no alto, padrão 1 h; não
+  passa da saída nem invade o outro descanso); clique no descanso = mudar hora/duração ou tirar; clique no nome = painel;
   ✕ = tira da escala (pergunta; turno pago pergunta de novo); ➕ Escalar pessoa = escolhe a posição e abre o painel.
 - **Contagem por hora**, embaixo: quantos de cada setor e o total na loja em cada hora — o MENOR número dentro da hora
   (quem está no intervalo não conta), para um buraco de 30 min não sumir. **Vermelho = menos de 2 no setor** (o mesmo
