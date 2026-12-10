@@ -1032,7 +1032,7 @@ def iniciar_intervalos(dados, usuario):
         com, _sem_int, _sem_tel = _lista_intervalos(data)
         if not com:
             raise ErroEscala("Ninguém com intervalo e telefone neste dia. Defina os intervalos antes "
-                             "(🪄 Gerar intervalos automáticos ou ⏱️ Gerenciar intervalos).")
+                             "(⏱️ Gerenciar intervalos ou 📊 Linha do tempo).")
         lista = R.filtrar_envio(com, quem)
         if not lista:
             raise ErroEscala({'fixos': "Nenhum fixo (funcionário) com intervalo e telefone neste dia.",

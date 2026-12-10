@@ -255,7 +255,8 @@ def analisar_escala_do_dia(escala, posicoes, indisponivel=None):
     if sem_intervalo:
         nomes = sorted(set(sem_intervalo))
         alertas.append(('info', f"☕ Turno com mais de 6h ainda SEM intervalo ({len(nomes)} pessoa(s)): {', '.join(nomes)}. "
-                                "Use '🪄 Gerar Intervalos Automáticos' ou '⏱️ Gerenciar Intervalos'."))
+                                "Ponha pelo '⏱️ Gerenciar Intervalos' ou pela 📊 Linha do tempo da Gestão (clique na barra ou "
+                                "🪄 Espalhar descansos)."))
     ordem = {'erro': 0, 'aviso': 1, 'info': 2}
     alertas.sort(key=lambda a: ordem.get(a[0], 3))
     return alertas

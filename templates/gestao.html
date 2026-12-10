@@ -312,13 +312,14 @@
       <button class="btn" id="btn-resumo-dia" title="Quantos freelancers vieram de verdade e o valor total, por setor">📝 <span class="txt">Resumo do dia</span><span class="curto">Resumo</span></button>
       <button class="btn" id="btn-imprimir" title="Escala do dia e ordem dos intervalos para colocar na loja">🖨️ <span class="txt">Imprimir escala</span><span class="curto">Imprimir</span></button>
       <span class="sep"></span>
-      <button class="btn" id="btn-auto">🪄 <span class="txt">Gerar intervalos automáticos</span><span class="curto">Auto</span></button>
+      <button class="btn" id="btn-auto" data-desligado hidden>🪄 <span class="txt">Gerar intervalos automáticos</span><span class="curto">Auto</span></button>
       <button class="btn" id="btn-intervalos">⏱️ <span class="txt">Gerenciar intervalos</span><span class="curto">Intervalos</span></button>
       <span class="sep"></span>
-      <button class="btn" id="btn-telegram">📢 <span class="txt">Enviar escala Telegram</span><span class="curto">Telegram</span></button>
+      <button class="btn" id="btn-telegram" data-desligado hidden>📢 <span class="txt">Enviar escala Telegram</span><span class="curto">Telegram</span></button>
       <button class="btn" id="btn-whatsapp">📱 <span class="txt">Confirmar escala (WhatsApp)</span><span class="curto">WhatsApp</span></button>
-      <button class="btn" id="btn-int-wpp" title="Manda só o horário do intervalo no WhatsApp de cada um">☕ <span class="txt">Intervalos (WhatsApp)</span><span class="curto">Int. WhatsApp</span></button>
-      <button class="btn" id="btn-vagas" title="Mandar vaga para os freelancers (grupo ou individual) e escolher quem entra">🙋 <span class="txt">Vagas para freelancers</span><span class="curto">Vagas</span></button>
+      <button class="btn" id="btn-int-wpp" data-desligado hidden title="Manda só o horário do intervalo no WhatsApp de cada um">☕ <span class="txt">Intervalos (WhatsApp)</span><span class="curto">Int. WhatsApp</span></button>
+      <button class="btn" id="btn-vagas" data-desligado hidden title="Mandar vaga para os freelancers (grupo ou individual) e escolher quem entra">🙋 <span class="txt">Vagas para freelancers</span><span class="curto">Vagas</span></button>
+      <button class="btn" id="btn-mais" title="Mostrar os botões que ficam escondidos: intervalos automáticos, Telegram, intervalos no WhatsApp e vagas para freelancers">⋯ <span class="txt">Mais</span><span class="curto">Mais</span></button>
     </div>
     <div class="linha" id="clima-dia" hidden></div>
     <div class="linha">
@@ -434,6 +435,7 @@ async function carregarDia(manterPainel) {
   if (seq !== S.seqDia || dia.data !== S.data) return;
   S.dia = dia;
   desenhar();
+  verificarVagas();                          // [BOTÕES ESCONDIDOS] 🙋 aparece se tiver vaga em aberto
   if (manterPainel && S.pos != null && todasPos().some(p => p.id === S.pos)) abrirPainel(S.pos);
   else fecharPainel();
 }
@@ -1825,6 +1827,26 @@ async function abrirFixos() {
   });
 }
 
+// [BOTÕES ESCONDIDOS] intervalos automáticos (o 🪄 Espalhar descansos da linha do tempo faz melhor), Telegram, intervalos no
+// WhatsApp (a 📱 confirmação já leva os intervalos) e vagas para freelancers ficam fora da barra. "⋯ Mais" mostra de novo.
+// O 🙋 Vagas aparece sozinho enquanto houver vaga em aberto (vaga não fecha sozinha: precisa dar para encerrar).
+function mostrarDesligados(mostrar) {
+  document.querySelectorAll('[data-desligado]').forEach(b => { b.hidden = !mostrar && !(b.id === 'btn-vagas' && S.vagasAbertas); });
+  $('#btn-mais').classList.toggle('sel', mostrar);
+  $('#btn-mais').querySelector('.txt').textContent = mostrar ? 'Menos' : 'Mais';
+}
+$('#btn-mais').onclick = () => mostrarDesligados(!$('#btn-mais').classList.contains('sel'));
+async function verificarVagas() {
+  let n = 0;
+  try { n = ((await api('GET', '/api/gestao/escala/vagas')).vagas || []).filter(v => v.status === 'aberta' || v.status === 'preenchida').length; }
+  catch (e) { return; }
+  S.vagasAbertas = n;
+  const b = $('#btn-vagas');
+  b.querySelector('.txt').textContent = n ? `Vagas para freelancers (${n} em aberto)` : 'Vagas para freelancers';
+  if (n) b.hidden = false;
+  else if (!$('#btn-mais').classList.contains('sel')) b.hidden = true;
+}
+
 // Intervalos automáticos
 $('#btn-auto').onclick = async () => {
   if (!diaPronto()) return;
@@ -1860,7 +1882,7 @@ $('#btn-intervalos').onclick = async () => {
       <button class="btn prim" id="int-salvar">✅ SALVAR (Enter)</button></div>
     <div class="mini suave" style="margin-top:6px">Verde = já tem intervalo · vermelho = sem intervalo. Deixe o início e o fim vazios para remover.
       O 2º intervalo é opcional.</div>
-    <div class="botoes" style="margin-top:10px;max-width:520px"><button class="btn" id="int-wpp">☕ Enviar no WhatsApp</button>
+    <div class="botoes" style="margin-top:10px;max-width:520px"><button class="btn" id="int-wpp" ${$('#btn-int-wpp').hidden ? 'hidden' : ''}>☕ Enviar no WhatsApp</button>
       <button class="btn" id="int-imprimir">🖨️ Imprimir escala</button></div>`,
     () => carregarDia(true));
   $('#int-wpp').onclick = () => { fecharModal(); enviarIntervalos(); };
@@ -1944,7 +1966,7 @@ async function enviarIntervalos() {
   let pv;
   try { pv = await api('GET', `/api/gestao/escala/intervalos/whatsapp/previa?data=${S.data}`); } catch (e) { return falhou(e); }
   if (!pv.pessoas) {
-    alert('Ninguém com intervalo e telefone neste dia.\n\nDefina os intervalos antes: 🪄 Gerar intervalos automáticos ou ⏱️ Gerenciar intervalos.');
+    alert('Ninguém com intervalo e telefone neste dia.\n\nDefina os intervalos antes: ⏱️ Gerenciar intervalos ou 📊 Linha do tempo (clique na barra ou 🪄 Espalhar descansos).');
     return;
   }
   const fora = [pv.sem_intervalo.length ? `⚠️ Sem intervalo definido (não recebem): ${pv.sem_intervalo.join(', ')}` : '',
@@ -2209,7 +2231,7 @@ $('#btn-vagas').onclick = () => {
         <label>Observação (opcional)<input id="vg-obs" maxlength="300" placeholder="Ex.: levar camiseta preta"></label>
         <button class="btn prim" id="vg-criar">➕ Criar vaga</button>
       </div></details>
-    <div id="vg-lista"><div class="suave">Carregando…</div></div>`, () => { clearInterval(VG.timer); VG.timer = null; VG.enviando = null; });
+    <div id="vg-lista"><div class="suave">Carregando…</div></div>`, () => { clearInterval(VG.timer); VG.timer = null; VG.enviando = null; verificarVagas(); });
   for (const id of ['#vg-ent', '#vg-sai']) {
     $(id).addEventListener('input', mascara);
     $(id).addEventListener('blur', e => { normalizarHora(e.target); vgPrevia(); });
