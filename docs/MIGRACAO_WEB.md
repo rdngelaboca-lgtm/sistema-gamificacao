@@ -661,6 +661,15 @@ A escala continua por posição (mapa, fixos, regras e envios iguais); a linha d
   (sem janela: o 1º; depois o 2º; com os dois, muda o mais perto; a duração de cada um se escolhe no alto, padrão 1 h; não
   passa da saída nem invade o outro descanso); clique no descanso = mudar hora/duração ou tirar; clique no nome = painel;
   ✕ = tira da escala (pergunta; turno pago pergunta de novo); ➕ Escalar pessoa = escolhe a posição e abre o painel.
+- **Melhorias (12/2026)**: **filtrar** um setor (fica guardado no navegador) e **recolher** um setor clicando no título;
+  passando o mouse nos números de baixo aparece o menor número de **cada meia hora**; **⚖️ descansos juntos** (2 ou mais do
+  mesmo setor descansando ao mesmo tempo e o setor abaixo do mínimo) ficam em vermelho, com um aviso no alto;
+  **🪄 Espalhar descansos** por setor (`escala_regras.espalhar_pausas`, no servidor): mostra a prévia (antes × depois e quem
+  muda) e só grava ao Aplicar; mantém quantos descansos cada um tem e a duração, dá o 1º a quem trabalha mais de 6h sem
+  nenhum, fora da 1ª/última hora, em hora ou meia hora, 1h entre o 1º e o 2º, de preferência até 6h seguidas; ↩️ Desfazer;
+  se a escala mudou depois da prévia, não aplica nada. **↔️ Arrastar** o descanso (de 15 em 15 min, sem sair do turno nem
+  cruzar o outro) e as **pontas da barra** (entrada/saída, sem deixar descanso fora do turno). Rotas:
+  `POST /api/gestao/escala/descansos/espalhar` (prévia) e `/descansos/aplicar` (grava ou desfaz, tudo ou nada).
 - **Contagem por hora**, embaixo: quantos de cada setor e o total na loja em cada hora — o MENOR número dentro da hora
   (quem está no intervalo não conta), para um buraco de 30 min não sumir. **Vermelho = menos de 2 no setor** (o mesmo
   número para todos os setores, como pediu o Rodrigo; só nas horas em que tem alguém na loja). Venda por hora: ainda não

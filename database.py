@@ -13344,6 +13344,32 @@ def buscar_funcionarios_ativos_simples():
     finally:
         conn.close()
 
+def salvar_pausas_em_lote(lista):
+    """[ESPALHAR DESCANSOS] [{'escala_id', 'int_ini', 'int_fim', 'int2_ini', 'int2_fim'}] numa transação só. True/False."""
+    if not garantir_segunda_pausa():
+        return False
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        cursor = conn.cursor()
+        for x in lista:
+            cursor.execute("UPDATE EscalaDiaria SET InicioIntervalo = ?, FimIntervalo = ?, InicioIntervalo2 = ?, FimIntervalo2 = ? "
+                           "WHERE EscalaID = ?", x.get('int_ini') or None, x.get('int_fim') or None,
+                           x.get('int2_ini') or None, x.get('int2_fim') or None, int(x['escala_id']))
+        conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"Erro ao gravar os descansos em lote: {e}", exc_info=True)
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return False
+    finally:
+        conn.close()
+
+
 def mudar_posicao_turno(escala_id, posicao_id):
     """[LINHA DO TEMPO] Passa um turno para outra posição (o conflito de horário é conferido antes, em gestao_escala)."""
     conn = get_db_connection()

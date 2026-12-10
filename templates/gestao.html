@@ -43,6 +43,23 @@
   .lt .seg .hm { position: absolute; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 700; line-height: 1;
     color: rgba(255,255,255,.92); padding-left: 3px; pointer-events: none; white-space: nowrap; text-shadow: 0 0 2px rgba(0,0,0,.25); }
   .lt .horas.repete { margin-top: 6px; }
+  /* [FILTRAR E RECOLHER] título do setor é um botão */
+  .lt .grupo { border: 0; background: none; cursor: pointer; padding: 2px 0; text-align: left; }
+  .lt .grupo:hover { color: var(--texto); }
+  .lt .grupo .seta { width: 12px; display: inline-block; }
+  .lt .grupo .qtd { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--suave); font-size: 11px; }
+  /* [DESCANSOS JUNTOS] */
+  .lt .seg.pausa.choque { background: repeating-linear-gradient(135deg, #fff 0 5px, #f6c7c7 5px 10px); border: 1px dashed var(--erro); color: var(--erro); font-weight: 700; }
+  .lt-choque { background: #FDECEC; color: #8a1c1c; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .lt-choque > span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lt-choque .btn { padding: 3px 9px; font-size: 12px; }
+  /* [ARRASTAR] alças das pontas da barra e o descanso arrastável */
+  .lt .alca { position: absolute; top: -2px; bottom: -2px; width: 10px; cursor: ew-resize; z-index: 2; touch-action: none; border-radius: 4px; }
+  .lt .alca::after { content: ''; position: absolute; left: 3px; top: 7px; bottom: 7px; width: 4px; border-radius: 2px; background: rgba(22,32,31,.0); }
+  .lt .trilho:hover .alca::after { background: rgba(22,32,31,.45); }
+  .lt .seg.pausa { cursor: grab; touch-action: none; }
+  .lt.arrastando, .lt.arrastando * { cursor: grabbing !important; user-select: none; }
+  .esp-tab td.mudou { font-weight: 700; color: var(--verde-esc); }
   .lt-guia { position: absolute; top: 0; bottom: 0; width: 2px; background: #16201F; opacity: .6; pointer-events: none; z-index: 3; display: none; }
   .lt-guia span { position: absolute; left: 5px; background: #16201F; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px;
     border-radius: 6px; white-space: nowrap; }
@@ -435,7 +452,7 @@ function diaPronto() {
 function todasPos() { return S.dia ? S.dia.posicoes.concat(S.dia.fora_do_mapa || []) : []; }
 function mudarDia(nova) {
   if (!nova) return;
-  S.data = nova; S.extra = null; S.pos = null;
+  S.data = nova; S.extra = null; S.pos = null; S.ltDesfazer = null;
   sairArrumar(); fecharPainel(); carregarDia();
 }
 $('#data').addEventListener('change', e => mudarDia(e.target.value));
@@ -690,26 +707,46 @@ function linhasDoDia() {
   }
   return linhas;
 }
-// a régua do dia e a contagem por setor em cada hora (o menor número de cada hora)
+// a régua do dia e as contagens (contadas minuto a minuto, uma vez): por setor, por hora e por meia hora (o MENOR número
+// de cada pedaço), e os descansos juntos que deixam o setor abaixo do mínimo
 function montarLinha() {
   const linhas = linhasDoDia();
-  if (!linhas.length) return {linhas};
+  if (!linhas.length) return {linhas, setores: [], conflitos: []};
   const ini = Math.floor(Math.min(...linhas.map(l => l.f.ent)) / 60) * 60;
   const fim = Math.ceil(Math.max(...linhas.map(l => l.f.sai)) / 60) * 60;
-  const horas = (fim - ini) / 60;
+  const horas = (fim - ini) / 60, nMin = fim - ini;
   const setores = [...new Set(linhas.map(l => l.setor))].sort((a, b) => a.localeCompare(b, 'pt'));
   const cor = Object.fromEntries(setores.map(x => [x, corSetor(x, setores)]));
-  const contar = filtro => Array.from({length: horas}, (_, h) => {
-    let menor = Infinity;
-    for (let m = ini + h * 60; m < ini + h * 60 + 60; m++) {
-      const n = linhas.filter(l => filtro(l) && trabalhandoEm(l.f, m)).length;
-      if (n < menor) menor = n;
+  const trab = {}, desc = {}, tot = new Int16Array(nMin);
+  for (const x of setores) { trab[x] = new Int16Array(nMin); desc[x] = new Int16Array(nMin); }
+  for (const l of linhas) {
+    for (let m = Math.max(ini, l.f.ent); m < Math.min(fim, l.f.sai); m++) {
+      if (l.f.pausas.some(p => p.ini <= m && m < p.fim)) desc[l.setor][m - ini]++;
+      else { trab[l.setor][m - ini]++; tot[m - ini]++; }
     }
-    return menor;
-  });
-  const total = contar(() => true);
-  const porSetor = Object.fromEntries(setores.map(x => [x, contar(l => l.setor === x)]));
-  return {linhas, ini, fim, horas, setores, cor, total, porSetor};
+  }
+  const menor = (arr, de, ate) => { let v = Infinity; for (let i = de; i < ate; i++) if (arr[i] < v) v = arr[i]; return v; };
+  const porHora = arr => Array.from({length: horas}, (_, h) => menor(arr, h * 60, h * 60 + 60));
+  const porMeia = arr => Array.from({length: horas * 2}, (_, k) => menor(arr, k * 30, k * 30 + 30));
+  const total = porHora(tot), totalMeia = porMeia(tot);
+  const porSetor = Object.fromEntries(setores.map(x => [x, porHora(trab[x])]));
+  const porSetorMeia = Object.fromEntries(setores.map(x => [x, porMeia(trab[x])]));
+  // ⚖️ descansos juntos: 2 ou mais do setor descansando ao mesmo tempo E o setor abaixo do mínimo
+  const conflitos = [], choque = new Set();
+  for (const x of setores) {
+    const ruim = i => desc[x][i] >= 2 && trab[x][i] < LT_MIN_SETOR && tot[i] > 0;
+    for (let i = 0; i < nMin; i++) {
+      if (!ruim(i)) continue;
+      let j = i; while (j < nMin && ruim(j)) j++;
+      const a = ini + i, b = ini + j, nomes = [];
+      for (const l of linhas.filter(l => l.setor === x)) for (const p of l.f.pausas) {
+        if (p.ini < b && a < p.fim) { choque.add(`${l.t.id}:${p.n}`); if (!nomes.includes(l.t.nome)) nomes.push(l.t.nome || '?'); }
+      }
+      conflitos.push({setor: x, ini: a, fim: b, nomes});
+      i = j;
+    }
+  }
+  return {linhas, ini, fim, horas, setores, cor, total, totalMeia, porSetor, porSetorMeia, conflitos, choque};
 }
 function opcoesPosicao(t) {
   const grupos = {};
@@ -720,28 +757,52 @@ function opcoesPosicao(t) {
       grupos[g].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(p =>
         `<option value="${p.id}" ${p.id === t.posicao_id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
 }
+// [FILTRAR E RECOLHER] o setor escolhido e os grupos fechados ficam guardados neste navegador
+function ltFiltro() { return lerLocal('gestao_lt_filtro', ''); }
+function ltFechados() { try { return new Set(JSON.parse(lerLocal('gestao_lt_fechados', '[]'))); } catch (e) { return new Set(); } }
 function desenharLinha() {
   const el = $('#vista-linha'), L = montarLinha();
   const opDur = k => [15, 20, 30, 45, 60, 90, 120].map(d => `<option value="${d}" ${durDescanso(k) === d ? 'selected' : ''}>${
     d < 60 ? d + ' min' : d === 60 ? '1 h' : d === 90 ? '1h30' : '2 h'}</option>`).join('');
+  let filtro = ltFiltro();
+  if (filtro && !L.setores.includes(filtro)) filtro = '';
+  const fechados = ltFechados();
+  const desfazer = S.ltDesfazer && S.ltDesfazer.data === S.data;
   const topo = `<div class="lt-topo"><h3>📊 Linha do tempo do dia</h3>
       <button class="btn prim" type="button" id="lt-escalar">➕ Escalar pessoa</button>
       <button class="btn" type="button" id="lt-imprimir">🖨️ Imprimir (folha deitada)</button>
       <span class="lt-dur" title="Clique na barra da pessoa, no horário: o descanso entra na hora com esta duração">☕ Clique na barra = descanso de
         <select id="lt-dur1" aria-label="Duração do 1º descanso">${opDur(1)}</select> (1º) e
-        <select id="lt-dur2" aria-label="Duração do 2º descanso">${opDur(2)}</select> (2º)</span></div>`;
+        <select id="lt-dur2" aria-label="Duração do 2º descanso">${opDur(2)}</select> (2º)</span></div>
+    ${L.setores.length ? `<div class="lt-topo">
+      <span class="lt-dur" style="margin-left:0">Mostrar <select id="lt-filtro" aria-label="Setor"><option value="">Todos os setores</option>${
+        L.setores.map(x => `<option ${x === filtro ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span>
+      <button class="btn" type="button" id="lt-espalhar" title="Distribui os descansos do setor sem deixar o setor abaixo do mínimo">🪄 Espalhar descansos</button>
+      ${desfazer ? `<button class="btn" type="button" id="lt-desfazer" title="Volta os descansos como estavam antes do 🪄">↩️ Desfazer o espalhar (${esc(S.ltDesfazer.setor)})</button>` : ''}
+    </div>` : ''}`;
   if (!L.linhas.length) {
     el.innerHTML = topo + '<div class="vazio suave" style="padding:24px 0">Ninguém escalado neste dia ainda. Toque em <b>➕ Escalar pessoa</b>.</div>';
     return;
   }
   const px = m => (m - L.ini) / 30 * LT_SLOT, larg = L.horas * 2 * LT_SLOT;
-  S.ltIni = L.ini;                          // a linha-guia usa (sem recalcular a cada movimento do mouse)
+  S.ltIni = L.ini; S.ltFim = L.fim;           // a linha-guia e o arrastar usam (sem recalcular a cada movimento do mouse)
+  const visiveis = L.setores.filter(x => !filtro || x === filtro);
+  const conflitos = L.conflitos.filter(c => visiveis.includes(c.setor));
+  const porSetorConf = {};
+  for (const c of conflitos) (porSetorConf[c.setor] = porSetorConf[c.setor] || []).push(c);
+  const aviso = conflitos.length ? `<div class="lt-choque">⚖️ <b>Descansos juntos deixam o setor abaixo do mínimo:</b> ${Object.entries(porSetorConf).map(([x, cs]) =>
+      `<span><b>${esc(x)}</b> ${cs.map(c => `${horaDe(c.ini)}–${horaDe(c.fim)} (${esc(c.nomes.join(', '))})`).join(' · ')}
+        <button class="btn" type="button" data-lt-espalhar-setor="${esc(x)}">🪄 Espalhar descansos ${esc(x)}</button></span>`).join('')}</div>` : '';
   let h = `<div class="cab">Colaborador</div><div class="cab">Posição</div><div class="cab c">Entrada</div><div class="cab c">Saída</div>
     <div class="horas">${Array.from({length: L.horas}, (_, i) => `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
-  for (const setor of L.setores) {
-    h += `<div class="grupo"><i style="background:${L.cor[setor]}"></i>${esc(setor)}</div>`;
+  for (const setor of visiveis) {
     const doSetor = L.linhas.filter(x => x.setor === setor)
       .sort((a, b) => a.f.ent - b.f.ent || (a.t.nome || '').localeCompare(b.t.nome || '', 'pt'));
+    const fechado = fechados.has(setor);
+    h += `<button type="button" class="grupo" data-lt-grupo="${esc(setor)}" aria-expanded="${!fechado}" title="${fechado ? 'Abrir' : 'Recolher'} o setor">
+      <span class="seta">${fechado ? '▸' : '▾'}</span><i style="background:${L.cor[setor]}"></i>${esc(setor)}
+      <span class="qtd">${doSetor.length} pessoa${doSetor.length === 1 ? '' : 's'}${fechado ? ' · recolhido' : ''}</span></button>`;
+    if (fechado) continue;
     for (const {t, f} of doSetor) {
       const nome = t.nome || '(sem pessoa)';
       const segs = pedacosTrabalhados(f).map(([a, b]) => {
@@ -752,8 +813,15 @@ function desenharLinha() {
             background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px ${2 * LT_SLOT}px);background-position-x:${px(h1) - px(a)}px"
             title="${esc(nome)} ${horaDe(a)}–${horaDe(b)} · clique no horário para pôr o descanso">${marcas.join('')}</div>`;
         }).join('')
-        + f.pausas.map(p => `<div class="seg pausa" data-lt-pausa="${t.id}" data-n="${p.n}" style="left:${px(p.ini)}px;width:${px(p.fim) - px(p.ini)}px"
-          title="${p.n}º intervalo ${esc(p.txt)} · clique para mudar ou tirar">${px(p.fim) - px(p.ini) >= 34 ? esc(p.txt.split('–')[0]) : ''}</div>`).join('');
+        + f.pausas.map(p => {
+          const ch = L.choque.has(`${t.id}:${p.n}`);
+          return `<div class="seg pausa ${ch ? 'choque' : ''}" data-lt-pausa="${t.id}" data-n="${p.n}" style="left:${px(p.ini)}px;width:${px(p.fim) - px(p.ini)}px"
+          title="${p.n}º descanso ${esc(p.txt)} · arraste para mudar o horário; clique para mudar ou tirar${ch ? ' · ⚖️ junto com outro do setor: o setor fica abaixo do mínimo' : ''}">${
+            px(p.fim) - px(p.ini) >= 34 ? esc(p.txt.split('–')[0]) : ''}</div>`;
+        }).join('')
+        // ↔️ alças das pontas: arrastar muda a entrada / a saída
+        + `<span class="alca" data-lt-alca="ent" data-id="${t.id}" style="left:${px(f.ent) - 5}px" title="Arraste para mudar a entrada (${esc(t.entrada)})"></span>
+           <span class="alca" data-lt-alca="sai" data-id="${t.id}" style="left:${px(f.sai) - 5}px" title="Arraste para mudar a saída (${esc(t.saida)})"></span>`;
       h += `<button type="button" class="nome ${t.pessoa ? '' : 'sem'}" data-lt-editar="${t.id}" title="Abrir no painel (pessoa, horário, intervalos, foco do dia)">${
           iconePresenca(t)}${t.fixo ? '📌 ' : ''}${esc(nome)}${t.tipo === 'free' ? '<small>Free</small>' : ''}</button>
         <select class="pos" data-lt-pos="${t.id}" aria-label="Posição de ${esc(nome)}">${opcoesPosicao(t)}</select>
@@ -763,21 +831,27 @@ function desenharLinha() {
         <button type="button" class="x" data-lt-x="${t.id}" title="Tirar ${esc(nome)} da escala do dia" aria-label="Tirar ${esc(nome)} da escala">✕</button>`;
     }
   }
-  const nums = (vals, cls, minimo) => `<div class="nums ${cls || ''}" style="width:${larg}px">${vals.map((v, i) =>
-    `<span class="${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}" title="${(L.ini / 60 + i) % 24}h: ${v}">${v}</span>`).join('')}</div><div class="fim-res"></div>`;
+  // números de cada hora; passando o mouse aparece cada meia hora
+  const nums = (vals, meias, cls, minimo) => `<div class="nums ${cls || ''}" style="width:${larg}px">${vals.map((v, i) => {
+    const hh = (L.ini / 60 + i) % 24, a = meias[2 * i], b = meias[2 * i + 1];
+    return `<span class="${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}" data-i="${i}" data-a="${a}" data-b="${b}"
+      title="${hh}:00–${hh}:30: ${a} · ${hh}:30–${(hh + 1) % 24}:00: ${b}">${v}</span>`;
+  }).join('')}</div><div class="fim-res"></div>`;
   h += `<div style="grid-column:1/5"></div><div class="horas repete">${Array.from({length: L.horas}, (_, i) =>
     `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
-  for (const setor of L.setores) h += `<div class="res">${esc(setor)} na loja <small>(mín. ${LT_MIN_SETOR})</small></div>${nums(L.porSetor[setor], '', LT_MIN_SETOR)}`;
-  h += `<div class="res"><b>Total na loja</b></div>${nums(L.total, 'tot')}`;
-  el.innerHTML = topo + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}<div class="lt-guia"><span></span></div></div></div>
-    <div class="lt-legenda">${L.setores.map(x => `<span><i style="background:${L.cor[x]}"></i>${esc(x)} trabalhando</span>`).join('')}
-      <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#DDE3E1 3px 6px);border:1px dashed #7d8b88"></i>intervalo</span>
+  for (const setor of visiveis) h += `<div class="res">${esc(setor)} na loja <small>(mín. ${LT_MIN_SETOR})</small></div>${nums(L.porSetor[setor], L.porSetorMeia[setor], '', LT_MIN_SETOR)}`;
+  h += `<div class="res"><b>Total na loja</b>${filtro ? ' <small>(todos os setores)</small>' : ''}</div>${nums(L.total, L.totalMeia, 'tot')}`;
+  el.innerHTML = topo + aviso + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}<div class="lt-guia"><span></span></div></div></div>
+    <div class="lt-legenda">${visiveis.map(x => `<span><i style="background:${L.cor[x]}"></i>${esc(x)} trabalhando</span>`).join('')}
+      <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#DDE3E1 3px 6px);border:1px dashed #7d8b88"></i>descanso</span>
+      <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#f6c7c7 3px 6px);border:1px dashed var(--erro)"></i>descansos juntos (setor abaixo do mínimo)</span>
       <span><i style="background:#fff;border:1px solid var(--linha2)"></i>fora do turno</span>
       <span class="verm">vermelho = menos de ${LT_MIN_SETOR} no setor</span></div>
-    <div class="mini suave" style="margin-top:6px">Contagem de cada hora = o menor número de pessoas dentro daquela hora (quem está no intervalo não conta).
-      Clique no <b>nome</b> para abrir no painel. Mude a <b>posição</b>, a <b>entrada</b> e a <b>saída</b> direto na linha.
+    <div class="mini suave" style="margin-top:6px">Contagem de cada hora = o menor número de pessoas dentro daquela hora (quem está no descanso não conta);
+      passe o mouse no número para ver cada meia hora. Clique no <b>nome</b> para abrir no painel; no <b>título do setor</b> para recolher.
       <b>Clique na barra no horário do descanso: ele entra na hora</b> (1º; depois o 2º; se já tem os dois, muda o mais perto).
-      Clique no <b>descanso</b> para mudar a hora, a duração ou tirar.</div>`;
+      <b>Arraste o descanso</b> para outro horário e <b>arraste as pontas da barra</b> para mudar a entrada e a saída (de 15 em 15 min).
+      Clique no <b>descanso</b> para mudar a hora exata, a duração ou tirar.</div>`;
 }
 function turnoPorId(id) {
   for (const p of todasPos()) { const t = p.turnos.find(x => x.id === id); if (t) return {t, p}; }
@@ -896,16 +970,10 @@ async function aplicarDescanso(id, slot) {
   if (outra && ini < outra.ini) fim = Math.min(fim, outra.ini);               // não invade o outro descanso
   if (fim - ini < 10) { status('Não cabe um descanso aqui (fim do turno ou outro descanso logo depois).', 'aviso'); return; }
   const novo = [horaDe(ini), horaDe(fim)], outro = outra ? [horaDe(outra.ini), horaDe(outra.fim)] : ['', ''];
-  const corpo = {data: S.data, escala_id: t.id};
-  if (n === 1) Object.assign(corpo, {int_ini: novo[0], int_fim: novo[1], int2_ini: outro[0], int2_fim: outro[1]});
-  else Object.assign(corpo, {int_ini: outro[0], int_fim: outro[1], int2_ini: novo[0], int2_fim: novo[1]});
   aplicandoDescanso = true;
-  try {
-    await api('POST', '/api/gestao/escala/intervalos/salvar', corpo);
-    status(`☕ ${n}º descanso de ${t.nome || '?'}: ${novo[0]}–${novo[1]}${fim - ini < dur ? ' (encurtado para caber)' : ''}. Clique nele para mudar ou tirar.`);
-  } catch (e) { falhou(e); }
+  await gravarDescansos(t, n, novo, outro,
+    `☕ ${n}º descanso de ${t.nome || '?'}: ${novo[0]}–${novo[1]}${fim - ini < dur ? ' (encurtado para caber)' : ''}. Arraste ou clique nele para mudar.`);
   aplicandoDescanso = false;
-  carregarDia(!$('#painel').hidden);
 }
 function escolherPosicaoParaEscalar() {
   if (!diaPronto()) return;
@@ -922,44 +990,217 @@ function escolherPosicaoParaEscalar() {
   });
 }
 $('#vista-linha').addEventListener('click', e => {
-  const alvo = e.target.closest('[data-lt-editar],[data-lt-x],[data-lt-pausa],[data-lt-trab],#lt-escalar,#lt-imprimir');
+  if (S.ltIgnorarClique) { S.ltIgnorarClique = false; return; }      // acabou de arrastar: não é clique
+  const alvo = e.target.closest('[data-lt-editar],[data-lt-x],[data-lt-pausa],[data-lt-trab],[data-lt-grupo],[data-lt-espalhar-setor],' +
+                                '#lt-escalar,#lt-imprimir,#lt-espalhar,#lt-desfazer');
   if (!alvo) return;
   if (alvo.id === 'lt-escalar') return escolherPosicaoParaEscalar();
   if (alvo.id === 'lt-imprimir') return imprimirLinha();
+  if (alvo.id === 'lt-espalhar') return abrirEspalhar(ltFiltro());
+  if (alvo.id === 'lt-desfazer') return desfazerEspalhar();
+  if (alvo.dataset.ltEspalharSetor) return abrirEspalhar(alvo.dataset.ltEspalharSetor);
+  if (alvo.dataset.ltGrupo) {                                          // recolher / abrir o setor
+    const f = ltFechados(), g = alvo.dataset.ltGrupo;
+    if (f.has(g)) f.delete(g); else f.add(g);
+    gravarLocal('gestao_lt_fechados', JSON.stringify([...f]));
+    return desenharLinha();
+  }
   if (alvo.dataset.ltEditar) return editarTurno(+alvo.dataset.ltEditar);
   if (alvo.dataset.ltX) return excluirLinha(+alvo.dataset.ltX);
   if (alvo.dataset.ltPausa) return modalPausa(+alvo.dataset.ltPausa, +alvo.dataset.n, null);
   if (alvo.dataset.ltTrab) {
-    const trilho = alvo.closest('.trilho'), r = trilho.getBoundingClientRect(), L = montarLinha();
-    const inicio = L.ini + Math.floor((e.clientX - r.left) / LT_SLOT) * 30;    // a meia hora clicada
+    const trilho = alvo.closest('.trilho'), r = trilho.getBoundingClientRect();
+    const inicio = S.ltIni + Math.floor((e.clientX - r.left) / LT_SLOT) * 30;    // a meia hora clicada
     return aplicarDescanso(+alvo.dataset.ltTrab, inicio);
   }
 });
-// [HORA NA BARRA] linha-guia: acompanha o mouse por cima das barras e mostra a meia hora em que o clique põe o descanso
-$('#vista-linha').addEventListener('mousemove', e => {
-  const lt = e.target.closest('.lt'), guia = lt && lt.querySelector('.lt-guia'), trilho = lt && lt.querySelector('.trilho');
-  if (!guia || !trilho) return;
-  const caixa = lt.getBoundingClientRect(), tr = trilho.getBoundingClientRect(), x = e.clientX - tr.left;
-  if (x < 0 || x >= tr.width || !e.target.closest('.trilho, .nums, .horas')) { guia.style.display = 'none'; return; }
-  const slot = Math.floor(x / LT_SLOT);
+// [HORA NA BARRA] linha-guia: acompanha o mouse por cima das barras e mostra a meia hora em que o clique põe o descanso;
+// nos números de baixo mostra o menor número de cada meia hora daquela hora
+function mostrarGuia(lt, x, y, texto) {
+  const guia = lt.querySelector('.lt-guia'), caixa = lt.getBoundingClientRect();
   guia.style.display = 'block';
-  guia.style.left = (tr.left - caixa.left + slot * LT_SLOT) + 'px';
-  const rot = guia.firstElementChild;
-  rot.textContent = horaDe(S.ltIni + slot * 30);
-  rot.style.top = Math.max(0, e.clientY - caixa.top - 26) + 'px';
+  guia.style.left = (x - caixa.left) + 'px';
+  guia.firstElementChild.textContent = texto;
+  guia.firstElementChild.style.top = Math.max(0, y - caixa.top - 26) + 'px';
+}
+function esconderGuia() { const g = document.querySelector('#vista-linha .lt-guia'); if (g) g.style.display = 'none'; }
+$('#vista-linha').addEventListener('mousemove', e => {
+  if (S.ltArrasto) return;
+  const lt = e.target.closest('.lt'), trilho = lt && lt.querySelector('.trilho');
+  if (!lt || !trilho) return;
+  const tr = trilho.getBoundingClientRect(), x = e.clientX - tr.left;
+  const num = e.target.closest('.nums span');
+  if (num) {
+    const i = +num.dataset.i, hh = (S.ltIni / 60 + i) % 24, setor = (num.closest('.nums').previousElementSibling || {}).textContent || '';
+    return mostrarGuia(lt, tr.left + i * 2 * LT_SLOT, e.clientY,
+      `${setor.replace(/\(mín.*$/, '').trim()} · ${hh}:00–${hh}:30: ${num.dataset.a} · ${hh}:30–${(hh + 1) % 24}:00: ${num.dataset.b}`);
+  }
+  if (x < 0 || x >= tr.width || !e.target.closest('.trilho, .horas')) return esconderGuia();
+  const slot = Math.floor(x / LT_SLOT);
+  mostrarGuia(lt, tr.left + slot * LT_SLOT, e.clientY, horaDe(S.ltIni + slot * 30));
 });
-$('#vista-linha').addEventListener('mouseleave', () => { const g = document.querySelector('#vista-linha .lt-guia'); if (g) g.style.display = 'none'; });
+$('#vista-linha').addEventListener('mouseleave', esconderGuia);
 $('#vista-linha').addEventListener('change', e => {
   if (e.target.matches('#lt-dur1, #lt-dur2')) gravarLocal(`gestao_lt_dur${e.target.id.slice(-1)}`, e.target.value);
-});
-$('#vista-linha').addEventListener('change', e => {
-  if (e.target.matches('select[data-lt-pos]')) moverLinha(+e.target.dataset.ltPos, +e.target.value);
+  else if (e.target.matches('#lt-filtro')) { gravarLocal('gestao_lt_filtro', e.target.value); desenharLinha(); }
+  else if (e.target.matches('select[data-lt-pos]')) moverLinha(+e.target.dataset.ltPos, +e.target.value);
   else if (e.target.matches('input[data-lt-ent],input[data-lt-sai]')) salvarHorarioLinha(+(e.target.dataset.ltEnt || e.target.dataset.ltSai));
 });
 $('#vista-linha').addEventListener('input', e => { if (e.target.matches('input.hr')) mascara(e); });
 $('#vista-linha').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('input.hr')) { e.preventDefault(); e.target.blur(); }
 });
+
+// ------------------------------------------------------------------ [ARRASTAR] ↔️
+// O descanso: arrasta de 15 em 15 min, sem sair do turno nem cruzar o outro descanso.
+// As pontas da barra: mudam a entrada/saída de 15 em 15 min, sem deixar um descanso fora do turno.
+$('#vista-linha').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || S.ltArrasto) return;
+  const alca = e.target.closest('[data-lt-alca]'), pausa = !alca && e.target.closest('.seg.pausa');
+  if (!alca && !pausa) return;
+  const id = +(alca ? alca.dataset.id : pausa.dataset.ltPausa), a = turnoPorId(id);
+  if (!a) return;
+  const el = alca || pausa, f = faixasDoTurno(a.t);
+  S.ltArrasto = {tipo: alca ? alca.dataset.ltAlca : 'pausa', id, t: a.t, f, el, n: pausa ? +pausa.dataset.n : null,
+                 x0: e.clientX, movido: false, valor: null, lt: el.closest('.lt'), trilho: el.closest('.trilho'),
+                 left0: parseFloat(el.style.left)};
+  try { el.setPointerCapture(e.pointerId); } catch (err) {}
+});
+$('#vista-linha').addEventListener('pointermove', e => {
+  const A = S.ltArrasto;
+  if (!A) return;
+  const dx = e.clientX - A.x0;
+  if (!A.movido && Math.abs(dx) < 5) return;
+  if (!A.movido) { A.movido = true; A.lt.classList.add('arrastando'); }
+  const delta = Math.round(dx / (LT_SLOT / 2)) * 15, px = m => (m - S.ltIni) / 30 * LT_SLOT, f = A.f;
+  const tr = A.trilho.getBoundingClientRect();
+  let texto;
+  if (A.tipo === 'pausa') {
+    const p = f.pausas.find(x => x.n === A.n), outra = f.pausas.find(x => x.n !== A.n), dur = p.fim - p.ini;
+    let ini = Math.max(f.ent, Math.min(f.sai - dur, p.ini + delta));
+    if (outra) ini = p.ini < outra.ini ? Math.min(ini, outra.ini - dur) : Math.max(ini, outra.fim);
+    A.valor = [ini, ini + dur];
+    A.el.style.left = px(ini) + 'px';
+    texto = `${A.n}º descanso ${horaDe(ini)}–${horaDe(ini + dur)}`;
+    mostrarGuia(A.lt, tr.left + px(ini), e.clientY, texto);
+  } else {
+    const primeira = f.pausas.length ? Math.min(...f.pausas.map(p => p.ini)) : f.sai - 30;
+    const ultima = f.pausas.length ? Math.max(...f.pausas.map(p => p.fim)) : f.ent + 30;
+    const v = A.tipo === 'ent' ? Math.max(S.ltIni, Math.min(primeira, f.sai - 30, f.ent + delta))
+                               : Math.min(S.ltFim, Math.max(ultima, f.ent + 30, f.sai + delta));
+    A.valor = v;
+    A.el.style.left = (px(v) - 5) + 'px';
+    // a barra acompanha: estica/encolhe o 1º (entrada) ou o último (saída) pedaço trabalhado
+    const segs = [...A.trilho.querySelectorAll('.seg.trab')].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left));
+    const s = A.tipo === 'ent' ? segs[0] : segs[segs.length - 1];
+    if (s) {
+      if (!s.dataset.l0) { s.dataset.l0 = s.style.left; s.dataset.w0 = s.style.width; }
+      const l0 = parseFloat(s.dataset.l0), w0 = parseFloat(s.dataset.w0);
+      if (A.tipo === 'ent') { s.style.left = px(v) + 'px'; s.style.width = Math.max(4, l0 + w0 - px(v)) + 'px'; }
+      else s.style.width = Math.max(4, px(v) - l0) + 'px';
+    }
+    texto = `${A.tipo === 'ent' ? 'Entrada' : 'Saída'} ${horaDe(v)}`;
+    mostrarGuia(A.lt, tr.left + px(v), e.clientY, texto);
+  }
+});
+async function soltarArrasto(e) {
+  const A = S.ltArrasto;
+  if (!A) return;
+  S.ltArrasto = null;
+  A.lt.classList.remove('arrastando');
+  esconderGuia();
+  if (!A.movido) return;                       // não arrastou: o clique segue normal (abre a janela do descanso)
+  S.ltIgnorarClique = true;
+  setTimeout(() => { S.ltIgnorarClique = false; }, 400);
+  if (A.valor == null) return;
+  const t = A.t, f = A.f;
+  if (A.tipo === 'pausa') {
+    const p = f.pausas.find(x => x.n === A.n);
+    if (A.valor[0] === p.ini) return desenharLinha();
+    const outra = f.pausas.find(x => x.n !== A.n);
+    await gravarDescansos(t, A.n, [horaDe(A.valor[0]), horaDe(A.valor[1])], outra ? [horaDe(outra.ini), horaDe(outra.fim)] : ['', ''],
+                          `☕ ${A.n}º descanso de ${t.nome || '?'}: ${horaDe(A.valor[0])}–${horaDe(A.valor[1])}.`);
+  } else {
+    const atual = A.tipo === 'ent' ? f.ent : f.sai;
+    if (A.valor === atual) return desenharLinha();
+    const campo = document.querySelector(`[data-lt-${A.tipo}="${t.id}"]`);
+    if (campo) { campo.value = horaDe(A.valor); salvarHorarioLinha(t.id); }
+  }
+}
+$('#vista-linha').addEventListener('pointerup', soltarArrasto);
+$('#vista-linha').addEventListener('pointercancel', () => { if (S.ltArrasto) { S.ltArrasto = null; esconderGuia(); desenharLinha(); } });
+
+// grava os 2 descansos de um turno (k = qual mudou; o outro vai como está)
+async function gravarDescansos(t, k, novo, outro, msg) {
+  const corpo = {data: S.data, escala_id: t.id};
+  if (k === 1) Object.assign(corpo, {int_ini: novo[0], int_fim: novo[1], int2_ini: outro[0], int2_fim: outro[1]});
+  else Object.assign(corpo, {int_ini: outro[0], int_fim: outro[1], int2_ini: novo[0], int2_fim: novo[1]});
+  try { await api('POST', '/api/gestao/escala/intervalos/salvar', corpo); status(msg); } catch (e) { falhou(e); }
+  carregarDia(!$('#painel').hidden);
+}
+
+// ------------------------------------------------------------------ [ESPALHAR DESCANSOS] 🪄
+async function abrirEspalhar(setor) {
+  if (!diaPronto()) return;
+  const L = montarLinha(), setores = L.setores.filter(x => x !== 'Posições removidas do mapa');
+  if (!setores.length) { alert('Ninguém escalado neste dia.'); return; }
+  if (!setores.includes(setor)) setor = (L.conflitos[0] && L.conflitos[0].setor) || setores[0];
+  const dataJanela = S.data;
+  abrirModal(`<h3>🪄 Espalhar descansos</h3>
+    <div class="form"><label>Setor <select id="esp-setor">${setores.map(x => `<option ${x === setor ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div>
+    <p class="mini suave" style="margin:6px 0">Distribui os descansos do setor para ele não ficar com menos de ${LT_MIN_SETOR} pessoas e para ninguém
+      descansar junto. Cada um continua com o mesmo número de descansos e a mesma duração (quem trabalha mais de 6h sem nenhum ganha o 1º,
+      de ${durDescanso(1)} min). O descanso não cai na 1ª nem na última hora do turno e tem pelo menos 1h entre o 1º e o 2º.
+      <b>Nada é gravado antes de você tocar em Aplicar.</b></p>
+    <div id="esp-res"><div class="suave">Calculando…</div></div>
+    <div class="botoes" style="margin-top:10px"><button class="btn" id="esp-cancelar">Cancelar</button>
+      <button class="btn prim" id="esp-ok" disabled>✅ Aplicar</button></div>`);
+  let r = null;
+  const calcular = async () => {
+    $('#esp-ok').disabled = true; $('#esp-res').innerHTML = '<div class="suave">Calculando…</div>';
+    try {
+      r = await api('POST', '/api/gestao/escala/descansos/espalhar', {data: dataJanela, setor: $('#esp-setor').value, minimo: LT_MIN_SETOR,
+        dur1: durDescanso(1), dur2: durDescanso(2)});
+    } catch (e) { $('#esp-res').innerHTML = `<div class="n-erro">${esc(e.message)}</div>`; return; }
+    const min = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
+    const linha = (rot, a, d) => `<tr><td>${rot}</td><td class="h">${min(a)}</td><td class="h ${d < a ? 'mudou' : ''}">${min(d)}</td></tr>`;
+    $('#esp-res').innerHTML = `<table class="grade esp-tab" style="margin-bottom:8px"><thead><tr><th>${esc(r.setor)} (${r.pessoas} pessoas)</th><th>Agora</th><th>Depois</th></tr></thead><tbody>
+        ${linha('Abaixo do mínimo por causa dos descansos', r.antes.falta_desc_min, r.depois.falta_desc_min)}
+        ${linha('Duas ou mais pessoas descansando juntas', r.antes.juntos_min, r.depois.juntos_min)}
+        ${r.depois.falta_min > r.depois.falta_desc_min ? `<tr><td colspan="3" class="mini suave">Fora isso, o setor fica abaixo do mínimo
+          ${min(r.depois.falta_min - r.depois.falta_desc_min)} por falta de gente (sem ninguém descansando): só escalando mais alguém.</td></tr>` : ''}
+      </tbody></table>
+      ${r.mudancas.length ? `<div class="tabela-rolagem"><table class="grade"><thead><tr><th>Pessoa</th><th>Turno</th><th>Descanso agora</th><th>Vai ficar</th></tr></thead><tbody>
+        ${r.mudancas.map(m => `<tr><td>${esc(m.nome)}</td><td class="h">${esc(m.entrada)}–${esc(m.saida)}</td><td>${esc(m.antes)}</td>
+          <td class="mudou"><b>${esc(m.depois)}</b></td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="n-ok">✅ Os descansos deste setor já estão bem espalhados: nada para mudar.</div>'}`;
+    $('#esp-ok').disabled = !r.mudancas.length;
+  };
+  $('#esp-setor').onchange = calcular;
+  $('#esp-cancelar').onclick = fecharModal;
+  $('#esp-ok').onclick = async () => {
+    if (!r || !r.mudancas.length) return;
+    $('#esp-ok').disabled = true;
+    try {
+      const x = await api('POST', '/api/gestao/escala/descansos/aplicar', {data: dataJanela, mudancas: r.mudancas.map(m =>
+        ({escala_id: m.escala_id, int_ini: m.int_ini, int_fim: m.int_fim, int2_ini: m.int2_ini, int2_fim: m.int2_fim}))});
+      S.ltDesfazer = {data: dataJanela, setor: r.setor, mudancas: r.mudancas.map(m => ({escala_id: m.escala_id, int_ini: m.antes_int_ini,
+        int_fim: m.antes_int_fim, int2_ini: m.antes_int2_ini, int2_fim: m.antes_int2_fim}))};
+      fecharModal(); status(x.mensagem + ' Se não gostou: ↩️ Desfazer o espalhar.'); carregarDia(!$('#painel').hidden);
+    } catch (e) { falhou(e); $('#esp-ok').disabled = false; }
+  };
+  calcular();
+}
+async function desfazerEspalhar() {
+  const d = S.ltDesfazer;
+  if (!d || d.data !== S.data || !diaPronto()) return;
+  if (!confirm(`Voltar os descansos de ${d.setor} como estavam antes do 🪄 Espalhar?`)) return;
+  try {
+    const x = await api('POST', '/api/gestao/escala/descansos/aplicar', {data: d.data, mudancas: d.mudancas, desfazer: true});
+    S.ltDesfazer = null; status(x.mensagem);
+  } catch (e) { falhou(e); }
+  carregarDia(!$('#painel').hidden);
+}
 
 // 🖨️ linha do tempo numa folha A4 DEITADA (a letra diminui até caber)
 const A4_DEITADA_ALTURA_PX = 190 * 96 / 25.4 * 0.97;

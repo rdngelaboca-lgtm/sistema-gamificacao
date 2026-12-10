@@ -589,6 +589,107 @@ def mover_turno(escala_id, dados, usuario):
     return {'ok': True, 'mensagem': f"{turno.NomePessoa or '?'} agora em {nomes_pos[pos_id]}."}
 
 
+# ------------------------------------------------------------------------------
+# [ESPALHAR DESCANSOS] 🪄 por setor: a prévia calcula (não grava); aplicar grava a lista que a pessoa viu
+# ------------------------------------------------------------------------------
+def _minutos_regua(ent, sai, ini=None, fim=None):
+    """(entrada, saída) e o descanso na régua do turno (saída depois da meia-noite = +1440)."""
+    f = R.faixa_turno(ent, sai)
+    if not f:
+        return None, None
+    p = R.faixa_pausa(ent, sai, ini, fim) if ini and fim else None
+    return f, p
+
+
+def _num(v, padrao, lo, hi):
+    try:
+        return max(lo, min(hi, int(v)))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def espalhar_descansos(dados, usuario):
+    data, _d = _data(dados.get('data'))
+    setor = str(dados.get('setor') or '').strip()
+    if not setor:
+        raise ErroEscala("Escolha o setor.")
+    minimo = _num(dados.get('minimo'), 2, 1, 20)
+    dur1, dur2 = _num(dados.get('dur1'), 60, 10, 180), _num(dados.get('dur2'), 60, 10, 180)
+    _exigir_banco()
+    posicoes = database.listar_posicoes_loja()
+    setor_de = {p[0]: ((p[5] or '').strip() or 'Sem setor') for p in posicoes}
+    escala = database.buscar_escala_do_dia(data)
+    turnos = [t for pid, ts in escala.items() if setor_de.get(pid) == setor for t in ts
+              if R.chave_pessoa(t) and R.faixa_turno(t.HorarioEntrada, t.HorarioSaida)]
+    if not turnos:
+        raise ErroEscala(f"Ninguém escalado no setor {setor} neste dia.")
+    pessoas = []
+    for t in turnos:
+        f, _ = _minutos_regua(t.HorarioEntrada, t.HorarioSaida)
+        pausas = [R.faixa_pausa(t.HorarioEntrada, t.HorarioSaida, a, b) for a, b in R.pausas_do_turno(t)]
+        pessoas.append({'id': t.EscalaID, 'ent': f[0], 'sai': f[1], 'pausas': [p for p in pausas if p]})
+    r = R.espalhar_pausas(pessoas, minimo, dur1, dur2)
+    hm = lambda m: f"{(m // 60) % 24:02d}:{m % 60:02d}"
+    mudancas, nomes = [], {t.EscalaID: t.NomePessoa or '?' for t in turnos}
+    atual = {t.EscalaID: t for t in turnos}
+    for p in pessoas:
+        novas = r['pausas'].get(p['id'], [])
+        t = atual[p['id']]
+        antes = [(_h(a), _h(b)) for a, b in R.pausas_do_turno(t)]
+        depois = [(hm(a), hm(b)) for a, b in novas]
+        velho = (_h(t.InicioIntervalo), _h(t.FimIntervalo), _h(getattr(t, 'InicioIntervalo2', None)), _h(getattr(t, 'FimIntervalo2', None)))
+        novo = (depois[0][0] if depois else '', depois[0][1] if depois else '',
+                depois[1][0] if len(depois) > 1 else '', depois[1][1] if len(depois) > 1 else '')
+        if novo == velho:
+            continue
+        item = {'escala_id': p['id'], 'nome': nomes[p['id']], 'entrada': _h(t.HorarioEntrada), 'saida': _h(t.HorarioSaida),
+                'antes': ' e '.join(f"{a}–{b}" for a, b in antes) or 'sem descanso',
+                'depois': ' e '.join(f"{a}–{b}" for a, b in depois) or 'sem descanso',
+                'int_ini': depois[0][0] if depois else '', 'int_fim': depois[0][1] if depois else '',
+                'int2_ini': depois[1][0] if len(depois) > 1 else '', 'int2_fim': depois[1][1] if len(depois) > 1 else '',
+                # como estava (para o ↩️ desfazer)
+                'antes_int_ini': _h(t.InicioIntervalo), 'antes_int_fim': _h(t.FimIntervalo),
+                'antes_int2_ini': _h(getattr(t, 'InicioIntervalo2', None)), 'antes_int2_fim': _h(getattr(t, 'FimIntervalo2', None))}
+        mudancas.append(item)
+    mudancas.sort(key=lambda x: (x['entrada'], x['nome'].lower()))
+    return {'setor': setor, 'minimo': minimo, 'pessoas': len(pessoas), 'antes': r['antes'], 'depois': r['depois'],
+            'mudancas': mudancas}
+
+
+def aplicar_descansos(dados, usuario):
+    """Grava os descansos da prévia (ou os de antes, no ↩️ desfazer). Tudo ou nada; confere cada turno de novo."""
+    data, _d = _data(dados.get('data'))
+    lista = dados.get('mudancas')
+    if not isinstance(lista, list) or not lista or len(lista) > 200:
+        raise ErroEscala("Nada para aplicar. Calcule de novo.")
+    _exigir_banco()
+    escala = database.buscar_escala_do_dia(data)
+    por_id = {t.EscalaID: t for ts in escala.values() for t in ts}
+    limpos, erros = [], []
+    for x in lista:
+        eid = _id((x or {}).get('escala_id'))
+        t = por_id.get(eid)
+        if not t:
+            erros.append("um turno não existe mais (a escala mudou)")
+            continue
+        h = {k: _hora((x or {}).get(k), "o descanso") for k in ('int_ini', 'int_fim', 'int2_ini', 'int2_fim')}
+        prob = R.problema_intervalo(t.HorarioEntrada, t.HorarioSaida, h['int_ini'], h['int_fim']) or \
+            R.problema_segunda_pausa(t.HorarioEntrada, t.HorarioSaida, h['int_ini'], h['int_fim'], h['int2_ini'], h['int2_fim'])
+        if prob:
+            erros.append(f"{t.NomePessoa or '?'}: {prob}")
+            continue
+        limpos.append(dict(h, escala_id=eid))
+    if erros:
+        raise ErroEscala("Não apliquei nada (a escala mudou depois do cálculo?):\n" + "\n".join(erros[:8]) +
+                         "\n\nAtualize e calcule de novo.", 409)
+    if not database.salvar_pausas_em_lote(limpos):
+        raise ErroEscala("Falha ao gravar os descansos. Nada foi mudado.", 500)
+    logger.info(f"[GESTÃO] {usuario.get('nome')}: descansos de {len(limpos)} turno(s) em {data} "
+                f"({'desfeito' if dados.get('desfazer') else 'espalhados'}).")
+    return {'ok': True, 'mensagem': (f"↩️ Descansos voltaram como estavam ({len(limpos)} pessoa(s))." if dados.get('desfazer')
+                                     else f"🪄 Descansos espalhados: {len(limpos)} pessoa(s) mudaram.")}
+
+
 def excluir_turno(escala_id, dados, usuario):
     data, _d = _data(dados.get('data'))
     _exigir_banco()

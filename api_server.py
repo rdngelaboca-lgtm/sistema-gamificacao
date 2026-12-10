@@ -2326,6 +2326,20 @@ def api_gestao_escala_mover(usuario, escala_id):
     return _resposta_gestao(gestao_escala.mover_turno, escala_id, ler_json() or {}, usuario)
 
 
+@app.route('/api/gestao/escala/descansos/espalhar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_escala_espalhar(usuario):
+    """[ESPALHAR DESCANSOS] prévia (não grava)."""
+    return _resposta_gestao(gestao_escala.espalhar_descansos, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/escala/descansos/aplicar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_escala_aplicar_descansos(usuario):
+    """[ESPALHAR DESCANSOS] grava a prévia (ou desfaz)."""
+    return _resposta_gestao(gestao_escala.aplicar_descansos, ler_json() or {}, usuario)
+
+
 @app.route('/api/gestao/escala/turno/<int:escala_id>/excluir', methods=['POST'])
 @compras_login(somente_gestor=True)
 def api_gestao_escala_excluir(usuario, escala_id):

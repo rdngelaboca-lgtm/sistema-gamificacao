@@ -986,3 +986,193 @@ REGRAS_VALORES_PAGAMENTO = ("• Conta só ENTRADA → SAÍDA (o intervalo é re
                             "• Saiu antes do tempo da diária: paga proporcional ao tempo trabalhado.\n"
                             "• Domingos e os feriados cadastrados em '📅 Feriados' usam a coluna 'Dom / feriado'.\n"
                             "• Mudar os valores vale para os turnos ainda NÃO pagos.")
+
+
+# ------------------------------------------------------------------------------
+# [ESPALHAR DESCANSOS] 🪄 distribui os descansos de um setor sem deixar o setor abaixo do mínimo
+# Função "pura" (sem banco): recebe os turnos em minutos e devolve onde fica cada descanso.
+#   - mantém QUANTOS descansos cada pessoa tem e a DURAÇÃO de cada um; quem trabalha mais de 6h sem nenhum ganha o 1º;
+#   - o descanso não cai na 1ª nem na última hora do turno (30 min em turno curto) e começa em hora ou meia hora;
+#   - entre o 1º e o 2º, pelo menos 1h de trabalho; de preferência ninguém trabalha mais de 6h seguidas;
+#   - o que mais pesa: o setor abaixo do mínimo; depois: 2 ou mais descansando juntos; depois: ficar perto do meio
+#     do turno (1º ~40%, 2º ~75%) e mudar o mínimo possível o que já estava marcado.
+# ------------------------------------------------------------------------------
+ESPALHAR_GRADE = 30            # o descanso começa em hora cheia ou meia hora
+ESPALHAR_FOLGA_ENTRE = 60      # trabalho entre o 1º e o 2º descanso
+ESPALHAR_SEGUIDO_MAX = 360     # mais que isso trabalhando direto (sem descanso) pesa contra
+_PESO_FALTA, _PESO_JUNTOS, _PESO_SEGUIDO, _PESO_IDEAL, _PESO_MUDOU = 1000.0, 40.0, 3.0, 2.0, 1.0
+
+
+def espalhar_pausas(pessoas, minimo=2, dur1=60, dur2=60, reinicios=20, semente=7):
+    """
+    pessoas: [{'id', 'ent', 'sai', 'pausas': [(ini, fim), ...]}] em minutos na régua do turno (saída depois da
+    meia-noite = +1440; os descansos na mesma régua). Devolve
+      {'pausas': {id: [(ini, fim), ...]}, 'antes': {...}, 'depois': {...}}
+    onde antes/depois = {'falta_min': minutos com o setor abaixo do mínimo,
+                         'juntos_min': minutos com 2 ou mais descansando juntos}.
+    """
+    import random
+    B = 5
+    pessoas = [p for p in pessoas if p['sai'] > p['ent']]
+    if not pessoas:
+        zero = {'falta_min': 0, 'falta_desc_min': 0, 'juntos_min': 0}
+        return {'pausas': {}, 'antes': dict(zero), 'depois': dict(zero)}
+    d0 = min(p['ent'] for p in pessoas) // B * B
+    d1 = -(-max(p['sai'] for p in pessoas) // B) * B
+    nb = (d1 - d0) // B
+    bk = lambda m: (m - d0) // B                    # balde de 5 min em que o minuto cai
+    trab = [0] * nb
+    for p in pessoas:
+        for b in range(bk(p['ent']), bk(p['sai'] - 1) + 1):
+            trab[b] += 1
+
+    # as variáveis: cada descanso de cada pessoa
+    var = []                                        # {'p', 'dur', 'cands', 'atual', 'ideal'}
+    por_pessoa = []
+    for i, p in enumerate(pessoas):
+        turno = p['sai'] - p['ent']
+        atuais = sorted((a, b) for a, b in (p.get('pausas') or []) if b > a)
+        durs = [b - a for a, b in atuais] or ([dur1] if turno > TURNO_EXIGE_INTERVALO_MIN else [])
+        if len(durs) == 2 and sum(durs) + ESPALHAR_FOLGA_ENTRE + 60 > turno:
+            durs = durs[:1]                         # não cabem 2 neste turno: fica 1
+        margem = 60 if turno >= 300 else 30
+        idx = []
+        for k, dur in enumerate(durs):
+            lo = p['ent'] + margem
+            hi = p['sai'] - margem - dur
+            if hi < lo:
+                lo, hi = p['ent'], p['sai'] - dur
+            cands = list(range(-(-lo // ESPALHAR_GRADE) * ESPALHAR_GRADE, hi + 1, ESPALHAR_GRADE)) or [max(lo, min(hi, lo))]
+            frac = 0.5 if len(durs) == 1 else (0.4 if k == 0 else 0.75)
+            ideal = p['ent'] + turno * frac - dur / 2
+            atual = atuais[k][0] if k < len(atuais) else None
+            var.append({'p': i, 'k': k, 'dur': dur, 'cands': cands, 'atual': atual, 'ideal': ideal})
+            idx.append(len(var) - 1)
+        por_pessoa.append(idx)
+
+    def valido(v, s, inicio):
+        x = var[v]
+        irmaos = por_pessoa[x['p']]
+        if len(irmaos) == 2:
+            o = irmaos[1] if irmaos[0] == v else irmaos[0]
+            so, do = inicio[o], var[o]['dur']
+            if so is not None:
+                if x['k'] == 0 and s + x['dur'] + ESPALHAR_FOLGA_ENTRE > so:
+                    return False
+                if x['k'] == 1 and so + do + ESPALHAR_FOLGA_ENTRE > s:
+                    return False
+        return True
+
+    def termo_pessoa(i, inicio):
+        p, t = pessoas[i], 0.0
+        trechos, cur = [], p['ent']
+        for v in sorted(por_pessoa[i], key=lambda v: inicio[v]):
+            s = inicio[v]
+            t += _PESO_IDEAL * abs(s - var[v]['ideal']) / 30
+            if var[v]['atual'] is not None and s != var[v]['atual']:
+                t += _PESO_MUDOU
+            trechos.append(s - cur)
+            cur = s + var[v]['dur']
+        trechos.append(p['sai'] - cur)
+        t += _PESO_SEGUIDO * sum(max(0, x - ESPALHAR_SEGUIDO_MAX) for x in trechos) / B
+        return t
+
+    def pen(b, fora):
+        falta = minimo - (trab[b] - fora)
+        return (_PESO_FALTA * falta * falta if falta > 0 else 0.0) + (_PESO_JUNTOS * (fora - 1) ** 2 if fora > 1 else 0.0)
+
+    def baldes(s, dur):
+        return range(bk(s), bk(s + dur - 1) + 1)
+
+    def montar(inicio):
+        fora = [0] * nb
+        for v, s in enumerate(inicio):
+            for b in baldes(s, var[v]['dur']):
+                fora[b] += 1
+        return fora
+
+    def total(inicio, fora):
+        return sum(pen(b, fora[b]) for b in range(nb)) + sum(termo_pessoa(i, inicio) for i in range(len(pessoas)))
+
+    def descer(inicio):
+        fora = montar(inicio)
+        for _ in range(25):
+            melhorou = False
+            for v in ordem:
+                s0 = inicio[v]
+                velhos = set(baldes(s0, var[v]['dur']))
+                base_p = termo_pessoa(var[v]['p'], inicio)
+                melhor, melhor_d = s0, -1e-9
+                for s in var[v]['cands']:
+                    if s == s0 or not valido(v, s, inicio):
+                        continue
+                    novos = set(baldes(s, var[v]['dur']))
+                    d = 0.0
+                    for b in velhos | novos:
+                        f2 = fora[b] - (b in velhos) + (b in novos)
+                        d += pen(b, f2) - pen(b, fora[b])
+                    inicio[v] = s
+                    d += termo_pessoa(var[v]['p'], inicio) - base_p
+                    inicio[v] = s0
+                    if d < melhor_d:
+                        melhor, melhor_d = s, d
+                if melhor != s0:
+                    for b in velhos:
+                        fora[b] -= 1
+                    for b in baldes(melhor, var[v]['dur']):
+                        fora[b] += 1
+                    inicio[v] = melhor
+                    melhorou = True
+            if not melhorou:
+                break
+        return inicio, fora
+
+    def inicial(aleatorio):
+        inicio = [None] * len(var)
+        for idx in por_pessoa:
+            for v in idx:                              # o 1º primeiro: o 2º confere a distância
+                cs = [s for s in var[v]['cands'] if valido(v, s, inicio)]
+                if not cs:
+                    cs = var[v]['cands']
+                if aleatorio:
+                    s = rnd.choice(cs)
+                elif var[v]['atual'] is not None and var[v]['atual'] in cs:
+                    s = var[v]['atual']
+                else:
+                    s = min(cs, key=lambda c: abs(c - var[v]['ideal']))
+                inicio[v] = s
+            if len(idx) == 2 and not valido(idx[1], inicio[idx[1]], inicio):   # não deu: o 2º o mais longe possível
+                inicio[idx[1]] = max(var[idx[1]]['cands'])
+        return inicio
+
+    def estatistica(fora):
+        # falta_desc_min: abaixo do mínimo POR CAUSA dos descansos (sem eles, daria o mínimo)
+        return {'falta_min': sum(B for b in range(nb) if trab[b] > 0 and trab[b] - fora[b] < minimo),
+                'falta_desc_min': sum(B for b in range(nb) if trab[b] >= minimo and trab[b] - fora[b] < minimo),
+                'juntos_min': sum(B for b in range(nb) if fora[b] > 1)}
+
+    rnd = random.Random(semente)
+    ordem = list(range(len(var)))
+    # "antes": os descansos como estão (quem não tem, não descansa)
+    fora_antes = [0] * nb
+    for p in pessoas:
+        for a, b2 in (p.get('pausas') or []):
+            if b2 > a:
+                for b in range(max(0, bk(a)), min(nb - 1, bk(b2 - 1)) + 1):
+                    fora_antes[b] += 1
+    melhor_ini, melhor_tot, melhor_fora = None, None, None
+    for r in range(max(1, reinicios)):
+        inicio = inicial(r > 0)
+        rnd.shuffle(ordem)
+        inicio, fora = descer(inicio)
+        if all(valido(v, inicio[v], inicio) for v in range(len(var))):
+            tot = total(inicio, fora)
+            if melhor_tot is None or tot < melhor_tot - 1e-9:
+                melhor_ini, melhor_tot, melhor_fora = list(inicio), tot, fora
+    if melhor_ini is None:                          # nada válido (não deveria acontecer): fica como estava
+        return {'pausas': {p['id']: sorted(p.get('pausas') or []) for p in pessoas},
+                'antes': estatistica(fora_antes), 'depois': estatistica(fora_antes)}
+    saida = {}
+    for i, p in enumerate(pessoas):
+        saida[p['id']] = sorted((melhor_ini[v], melhor_ini[v] + var[v]['dur']) for v in por_pessoa[i])
+    return {'pausas': saida, 'antes': estatistica(fora_antes), 'depois': estatistica(melhor_fora)}
