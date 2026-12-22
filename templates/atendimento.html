@@ -543,7 +543,7 @@ document.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => {
   desenharLista();
 });
 let idBusca = null;
-$('#busca').addEventListener('input', () => { clearTimeout(idBusca); idBusca = setTimeout(() => { S.busca = $('#busca').value.trim(); atualizar(); }, 350); });
+$('#busca').addEventListener('input', () => { clearTimeout(idBusca); idBusca = setTimeout(() => { S.busca = $('#busca').value.trim(); S.ultimoSinal = null; atualizar(); }, 350); });
 
 async function atualizar() {
   // [DEPURAÇÃO CENTRAL] uma de cada vez: com a internet lenta, uma resposta antiga chegava por cima da nova
@@ -551,8 +551,11 @@ async function atualizar() {
   S.atualizando = true;
   try {
     const p = await api('GET', '/api/atendimento/painel?busca=' + encodeURIComponent(S.busca));
-    const sinal = p.conversas.reduce((s, c) => s + c.nao_lidas, 0) + p.esperando * 1000;
-    if (S.ultimoSinal !== null && sinal > S.ultimoSinal) plim();
+    // [AGRADECEU] plim quando a bolinha de ALGUMA conversa sobe (antes era a soma: uma conversa zerando escondia
+    // a mensagem nova de outra; agora a resposta pelo celular também zera a bolinha)
+    const sinal = {};
+    p.conversas.forEach(c => { sinal[c.id] = c.nao_lidas; });
+    if (S.ultimoSinal && p.conversas.some(c => c.status !== 'encerrada' && c.nao_lidas > (S.ultimoSinal[c.id] || 0))) plim();
     S.ultimoSinal = sinal;
     S.painel = p;
     $('#n-esperando').textContent = p.esperando || ''; $('#n-esperando').hidden = !p.esperando;
@@ -580,10 +583,17 @@ function desenharDiag(d) {
     : '📱 Nenhuma mensagem mandada pelo celular chegou da Z-API ainda');
   el.textContent = txt; el.classList.toggle('alerta', alerta); el.hidden = false;
 }
+// [AGRADECEU] 12 min · 2h15 · 1 dia · 3 dias (antes: "Esperando 1560 min")
+function tempoEspera(min) {
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`;
+  const d = Math.floor(min / 1440);
+  return `${d} dia${d > 1 ? 's' : ''}`;
+}
 function chipConversa(c) {
-  if (c.status === 'esperando') return `<span class="chip esp">Esperando${c.aguardando_min ? ` ${c.aguardando_min} min` : ''}</span>`;
+  if (c.status === 'esperando') return `<span class="chip esp" title="Esperando${c.aguardando_min ? ' há ' + tempoEspera(c.aguardando_min) : ''}">Esperando${c.aguardando_min ? ` ${tempoEspera(c.aguardando_min)}` : ''}</span>`;
   if (c.status === 'atendendo') return `<span class="chip at" title="${c.minha ? 'Você está atendendo' : 'Atendendo: ' + esc(c.atendente)}">${c.minha ? 'Com você' : esc(c.atendente)}</span>`
-    + (c.aguardando_min !== null && c.aguardando_min >= 2 ? `<span class="chip esp" title="Cliente sem resposta há ${c.aguardando_min} min">⏱ ${c.aguardando_min} min</span>` : '');
+    + (c.aguardando_min !== null && c.aguardando_min >= 2 ? `<span class="chip esp" title="Cliente sem resposta há ${tempoEspera(c.aguardando_min)}">⏱ ${tempoEspera(c.aguardando_min)}</span>` : '');
   return `<span class="chip enc" title="Encerrada${c.atendente ? ' · ' + esc(c.atendente) : ''}">Encerrada</span>`;
 }
 function desenharLista() {
@@ -1196,8 +1206,8 @@ async function carregarVisao() {
       ['Tempo médio até a 1ª resposta', n.resposta_media], ['Mensagens enviadas', n.mensagens]]
       .map(([t, x], i) => `<div class="numero"${i === 1 && n.aguardando ? ' style="background:var(--laranja-claro);border-color:var(--ambar-linha)"' : ''}><span class="mini suave">${t}</span><b>${esc(x)}</b></div>`).join('');
     $('#visao-agora').innerHTML = v.agora.length ? `<table class="grade"><thead><tr><th>Cliente</th><th>Situação</th><th>Atendente</th><th>Última mensagem</th></tr></thead><tbody>${
-      v.agora.map(c => `<tr><td><b>${esc(c.nome)}</b></td><td>${c.status === 'esperando' ? `<span class="chip esp">Esperando${c.aguardando_min ? ` há ${c.aguardando_min} min` : ''}</span>`
-        : `<span class="chip at">Em atendimento</span>${c.aguardando_min ? ` <span class="chip esp">sem resposta há ${c.aguardando_min} min</span>` : ''}`}</td>
+      v.agora.map(c => `<tr><td><b>${esc(c.nome)}</b></td><td>${c.status === 'esperando' ? `<span class="chip esp">Esperando${c.aguardando_min ? ` há ${tempoEspera(c.aguardando_min)}` : ''}</span>`
+        : `<span class="chip at">Em atendimento</span>${c.aguardando_min ? ` <span class="chip esp">sem resposta há ${tempoEspera(c.aguardando_min)}</span>` : ''}`}</td>
         <td>${esc(c.atendente || '—')}</td><td>${esc(c.previa)}</td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Nenhuma conversa aberta agora.</div>';
     $('#visao-pessoas').innerHTML = v.pessoas.length ? `<table class="grade"><thead><tr><th>Quem</th><th>Conversas</th><th>Mensagens</th><th>1ª resposta (média)</th></tr></thead><tbody>${
       v.pessoas.map(p => `<tr><td><span class="bolinha${p.online ? ' on' : ''}"></span><b>${esc(p.nome)}</b>${p.atendente ? '' : ' <span class="mini suave">(gestão)</span>'}</td>

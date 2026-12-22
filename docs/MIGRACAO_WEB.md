@@ -629,6 +629,35 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   responde ou no ×. Não aparece se o cardápio saiu (não o "não foi") menos de 6 h antes ("vi no cardápio que...") nem para quem só
   está olhando a conversa de outro atendente. Sem esse botão, quem pode editar botões vê como criar. No editor, uma
   escolha de fotos de cada vez; a foto que não abre (ex.: .heic) não para as outras e o aviso diz qual ficou de fora.
+- **👍 Cliente que só agradece / lista mais limpa (12/2026):** `_so_agradeceu(texto, tipo)` reconhece mensagem que é
+  SÓ agradecimento: obrigado/a, obg, valeu, vlw, grato/a, agradeço, gratidão, e os emojis de carinho 🙏 ❤️ 😍 🥰 (👍
+  sozinho também; 👌 ✌ 🤝 só junto de um obrigado), ou reação ❤️ 🙏 👍 😍 (😡 👎 😢 😮 😂 esperam). As outras palavras só
+  valem no lugar certo (`_NO_LUGAR`): o assunto só depois de pelo/pela/por ("Obrigada pela entrega" sim, "Entrega,
+  obrigada" não; "por" só em "por tudo"), "boa noite", "até mais", "tá bom", "chegou tudo certinho", "feliz Natal",
+  "e boa noite" (e não "e o cupom")... Sem um obrigado, só "Amei", "Deus abençoe (vocês)", "Amo vocês" e emojis
+  ("Então tá 👍" e "Show 👍" esperam). "Ok"/"certo"/"beleza" só com um obrigado. Risada + assunto ("Obrigada pela
+  entrega kkkk") é ironia: espera. Na dúvida NÃO é: qualquer palavra fora da lista, "?", número, "sim"/"não",
+  figurinha, áudio e foto esperam resposta como antes. E se a loja pediu resposta desde a última mensagem do cliente
+  (`_loja_perguntou`: "?" fora de link, jeito de pergunta sem "?" como "posso fechar", "vai ser", "me manda", áudio ou
+  vídeo da loja, botão dos grupos produtos/entrega; a 🕐 do horário não conta), é resposta: espera ("Posso confirmar
+  o pedido?" -> "👍"). Número novo: se a campanha / o parabéns dos últimos 3 dias tinha pergunta
+  (`_campanha_perguntou`), o "👍" é pedido e espera. Se o cliente NÃO estava
+  esperando (`EsperandoDesde` NULL: a loja já respondeu, ou encerrada), a conversa fica como estava (Com a atendente
+  / Celular / Encerrada), sem `NaoLidas`, sem ⏱, sem aviso no grupo e sem a 🕐 resposta do horário; a prévia da lista
+  vira "👍 agradeceu: …" e a mensagem do cliente ganha `Status = 'agradeceu'` (a 📊 Visão conta a conversa, mas não
+  conta o obrigado como espera). Se estava esperando, continua esperando (o obrigado não apaga a pergunta). Número
+  novo que só agradece (resposta ao parabéns / campanha) já entra encerrado. Resposta pelo celular zera `NaoLidas`
+  quando nenhum atendente da central está com a conversa (antes a bolinha do "Celular" ficava para sempre), menos a
+  cópia `fromApi` que o `_do_sistema` não reconheceu; abrir uma conversa "Celular"/encerrada zera também. O plim
+  toca quando a bolinha de alguma conversa sobe (antes era a soma: uma zerando escondia a outra).
+  `encerrar_paradas()` (dentro do `avisar_esperando`, que o agendador roda de minuto em minuto): uma vez por dia, a
+  partir das 3h (`ParametrosAtendimento.paradas_dia`), conversa `atendendo`, sem cliente esperando, sem bolinha e sem
+  mensagem há mais de 24 h vai para Encerradas com a nota "Encerrada sozinha…"; esperando NUNCA é encerrada, nem a
+  que tem a última resposta de gente da loja ⚠️ não foi / 🕓 presa (as automáticas não contam), nem a de um
+  atendente em que o cliente pediu algo depois da última resposta dele (cópia do sistema não reconhecida). Na 1ª vez (`paradas_legado`) vão também as "Celular" com
+  bolinha (as de antes desta versão). Se a limpeza (agendador) encerrar no meio de uma mensagem do cliente (servidor
+  web), o webhook devolve a conversa para esperando. Tempo de espera na tela e no aviso do grupo: "12 min · 2h15 ·
+  1 dia · 3 dias" (`tempoEspera` / `_fmt_espera`).
 - **Próxima fase:** pedido na lateral (itens, total, Pix copia e cola, comanda) e vendas WhatsApp × 99Food.
 
 **📅 Agenda pelo número dos clientes (10/2026):** a confirmação do agendamento (na hora em que é criado), o lembrete do

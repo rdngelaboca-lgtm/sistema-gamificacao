@@ -34,6 +34,7 @@ logger = logging.getLogger(__name__)
 ST_ESPERANDO, ST_ATENDENDO, ST_ENCERRADA = 'esperando', 'atendendo', 'encerrada'
 DE_CLIENTE, DE_LOJA, DE_SISTEMA = 'cliente', 'loja', 'sistema'
 M_ENVIANDO, M_ENVIADA, M_ENTREGUE, M_LIDA, M_FALHOU = 'enviando', 'enviada', 'entregue', 'lida', 'falhou'
+M_AGRADECEU = 'agradeceu'          # [AGRADECEU] mensagem do CLIENTE que só agradeceu (a 📊 Visão não conta como espera)
 POR_AGENDA = '📅 Agenda'          # [AGENDA] confirmação, lembrete e pós-venda que a agenda mandou pelo número dos clientes
 POR_HORARIO = '🕐 Horário'        # [HORÁRIO] a resposta automática com o horário de atendimento e o link do delivery
 AUTOMATICAS_LOJA = (POR_AGENDA, POR_HORARIO)       # mandadas pelo sistema: não são "alguém respondeu"
@@ -910,6 +911,186 @@ def _texto_recebido(p, texto, tipo):
     return texto
 
 
+# ------------------------------------------------------------------------------
+# [AGRADECEU] "Obrigada!", "Valeu 🙏", "Muito obrigado pelo atendimento ❤️" depois de a loja já ter respondido: a
+# conversa continua como estava (sem bolinha vermelha, sem ⏱, sem aviso no grupo). Na dúvida, NÃO é agradecimento
+# (a conversa espera como antes): qualquer palavra fora da lista, "?", número, "sim"/"não"/"ok" sozinhos...
+# ------------------------------------------------------------------------------
+def _enxuto(palavra):
+    return re.sub(r'(.)\1+', r'\1', palavra)       # "obrigadaaa" / "valeuuu" / "vlww" -> uma letra só
+
+
+def _conjunto(texto):
+    return {_enxuto(p) for p in texto.split()}
+
+
+_OBRIGADO = _conjunto(
+    "obrigado obrigada obrigadao obrigadona obrigadinho obrigadinha obrigadu obrigados obrigadas obg obgd obgda obgdo "
+    "obgado obgada brigado brigada brigadao brigadu valeu vlw vlu valew agradeco agradecemos agradecido agradecida "
+    "agradecidos agradecidas grato grata gratos gratas gratidao thanks thank thx tks gracias")
+# Valem em qualquer lugar, mas só numa frase que tem um obrigado ("Ok, obrigada" fecha a conversa; "Ok" sozinho pode
+# ser o cliente confirmando o pedido). Nada de produto, quantidade, horário ou "sim"/"não" aqui: "Mais um açaí,
+# obrigada" e "Entrega, obrigada" são pedido, não agradecimento.
+_SOLTAS = _conjunto(
+    "ok okay blz beleza certo certinho amei adorei amo perfeito perfeita otimo otima excelente maravilha maravilhoso "
+    "maravilhosa show top lindo linda lindos lindas delicia delicioso deliciosa bom boa muito muita muitos muitas "
+    "muitissimo muitissima mto mt mta demais sempre k rs rsrs haha hehe moca moco querida querido amiga amigo flor "
+    "equipe pessoal gente galera viu ai deus te abencoe abencoa chegou chegaram recebi recebido recebida tambem tb tbm "
+    "sucesso tchau bjs bj beijo beijos abraco abracos abs")
+_SOLTAS_SEM_OBRIGADO = _conjunto("amei adorei amo deus te abencoe abencoa muito demais")    # "Amei ❤️", "Deus abençoe 🙏"
+_PELO = _conjunto("pelo pela pelos pelas por")
+# o assunto do obrigado só vale logo depois de pelo/pela/por: "Obrigada pela entrega" sim; "Entrega, obrigada" não
+_ASSUNTO = _conjunto(
+    "entrega sorvete sorvetes acai presente mensagem lembranca parabens cupom brinde atendimento atencao carinho "
+    "gentileza ajuda paciencia tudo")
+_DEPOIS_DO_E = _OBRIGADO | _PELO | _conjunto(
+    "boa bom ate tchau deus bjs bj beijo beijos abraco abracos abs sucesso tenha tenham muito muita")
+_BEM = _conjunto("certo certinho otimo perfeito bem")
+_VOCE = ('voce', 'vc', 'vcs', 'voces')
+_ANTES_DE_VOCE = ('amo', 'abencoe', 'abencoa')                         # "Amo vocês ❤️", "Deus abençoe vocês 🙏"
+_RISADA = _conjunto("k rs rsrs haha hehe")
+# palavra -> vale só neste lugar (anterior, a de antes dela, seguinte, a de depois dela)
+_NO_LUGAR = {
+    'dia': lambda a, a2, s, s2: a in ('bom', 'boa'),                     # "bom dia" (e não "que dia")
+    'tarde': lambda a, a2, s, s2: a == 'boa',                          # "boa tarde" (e não "entrega à tarde")
+    'noite': lambda a, a2, s, s2: a == 'boa',
+    'semana': lambda a, a2, s, s2: a == 'boa',
+    'um': lambda a, a2, s, s2: s in ('bom', 'otimo', 'excelente', 'beijo', 'abraco', 'cheiro'),
+    'uma': lambda a, a2, s, s2: s in ('boa', 'otima', 'excelente') or (a == 'mais' and s == 'vez'),
+    'cheiro': lambda a, a2, s, s2: a == 'um',
+    'mais': lambda a, a2, s, s2: a == 'ate' or (s == 'uma' and s2 == 'vez'),        # "até mais", "mais uma vez"
+    'vez': lambda a, a2, s, s2: a == 'uma' and a2 == 'mais',
+    'ate': lambda a, a2, s, s2: s in ('mais', 'logo', 'amanha', 'breve'),
+    'logo': lambda a, a2, s, s2: a == 'ate',
+    'amanha': lambda a, a2, s, s2: a == 'ate',
+    'breve': lambda a, a2, s, s2: a == 'ate',
+    'ta': lambda a, a2, s, s2: s in ('bom', 'otimo', 'certo', 'perfeito') or a == 'entao',   # "tá bom", "então tá"
+    'entao': lambda a, a2, s, s2: s == 'ta' or s in _OBRIGADO,
+    'ja': lambda a, a2, s, s2: s in ('chegou', 'chegaram', 'recebi', 'recebido', 'recebida'),
+    'mesmo': lambda a, a2, s, s2: a in _OBRIGADO,                         # "obrigada mesmo" (e não "o mesmo de sempre")
+    'de': lambda a, a2, s, s2: s == 'coracao',                            # "obrigada de coração"
+    'coracao': lambda a, a2, s, s2: a == 'de',
+    'e': lambda a, a2, s, s2: s in _DEPOIS_DO_E or (a in _ASSUNTO and s in _ASSUNTO),   # "e boa noite" (não "e o cupom")
+    'tenha': lambda a, a2, s, s2: s in ('um', 'uma', 'bom', 'boa', 'otimo', 'otima', 'excelente'),
+    'tenham': lambda a, a2, s, s2: s in ('um', 'uma', 'bom', 'boa', 'otimo', 'otima', 'excelente'),
+    'you': lambda a, a2, s, s2: a == 'thank',
+    # "Chegou tudo certinho", "Deu tudo certo", "Tudo ótimo" (e "por tudo"); não "tudo de morango"
+    'tudo': lambda a, a2, s, s2: a in _PELO or a in ('chegou', 'recebi', 'veio', 'deu') or s in _BEM,
+    'veio': lambda a, a2, s, s2: s == 'tudo',
+    'deu': lambda a, a2, s, s2: s == 'tudo',
+    'bem': lambda a, a2, s, s2: a == 'tudo',
+    'que': lambda a, a2, s, s2: a == '' and s == 'bom',                   # "Que bom, obrigada"
+    **{x: (lambda a, a2, s, s2: a == '' and s in _OBRIGADO) for x in ('ah', 'opa', 'oba', 'eba')},   # "Opa, valeu"
+    'feliz': lambda a, a2, s, s2: s in ('natal', 'ano', 'pascoa'),      # "Obrigada, feliz Natal"
+    'natal': lambda a, a2, s, s2: a == 'feliz',
+    'pascoa': lambda a, a2, s, s2: a == 'feliz',
+    'ano': lambda a, a2, s, s2: a == 'feliz' and s == 'novo',
+    'novo': lambda a, a2, s, s2: a == 'ano',
+    'boas': lambda a, a2, s, s2: s == 'festas',
+    'festas': lambda a, a2, s, s2: a == 'boas',
+    **{v: (lambda a, a2, s, s2: a in _OBRIGADO or a in _ANTES_DE_VOCE) for v in _VOCE},
+    **{p: (lambda a, a2, s, s2: s in _ASSUNTO) for p in ('pelo', 'pela', 'pelos', 'pelas')},
+    'por': lambda a, a2, s, s2: s == 'tudo',                              # "por tudo" (e não "por entrega")
+}
+_EMOJI_CARINHO = set("🙏❤♥💖💕💗💓💞💝💘❣💜💙💚🧡💛🤍🤎😍🥰😘😙😚😊☺🤗😁😀😃😄😉🙂👏🙌🫶✨🌹🌷🌸💐😋🤩🎄")
+_EMOJI_JOIA = '👍'                                  # sozinho conta (o dono pediu); 👌 ✌ 🤝 só junto de um obrigado
+_EMOJI_SO_COM_OBRIGADO = set("👌✌🤝")
+_ENFEITE = set("\ufe0f\ufe0e\u200d.,!;:~-_*()…\"'´`^")
+MAX_AGRADECEU = 160
+
+
+def _emoji_enfeite(ch):
+    return ch in _ENFEITE or ch.isspace() or 0x1F3FB <= ord(ch) <= 0x1F3FF          # tom de pele do 👍🏽
+
+
+def _so_agradeceu(texto, tipo):
+    """True: a mensagem do cliente é só um agradecimento (ou uma reação ❤️ 🙏 👍 a uma mensagem da loja).
+    Na dúvida, False: a conversa espera resposta como antes."""
+    t = str(texto or '').strip()
+    if tipo == 'reacao':                            # "reagiu ❤️"; "reagiu" sozinho = tirou a reação
+        resto = t[len('reagiu'):] if t.startswith('reagiu') else t
+        return all(ch in _EMOJI_CARINHO or ch == _EMOJI_JOIA or _emoji_enfeite(ch) for ch in resto)
+    if tipo != 'texto' or not t or len(t) > MAX_AGRADECEU or '?' in t:
+        return False
+    palavras, emojis, so_com_obrigado, atual = [], 0, 0, []
+    for ch in _sem_acento(t).lower() + ' ':
+        if ch.isalpha():
+            atual.append(ch)
+            continue
+        if atual:
+            palavras.append(_enxuto(''.join(atual)))
+            atual = []
+        if ch in _EMOJI_CARINHO or ch == _EMOJI_JOIA:
+            emojis += 1
+        elif ch in _EMOJI_SO_COM_OBRIGADO:
+            so_com_obrigado += 1
+        elif not _emoji_enfeite(ch):
+            return False                            # número, 😂, 😡, @, /...: na dúvida, espera resposta
+    if len(palavras) > 15:
+        return False
+    obrigado = any(p in _OBRIGADO for p in palavras)
+    if not obrigado and (not emojis or so_com_obrigado):
+        return False
+    if any(p in _RISADA for p in palavras) and any(p in _ASSUNTO for p in palavras):
+        return False                                # "Obrigada pela entrega kkkk" depois de um atraso: ironia
+    soltas = _SOLTAS if obrigado else _SOLTAS_SEM_OBRIGADO
+    for i, w in enumerate(palavras):
+        a, a2 = (palavras[i - 1] if i else ''), (palavras[i - 2] if i > 1 else '')
+        s, s2 = (palavras[i + 1] if i + 1 < len(palavras) else ''), (palavras[i + 2] if i + 2 < len(palavras) else '')
+        if w in _OBRIGADO:
+            continue
+        if not obrigado and w not in _SOLTAS_SEM_OBRIGADO and not (w in _VOCE and a in _ANTES_DE_VOCE):
+            return False                            # sem um obrigado: só "Amei ❤️", "Deus abençoe 🙏"... ("Então tá 👍" não)
+        if w in _NO_LUGAR:
+            if not _NO_LUGAR[w](a, a2, s, s2):
+                return False
+        elif w in _ASSUNTO:
+            if not (a in _PELO or (a == 'e' and a2 in _ASSUNTO)):
+                return False
+        elif w not in soltas:
+            return False
+    return True
+
+
+_URL = re.compile(r'https?://\S+|www\.\S+', re.I)
+# pergunta sem "?" (no celular quase ninguém põe): "Oi Ana, posso fechar o pedido", "Vai ser entrega ou retirada".
+# Em qualquer lugar da frase: se pegar demais, a conversa só espera, como antes.
+_JEITO_DE_PERGUNTA = re.compile(r'\b(posso|podemos|pode(?! deixar)|quer|qual|quais|prefere|confirma|vai ser|vai querer|'
+                                r'me (manda|mande|passa|passe|envia|envie|fala|diz))\b')
+GRUPOS_PERGUNTA = ('produtos', 'entrega')         # botões "Escolha o tamanho", "Me mande o endereço", "Como prefere pagar"
+
+
+def _loja_perguntou(cur, cid):
+    """[AGRADECEU] Alguma fala da loja desde a última mensagem do cliente pede resposta? Então o "Ok, obrigada" /
+    "👍" é resposta (confirmação de pedido), não agradecimento: espera, como antes. Conta: "?" (fora de link), jeito de
+    pergunta sem "?", áudio/vídeo (não dá para ler) e os botões de produtos e de entrega/pagamento. Não conta a 🕐
+    resposta automática do horário ("Quer pedir agora?"): ela só sai quando o cliente já esperava."""
+    cur.execute("SELECT TOP 15 m.De, m.Texto, m.Tipo, m.PorNome, b.Grupo FROM AtendimentoMensagens m "
+                "LEFT JOIN AtendimentoBotoes b ON b.BotaoID = m.BotaoID WHERE m.ConversaID = ? ORDER BY m.MensagemID DESC", cid)
+    for de, texto, tipo, por_nome, grupo in cur.fetchall():
+        if de == DE_CLIENTE:
+            return False
+        if de != DE_LOJA or por_nome == POR_HORARIO:
+            continue
+        t = _sem_acento(_URL.sub(' ', str(texto or ''))).lower()
+        if '?' in t or _JEITO_DE_PERGUNTA.search(t) or tipo in ('audio', 'video') or grupo in GRUPOS_PERGUNTA:
+            return True
+    return False
+
+
+def _campanha_perguntou(cur, tel, agora):
+    """[AGRADECEU] Número que ainda não tem conversa: a campanha / o parabéns que ele recebeu nos últimos 3 dias tinha
+    pergunta ("Quer que a gente separe um pra você?")? Então o "👍" é pedido: espera. Na dúvida (erro), espera."""
+    try:
+        cur.execute("SELECT C.Texto FROM CampanhaEnvios E JOIN CampanhasClientes C ON C.CampanhaID = E.CampanhaID "
+                    "WHERE E.Telefone = ? AND E.Status = 'enviado' AND E.EnviadoEm >= ?", tel, agora - timedelta(days=3))
+        return any('?' in t or _JEITO_DE_PERGUNTA.search(t)
+                   for t in (_sem_acento(_URL.sub(' ', str(r[0] or ''))).lower() for r in cur.fetchall()))
+    except Exception as e:
+        logger.warning(f"[ATENDIMENTO] Campanhas indisponíveis para conferir o agradecimento: {e}")
+        return True
+
+
 def do_webhook(p, acao=None):
     """Chamado pelo clientes.processar_webhook (o segredo já foi conferido). Nunca atrapalha o 📢 Clientes."""
     try:
@@ -1208,8 +1389,13 @@ def _do_webhook(p, acao):
                     cur.execute("UPDATE AtendimentoConversas SET UltimaEm = ?, UltimaPrevia = ? WHERE ConversaID = ?",
                                 agora, _previa(texto), c[0])
                 else:                               # alguém respondeu pelo celular: o cliente não está mais esperando
+                    # [AGRADECEU] e quem respondeu pelo celular leu as mensagens: sem bolinha vermelha (se ninguém da
+                    # central está com a conversa; antes a bolinha do "Celular" ficava para sempre). A cópia marcada
+                    # 'fromApi' que o _do_sistema não reconheceu (campanha que ainda não foi anotada, resposta da
+                    # reserva) NÃO zera: aí a bolinha é o único sinal de que o cliente ainda espera.
                     cur.execute("UPDATE AtendimentoConversas SET UltimaEm = ?, UltimaPrevia = ?, EsperandoDesde = NULL, "
-                                "AvisadoEm = NULL WHERE ConversaID = ?", agora, _previa(texto), c[0])
+                                "AvisadoEm = NULL, NaoLidas = CASE WHEN AtendenteID IS NULL AND ? = 0 THEN 0 ELSE NaoLidas END "
+                                "WHERE ConversaID = ?", agora, _previa(texto), 1 if p.get('fromApi') else 0, c[0])
                     cur.execute("UPDATE AtendimentoConversas SET Status = ?, AtendenteNome = ? WHERE ConversaID = ? AND Status = ?",
                                 ST_ATENDENDO, 'Celular', c[0], ST_ESPERANDO)
                 conn.commit()
@@ -1222,28 +1408,43 @@ def _do_webhook(p, acao):
             perfil = clientes._limpo(p.get('senderName') or p.get('chatName'), 150) or None
             nome = (cli[1] if cli else None) or (c[3] if c else None) or perfil    # o cadastro vale; senão, o 1º nome visto
             auto = acao in AUTOMATICAS
+            # [AGRADECEU] só agradeceu (ou reagiu) e ninguém devia resposta a ele: a conversa fica como estava. Se ele
+            # ainda espera resposta de antes, continua esperando (o "obrigada" não apaga a pergunta). Conversa nova
+            # (respondeu a uma campanha / ao parabéns do aniversário) já entra encerrada: não há o que responder.
+            # A loja acabou de perguntar algo ("Entrega ou retirada?", "Posso confirmar?"): é resposta, espera.
+            agradeceu = (not auto and (not c or not c[2]) and _so_agradeceu(texto, tipo)
+                         and not (_loja_perguntou(cur, c[0]) if c else _campanha_perguntou(cur, tel, agora)))
+            previa = _previa(f"👍 agradeceu: {texto}" if agradeceu and tipo == 'texto' else texto)
             if not c:
                 cur.execute("INSERT INTO AtendimentoConversas (Telefone, Nome, ClienteID, Status, EsperandoDesde, NaoLidas, UltimaEm, "
-                            "UltimaPrevia, CriadaEm) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?); SELECT SCOPE_IDENTITY();",
-                            tel, nome, cli[0] if cli else None, ST_ENCERRADA if auto else ST_ESPERANDO,
-                            None if auto else agora, agora, _previa(texto), agora)
+                            "UltimaPrevia, CriadaEm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?); SELECT SCOPE_IDENTITY();",
+                            tel, nome, cli[0] if cli else None, ST_ENCERRADA if auto or agradeceu else ST_ESPERANDO,
+                            None if auto or agradeceu else agora, 0 if agradeceu else 1, agora, previa, agora)
                 cur.nextset()
                 cid = int(cur.fetchone()[0])
             else:
                 cid, st, desde = c[0], c[1], c[2]
+                if agradeceu:
+                    cur.execute("UPDATE AtendimentoConversas SET UltimaEm = ?, UltimaPrevia = ?, Nome = ?, ClienteID = ? "
+                                "WHERE ConversaID = ?", agora, previa, nome, cli[0] if cli else None, cid)
                 # voltou a falar depois de encerrada (ou depois da resposta pelo celular, que ninguém da central
                 # assumiu): espera alguém de novo
-                if not auto and (st == ST_ENCERRADA or (st == ST_ATENDENDO and c[4] is None)):
+                elif not auto and (st == ST_ENCERRADA or (st == ST_ATENDENDO and c[4] is None)):
                     cur.execute("UPDATE AtendimentoConversas SET Status = ?, AtendenteID = NULL, AtendenteNome = NULL, EsperandoDesde = ?, "
                                 "AvisadoEm = NULL, EncerradaEm = NULL, NaoLidas = NaoLidas + 1, UltimaEm = ?, UltimaPrevia = ?, "
                                 "Nome = ?, ClienteID = ? WHERE ConversaID = ?",
-                                ST_ESPERANDO, agora, agora, _previa(texto), nome, cli[0] if cli else None, cid)
+                                ST_ESPERANDO, agora, agora, previa, nome, cli[0] if cli else None, cid)
                 else:
                     cur.execute("UPDATE AtendimentoConversas SET EsperandoDesde = ?, NaoLidas = NaoLidas + 1, UltimaEm = ?, "
                                 "UltimaPrevia = ?, Nome = ?, ClienteID = ? WHERE ConversaID = ?",
-                                desde if (auto or desde) else agora, agora, _previa(texto), nome, cli[0] if cli else None, cid)
-            cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, MidiaUrl, ZapiID, CriadaEm) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?)", cid, DE_CLIENTE, tipo, texto, midia, mid, agora)
+                                desde if (auto or desde) else agora, agora, previa, nome, cli[0] if cli else None, cid)
+                    if not auto:                    # [LIMPEZA] a limpeza das 3h encerrou no meio: volta a esperar
+                        cur.execute("UPDATE AtendimentoConversas SET Status = ?, AtendenteID = NULL, AtendenteNome = NULL, "
+                                    "EncerradaEm = NULL WHERE ConversaID = ? AND Status = ? AND EsperandoDesde IS NOT NULL",
+                                    ST_ESPERANDO, cid, ST_ENCERRADA)
+            cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, MidiaUrl, ZapiID, Status, CriadaEm) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", cid, DE_CLIENTE, tipo, texto, midia, mid,
+                        M_AGRADECEU if agradeceu else None, agora)
             lid = _lid_do_chat(p, tel)               # [CELULAR] para achar a conversa quando a resposta vier com o @lid
             conferir_lid = False
             if lid:
@@ -1255,7 +1456,7 @@ def _do_webhook(p, acao):
             if auto:
                 cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, CriadaEm) VALUES (?, ?, 'texto', ?, ?)",
                             cid, DE_SISTEMA, AUTOMATICAS[acao], agora)
-            elif cfg_horario and cfg_horario['ligado']:   # [HORÁRIO] fora do horário: avisa o horário e o link do delivery
+            elif cfg_horario and cfg_horario['ligado'] and not agradeceu:   # [HORÁRIO] fora do horário: avisa o horário e o link do delivery
                 th = _texto_horario(cur, cid, cfg_horario, nome, agora)
                 if th:
                     cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, PorNome, Status, CriadaEm) "
@@ -1429,7 +1630,9 @@ def conversa(cid, usuario, abrir=False, agora=None):
                             "VALUES (?, ?, 'texto', ?, ?, ?, ?)", cid, DE_SISTEMA, f"{usuario['nome']} assumiu a conversa.",
                             usuario['id'], usuario['nome'], agora)
                 c.update(status=ST_ATENDENDO, atendente_id=usuario['id'], atendente=usuario['nome'])
-        if c['nao_lidas'] and c['atendente_id'] == usuario['id']:
+        # [AGRADECEU] também a do "Celular" (e a encerrada): ninguém da central vai assumir, quem abriu já leu
+        if c['nao_lidas'] and (c['atendente_id'] == usuario['id'] or (c['status'] != ST_ESPERANDO and (
+                c['atendente_id'] is None or c['status'] == ST_ENCERRADA))):
             cur.execute("UPDATE AtendimentoConversas SET NaoLidas = 0 WHERE ConversaID = ?", cid)
             c['nao_lidas'] = 0
         cur.execute(f"SELECT TOP {MAX_MENSAGENS} MensagemID, De, Tipo, Texto, MidiaUrl, Foto, PorNome, Status, Erro, CriadaEm, BotaoID "
@@ -1881,6 +2084,16 @@ def _inicio(periodo, agora):
     return hoje - timedelta(days=PERIODOS.get(periodo, 0))
 
 
+def _fmt_espera(minutos):
+    """Há quanto tempo espera, curto: 12 min · 2h15 · 1 dia · 3 dias (antes: "1560 min")."""
+    m = max(0, int(minutos or 0))
+    if m < 60:
+        return f"{m} min"
+    if m < 1440:
+        return f"{m // 60}h{m % 60:02d}" if m % 60 else f"{m // 60}h"
+    return f"{m // 1440} dia{'s' if m >= 2880 else ''}"
+
+
 def _fmt_min(segundos):
     if segundos is None:
         return '—'
@@ -1897,7 +2110,8 @@ def visao(usuario, periodo='hoje', agora=None):
     conn = _conexao()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT ConversaID, De, PorID, PorNome, CriadaEm, BotaoID, Tipo, Texto FROM AtendimentoMensagens WHERE CriadaEm >= ?", ini)
+        cur.execute("SELECT ConversaID, De, PorID, PorNome, CriadaEm, BotaoID, Tipo, Texto, Status FROM AtendimentoMensagens "
+                    "WHERE CriadaEm >= ?", ini)
         msgs = sorted(cur.fetchall(), key=lambda r: (r[0], _dt(r[4]) or agora))
         cur.execute(f"SELECT {_COLS_CONV} FROM AtendimentoConversas WHERE Status <> ?", ST_ENCERRADA)
         abertas = [_conv(r) for r in cur.fetchall()]
@@ -1910,12 +2124,14 @@ def visao(usuario, periodo='hoje', agora=None):
                      'online': _online('atendente', fid, visto, agora), 'atendente': True}
                for fid, (nome, visto, ativo) in cadastro.items() if ativo}
     conversas, tempos, pend, atual = set(), [], None, None
-    for conv_id, de, por_id, por_nome, criada, botao_id, tipo, texto in msgs:
+    for conv_id, de, por_id, por_nome, criada, botao_id, tipo, texto, st_msg in msgs:
         if conv_id != atual:
             atual, pend = conv_id, None
         criada = _dt(criada)
         if de == DE_CLIENTE:
             conversas.add(conv_id)
+            if st_msg == M_AGRADECEU:
+                continue                                 # [AGRADECEU] só agradeceu depois da resposta: ninguém esperou
             pend = pend or criada
         elif de == DE_LOJA and por_nome in AUTOMATICAS_LOJA:
             continue                                     # [AGENDA] [HORÁRIO] mensagem automática: ninguém respondeu
@@ -2106,12 +2322,80 @@ def salvar_horario(dados, usuario):
                           else "Horário salvo. A resposta automática está desligada."))
 
 
+HORA_LIMPEZA = 3                   # [LIMPEZA] a partir das 3h, uma vez por dia
+HORAS_PARADA = 24                  # sem mensagem há mais que isso, e sem cliente esperando: vai para Encerradas
+NOTA_PARADA = "Encerrada sozinha: mais de 24 h sem mensagem (ninguém estava esperando resposta)."
+
+
+def encerrar_paradas(agora=None):
+    """
+    [LIMPEZA] Uma vez por dia, a partir das 3h (se o servidor estava desligado, na primeira vez que rodar depois):
+    conversa em atendimento ("Com você", "Celular"...) sem mensagem há mais de 24 h, e em que o cliente NÃO está
+    esperando resposta, vai para Encerradas (sem bolinha vermelha). Quem está esperando nunca é encerrado. Se o
+    cliente escrever de novo, ela volta para "esperando", como qualquer encerrada. Devolve quantas encerrou.
+    """
+    agora = agora or _agora()
+    hoje = agora.date().isoformat()
+    params = _params_todos()
+    if agora.hour < HORA_LIMPEZA or params.get('paradas_dia') == hoje:
+        return 0
+    # Bolinha vermelha = alguém ainda não leu: fica. Só na 1ª vez encerra também as do "Celular" com bolinha (as de
+    # antes desta versão, em que a bolinha nunca sumia); as de um atendente com bolinha ficam (ele ainda não leu).
+    legado = params.get('paradas_legado') != '1'
+    _salvar_params({'paradas_dia': hoje, 'paradas_legado': '1'})   # antes: se der erro, não tenta de minuto em minuto
+    limite = agora - timedelta(hours=HORAS_PARADA)
+    filtro = ("Status = ? AND EsperandoDesde IS NULL AND COALESCE(UltimaEm, CriadaEm) < ?"
+              + (" AND (NaoLidas = 0 OR AtendenteID IS NULL)" if legado else " AND NaoLidas = 0"))
+    n = 0
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT ConversaID, AtendenteID FROM AtendimentoConversas WHERE {filtro}", ST_ATENDENDO, limite)
+        for cid, atendente_id in [tuple(r) for r in cur.fetchall()]:
+            # a última resposta de GENTE da loja não saiu (⚠️ não foi / 🕓 presa): o cliente nunca recebeu, fica
+            # (as automáticas, 📅 agenda / campanha / 🕐 horário, não contam: não respondem o cliente)
+            cur.execute("SELECT TOP 1 Status FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? "
+                        "AND (PorNome IS NULL OR PorNome NOT IN (?, ?, 'Automática')) ORDER BY MensagemID DESC",
+                        cid, DE_LOJA, *AUTOMATICAS_LOJA)
+            ult = cur.fetchone()
+            if ult and ult[0] in (M_FALHOU, M_ENVIANDO):
+                continue
+            if atendente_id is not None:            # com um atendente: o cliente pediu algo depois da última resposta dele
+                cur.execute("SELECT MAX(MensagemID) FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? AND PorID IS NOT NULL",
+                            cid, DE_LOJA)
+                r = cur.fetchone()
+                cur.execute("SELECT TOP 1 MensagemID FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? "
+                            "AND (Status IS NULL OR Status <> ?) AND MensagemID > ?",
+                            cid, DE_CLIENTE, M_AGRADECEU, (r[0] if r and r[0] else 0))
+                if cur.fetchone():
+                    continue                        # (a cópia do sistema que não foi reconhecida tirou o ⏱): fica
+
+            # de novo na hora de mudar: se o cliente escreveu agorinha, ela já não passa no filtro
+            cur.execute("UPDATE AtendimentoConversas SET Status = ?, NaoLidas = 0, AvisadoEm = NULL, EncerradaEm = ? "
+                        f"WHERE ConversaID = ? AND {filtro}", ST_ENCERRADA, agora, cid, ST_ATENDENDO, limite)
+            if cur.rowcount == 1:
+                cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, CriadaEm) VALUES (?, ?, 'texto', ?, ?)",
+                            cid, DE_SISTEMA, NOTA_PARADA, agora)
+                n += 1
+            conn.commit()                           # uma por vez: não segura a tabela
+    finally:
+        conn.close()
+    if n:
+        logger.info(f"[ATENDIMENTO] Limpeza: {n} conversa(s) parada(s) há mais de {HORAS_PARADA} h foram para Encerradas.")
+    return n
+
+
 def avisar_esperando(agora=None, enviar=None):
     """
     [AGENDADOR] De minuto em minuto: cliente esperando resposta há mais de X minutos vai num aviso só para o grupo da
     gestão (tipo 💬 Atendimento em 📣 Avisos). Cada espera avisa uma vez. Devolve quantos entraram no aviso.
+    [LIMPEZA] Aproveita o minuto para, uma vez por dia, encerrar as conversas paradas (encerrar_paradas).
     """
     agora = agora or _agora()
+    try:
+        encerrar_paradas(agora)
+    except Exception as e:
+        logger.error(f"[ATENDIMENTO] A limpeza das conversas paradas não rodou: {e}")
     minutos = aviso_minutos()
     if not minutos:
         return 0
@@ -2137,7 +2421,7 @@ def avisar_esperando(agora=None, enviar=None):
     import clientes
     novos.sort(key=lambda c: c['esperando_desde'])
     texto = ("💬 <b>Cliente esperando resposta no WhatsApp</b>\n"
-             + "\n".join(f"• {_esc(c['nome'] or _tel_txt(c['telefone']))} — há {_minutos(c['esperando_desde'], agora)} min "
+             + "\n".join(f"• {_esc(c['nome'] or _tel_txt(c['telefone']))} — há {_fmt_espera(_minutos(c['esperando_desde'], agora))} "
                          f"({_esc(c['atendente']) if c['status'] == ST_ATENDENDO and c['atendente'] else 'ninguém atendendo'})"
                          for c in novos[:15])
              + (f"\n… e mais {len(novos) - 15}." if len(novos) > 15 else '')
