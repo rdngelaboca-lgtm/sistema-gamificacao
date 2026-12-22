@@ -130,6 +130,27 @@
   .balao .txt { white-space: pre-wrap; font-size: 15px; }
   .balao .meta { font-size: 11px; color: #3F5250; align-self: flex-end; display: flex; gap: 6px; align-items: center; }
   .balao img { max-width: 260px; max-height: 260px; border-radius: 8px; display: block; }
+  /* [CARDÁPIO] as fotos do mesmo envio (ex.: as páginas do cardápio) num quadro só, como o álbum do WhatsApp */
+  .album { display: grid; grid-template-columns: repeat(3, minmax(0, 84px)); gap: 3px; }
+  .album a { position: relative; display: block; min-width: 0; }
+  .album img { width: 100%; height: auto; aspect-ratio: 3 / 4; max-width: 100%; max-height: none; object-fit: cover; border-radius: 6px; }
+  .album .num { position: absolute; left: 4px; top: 4px; background: #0009; color: #fff; font-size: 11px; font-weight: 700;
+    border-radius: 9px; padding: 0 6px; }
+  /* [CARDÁPIO] o cliente pediu o cardápio: o botão aparece em cima da caixa de mensagem */
+  #sugestao { margin: 6px 12px 0; padding: 6px 10px; border-radius: 10px; background: var(--roxo-claro); border: 1px solid var(--roxo-linha);
+    color: var(--roxo); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13.5px; font-weight: 600; }
+  #sugestao .x { margin-left: auto; border: 0; background: none; color: var(--roxo); font-size: 18px; line-height: 1; padding: 2px 6px; }
+  .qtd-fotos { font-size: 11px; font-weight: 700; background: var(--roxo); color: #fff; border-radius: 9px; padding: 1px 7px; margin-left: auto; flex: none; }
+  /* [CARDÁPIO] fotos do botão no editor: na ordem em que vão, com ← → e × */
+  .fotos-ed { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .fotos-ed .f { position: relative; width: 86px; border: 1px solid var(--linha); border-radius: 8px; padding: 3px; background: #fff; }
+  .fotos-ed .f img { width: 78px; height: 96px; object-fit: cover; border-radius: 5px; display: block; }
+  .fotos-ed .num { position: absolute; left: 6px; top: 6px; background: #000a; color: #fff; font-size: 11px; font-weight: 700;
+    border-radius: 9px; padding: 0 6px; }
+  .fotos-ed .acoes { display: flex; justify-content: space-between; margin-top: 3px; }
+  .fotos-ed .acoes button { border: 1px solid var(--linha); background: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; }
+  .fotos-ed .acoes button[disabled] { opacity: .35; cursor: default; }
+  .previa-zap.coluna { flex-direction: column; align-items: flex-end; gap: 6px; }
   .balao audio, .balao video { max-width: 280px; }
   .lida { color: #1565C0; font-weight: 700; }
   #form-msg { display: flex; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--linha2); align-items: flex-end; }
@@ -274,6 +295,7 @@
             <div id="mensagens" aria-live="polite"></div>
             <div id="foto-pronta" hidden><img alt="Foto que vai junto"><span>A foto vai junto com a mensagem.</span>
               <button class="btn" type="button" id="b-tirar-foto">Tirar a foto</button></div>
+            <div id="sugestao" hidden role="status"></div>
             <form id="form-msg">
               <label class="btn btn-foto" title="Mandar uma foto" aria-label="Mandar uma foto">📷<input id="arquivo-foto" type="file" accept="image/*" hidden></label>
               <textarea id="msg" placeholder="Escreva a mensagem (Enter manda · Shift+Enter pula linha)" aria-label="Mensagem" maxlength="1500"></textarea>
@@ -307,7 +329,8 @@
           </div>
           <div class="caixa caixa-botoes">
             <h2>Botões da central</h2>
-            <p class="mini suave" style="margin-top:0">Um clique na conversa manda o texto (e a foto) para o cliente.</p>
+            <p class="mini suave" style="margin-top:0">Um clique na conversa manda o texto e as fotos do botão para o cliente.
+              Para o 📖 cardápio: crie um botão "Cardápio" e escolha as fotos das páginas (vão todas, na ordem).</p>
             <div id="lista-botoes"></div>
             <button class="btn" type="button" id="b-novo-botao" style="margin-top:10px">+ Novo botão</button>
           </div>
@@ -582,6 +605,7 @@ $('#lista').addEventListener('click', e => {
 // ------------------------------------------------------------------ conversa aberta
 async function abrirConversa(id) {
   S.aberta = id; S.chaveMsgs = ''; S.chaveCli = ''; S.foto = null; $('#foto-pronta').hidden = true;
+  S.htmlSugestao = ''; $('#sugestao').innerHTML = ''; $('#sugestao').hidden = true;     // o aviso era da outra conversa
   $('#chat-vazio').hidden = true; $('#chat').hidden = false;
   $('#mensagens').innerHTML = '<div class="vazio">Carregando…</div>';
   desenharLista();
@@ -603,6 +627,40 @@ async function carregarConversa(abrir) {
   }
 }
 const ICONE = {enviando: '🕓', enviada: '✓', entregue: '✓✓', lida: '<span class="lida">✓✓</span>'};
+const ORDEM_ST = ['enviando', 'enviada', 'entregue', 'lida'];
+const AUTOMATICAS = ['📅 Agenda', '🕐 Horário', 'Automática'];      // mandadas pelo sistema: não são "alguém respondeu"
+const nFotos = b => (b && b.fotos ? b.fotos.length : 0);
+const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// [CARDÁPIO] fotos sem texto, seguidas, da mesma pessoa e no mesmo minuto (ex.: as páginas do cardápio): um quadro só.
+// A que não foi fica sozinha, com o "Mandar de novo".
+const fotoSo = m => m.de === 'loja' && m.foto && !m.texto && m.status !== 'falhou';
+function blocosMensagens(msgs) {
+  const blocos = [];
+  for (const m of msgs) {
+    const ult = blocos[blocos.length - 1];
+    if (fotoSo(m) && ult && ult.album && ult.album[0].por === m.por && ult.album[0].hora === m.hora) ult.album.push(m);
+    else blocos.push(fotoSo(m) ? {album: [m]} : {msg: m});
+  }
+  return blocos.map(b => (b.album && b.album.length === 1 ? {msg: b.album[0]} : b));
+}
+// 2 ou 4 fotos: 2 colunas (como o WhatsApp); senão 3. Assim não sobra uma coluna vazia no quadro
+const colunasAlbum = n => `grid-template-columns:repeat(${n === 2 || n === 4 ? 2 : 3}, minmax(0, 84px))`;
+function htmlAlbum(fotos) {
+  const pior = fotos.reduce((p, m) => Math.min(p, Math.max(0, ORDEM_ST.indexOf(m.status))), 3);
+  return `<div class="msg loja"><div class="balao"><div class="album" style="${colunasAlbum(fotos.length)}">${fotos.map((m, i) =>
+    `<a href="${esc(m.foto)}" target="_blank" rel="noopener" title="Foto ${i + 1} de ${fotos.length}"><img src="${esc(m.foto)}" alt="Foto ${i + 1} enviada"><span class="num">${i + 1}</span></a>`).join('')}</div>
+    <div class="meta">📷 ${fotos.length} fotos · ${esc(fotos[0].hora)}${fotos[0].por ? ' · ' + esc(fotos[0].por) : ''} ${ICONE[ORDEM_ST[pior]]}</div></div></div>`;
+}
+function htmlMensagem(m) {
+  if (m.de === 'sistema') return `<div class="msg sistema"><div class="balao">${esc(m.texto)} · ${esc(m.hora)}</div></div>`;
+  const foto = m.foto ? `<a href="${esc(m.foto)}" target="_blank" rel="noopener"><img src="${esc(m.foto)}" alt="Foto enviada"></a>` : '';
+  const st = m.de === 'loja' ? (m.status === 'falhou'
+    ? `<span class="n-erro">⚠️ não foi${m.erro ? ': ' + esc(m.erro) : ''}</span> <button class="btn" type="button" data-reenviar="${m.id}" style="padding:2px 8px;font-size:12px">Mandar de novo</button>`
+    : (ICONE[m.status] || '')) : '';
+  const por = m.de === 'loja' && m.por ? ` · ${esc(m.por)}` : '';
+  return `<div class="msg ${m.de}${m.status === 'falhou' ? ' falhou' : ''}"><div class="balao">${midia(m)}${foto}
+    ${m.texto ? `<div class="txt">${esc(m.texto)}</div>` : ''}<div class="meta">${esc(m.hora)}${por} ${st}</div></div></div>`;
+}
 function midia(m) {
   if (!m.midia) return '';
   const u = esc(m.midia);
@@ -626,16 +684,8 @@ function desenharConversa(r) {
     const caixa = $('#mensagens');
     const noFim = !S.chaveMsgs || caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
     S.chaveMsgs = chave;
-    caixa.innerHTML = r.mensagens.map(m => {
-      if (m.de === 'sistema') return `<div class="msg sistema"><div class="balao">${esc(m.texto)} · ${esc(m.hora)}</div></div>`;
-      const foto = m.foto ? `<a href="${esc(m.foto)}" target="_blank" rel="noopener"><img src="${esc(m.foto)}" alt="Foto enviada"></a>` : '';
-      const st = m.de === 'loja' ? (m.status === 'falhou'
-        ? `<span class="n-erro">⚠️ não foi${m.erro ? ': ' + esc(m.erro) : ''}</span> <button class="btn" type="button" data-reenviar="${m.id}" style="padding:2px 8px;font-size:12px">Mandar de novo</button>`
-        : (ICONE[m.status] || '')) : '';
-      const por = m.de === 'loja' && m.por ? ` · ${esc(m.por)}` : '';
-      return `<div class="msg ${m.de}${m.status === 'falhou' ? ' falhou' : ''}"><div class="balao">${midia(m)}${foto}
-        ${m.texto ? `<div class="txt">${esc(m.texto)}</div>` : ''}<div class="meta">${esc(m.hora)}${por} ${st}</div></div></div>`;
-    }).join('') || '<div class="vazio">Sem mensagens ainda.</div>';
+    caixa.innerHTML = blocosMensagens(r.mensagens).map(b => (b.album ? htmlAlbum(b.album) : htmlMensagem(b.msg))).join('')
+      || '<div class="vazio">Sem mensagens ainda.</div>';
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
   }
   desenharCliente(c, r.cliente);
@@ -687,7 +737,11 @@ $('#mensagens').addEventListener('click', async e => {
   const b = e.target.closest('[data-reenviar]');
   if (!b || b.disabled) return;
   b.disabled = true;
-  try { await api('POST', `/api/atendimento/conversas/${S.aberta}/reenviar/${b.dataset.reenviar}`); await carregarConversa(false); }
+  try {
+    const r = await api('POST', `/api/atendimento/conversas/${S.aberta}/reenviar/${b.dataset.reenviar}`);
+    if (r && r.quantas > 1) status(`Mandando de novo as ${r.quantas} que não foram, na ordem.`);
+    await carregarConversa(false);
+  }
   catch (err) { falhou(err); b.disabled = false; }
 });
 
@@ -695,9 +749,9 @@ async function enviar(corpo) {
   if (!S.aberta || S.enviando) return false;
   S.enviando = true;
   try {
-    await api('POST', `/api/atendimento/conversas/${S.aberta}/enviar`, corpo);
+    const r = await api('POST', `/api/atendimento/conversas/${S.aberta}/enviar`, corpo);
     await carregarConversa(false);
-    return true;
+    return r || {ok: true};
   } catch (e) { falhou(e); return false; }
   finally { S.enviando = false; }
 }
@@ -713,22 +767,23 @@ $('#msg').addEventListener('keydown', e => {
 function ajustarAltura() { const t = $('#msg'); t.style.height = '44px'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; }
 $('#msg').addEventListener('input', ajustarAltura);
 
-function reduzirFoto(arquivo) {
+// [CARDÁPIO] foto de botão (ex.: página do cardápio, cheia de letra miúda): até 1600 px, o mesmo que o WhatsApp manda
+function reduzirFoto(arquivo, lado = 1280, qualidade = 0.82) {
   return new Promise((ok, falha) => {
     const url = URL.createObjectURL(arquivo), img = new Image();
     img.onload = () => {
-      const escala = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * escala); c.height = Math.round(img.naturalHeight * escala);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82));
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', qualidade));
     };
     img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não consegui abrir essa foto. Tente outra.')); };
     img.src = url;
   });
 }
-async function subirFoto(arquivo) {
-  const dataUrl = await reduzirFoto(arquivo);
+async function subirFoto(arquivo, lado, qualidade) {
+  const dataUrl = await reduzirFoto(arquivo, lado, qualidade);
   const r = await api('POST', '/api/atendimento/foto', {foto: dataUrl});
   return {nome: r.foto, url: dataUrl};
 }
@@ -774,7 +829,7 @@ function dentroDe(b) { return S.cardapio.botoes.filter(x => x.ativo && x.pai_id 
 function desenharBotoes() {
   if (!S.cardapio) return;
   const sem = !S.aberta ? 'disabled' : '';
-  const dica = b => esc(b.foto ? 'Manda a foto e o texto' : 'Manda o texto');
+  const dica = b => esc(nFotos(b) > 1 ? `Manda o texto e as ${nFotos(b)} fotos, na ordem` : b.foto ? 'Manda a foto e o texto' : 'Manda o texto');
   const mais = (b, g) => `<button type="button" class="bt ${g} mais" data-botao="${b.id}" ${sem} title="${dica(b)}">+ ${esc(b.nome)}</button>`;
   const existe = id => S.cardapio.botoes.some(x => x.id === id);
   const principais = g => S.cardapio.botoes.filter(b => b.ativo && b.grupo === g && !(b.pai_id && existe(b.pai_id)));
@@ -782,7 +837,7 @@ function desenharBotoes() {
   const prods = principais('produtos');
   $('#produtos').innerHTML = prods.length ? `<span class="tit">🍧 PRODUTOS</span>${prods.map(b => `<div class="prod">
       <button type="button" class="bt produtos" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto_url
-        ? `<img src="${esc(b.foto_url)}" alt="">` : ''}<span>${esc(b.nome)}</span></button>
+        ? `<img src="${esc(b.foto_url)}" alt="">` : ''}<span>${esc(b.nome)}</span>${nFotos(b) > 1 ? `<span class="qtd-fotos">${nFotos(b)} fotos</span>` : ''}</button>
       ${dentroDe(b).length ? `<div class="dentro">${dentroDe(b).map(x => mais(x, 'produtos')).join('')}</div>` : ''}</div>`).join('')}
     ${sem ? '<div class="mini suave">Abra uma conversa para mandar.</div>' : ''}` : '';
   $('#botoes').innerHTML = GRUPOS.filter(([g]) => g !== 'produtos').map(([g, tit]) => {
@@ -790,21 +845,68 @@ function desenharBotoes() {
     if (!bs.length) return '';
     const cor = {entrega: '#0B5A52', andamento: 'var(--ambar)'}[g];
     return `<div class="grupo"><span class="tit" style="color:${cor}">${tit}</span><div class="lista-b">${bs.map(b =>
-      `<button type="button" class="bt ${g}" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto ? '📷 ' : ''}${esc(b.nome)}</button>`
+      `<button type="button" class="bt ${g}" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto ? '📷 ' : ''}${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)})` : ''}</button>`
       + dentroDe(b).map(x => mais(x, g)).join('')).join('')}</div></div>`;
   }).join('') + (S.eu && S.eu.editar ? '<button type="button" class="btn peq" id="b-editar-botoes" style="margin-left:auto" title="Editar botões e preços">✏️ Editar botões</button>' : '');
   const ed = $('#b-editar-botoes');
   if (ed) ed.onclick = () => irPara('botoes');
+  desenharSugestao(S.aberta && S.conversa && S.conversa.conversa.id === S.aberta ? S.conversa : null);
 }
 $('#produtos').addEventListener('click', e => mandarBotao(e));
 $('#botoes').addEventListener('click', e => mandarBotao(e));
 async function mandarBotao(e) {
   const b = e.target.closest('[data-botao]');
   if (!b || b.disabled) return;
+  const bt = S.cardapio.botoes.find(x => x.id === +b.dataset.botao);
   b.disabled = true;
-  if (await enviar({botao_id: +b.dataset.botao})) status(`"${b.textContent.replace('📷 ', '').replace('+ ', '').trim()}" enviado.`);
+  const r = await enviar({botao_id: +b.dataset.botao});
+  if (r) status(`"${bt ? bt.nome : 'Botão'}" enviado.` + (r.fotos > 1 ? ` O texto e as ${r.fotos} fotos vão saindo, uma depois da outra.` : ''));
   b.disabled = !S.aberta;
 }
+
+// [CARDÁPIO] 💡 o cliente pediu o cardápio (depois da última resposta de alguém): o botão "Cardápio" aparece em cima da
+// caixa de mensagem. Some quando alguém responde (ou no ×).
+const PEDIU_CARDAPIO = /cardap|\bmenu\b|\bcatalogo\b/;
+const ehCardapio = b => /cardap|\bmenu\b/.test(semAcento(b.nome));
+function botaoCardapio() {
+  if (!S.cardapio) return null;
+  return S.cardapio.botoes.filter(b => b.ativo && ehCardapio(b)).sort((a, b) => nFotos(b) - nFotos(a))[0] || null;
+}
+function pedidoDeCardapio(msgs) {
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    if (m.de === 'loja' && !AUTOMATICAS.includes(m.por)) return null;
+    if (m.de === 'cliente' && PEDIU_CARDAPIO.test(semAcento(m.texto))) {
+      // "vi no cardápio que...": o cardápio foi há menos de 6 h antes desta mensagem? então não oferece de novo
+      const ids = new Set((S.cardapio ? S.cardapio.botoes : []).filter(ehCardapio).map(b => b.id));
+      const foi = msgs.slice(0, i).some(x => x.de === 'loja' && ids.has(x.botao_id) && x.status !== 'falhou'
+        && x.min != null && m.min != null && x.min - m.min < 360);
+      return foi ? null : m.id;
+    }
+  }
+  return null;
+}
+function desenharSugestao(r) {
+  // quem só está olhando a conversa de outro atendente não recebe o atalho (o clique tomaria a conversa)
+  const el = $('#sugestao'), pedido = r && !r.de_outro ? pedidoDeCardapio(r.mensagens) : null;
+  const b = pedido ? botaoCardapio() : null, chave = pedido ? `${r.conversa.id}:${pedido}` : '';
+  let html = '';
+  if (pedido && S.sugestaoFechada !== chave && (b || (S.eu && S.eu.editar))) {
+    html = (b ? `💡 O cliente pediu o cardápio. <button type="button" class="bt produtos" data-botao="${b.id}" title="${esc(nFotos(b) > 1
+        ? `Manda o texto e as ${nFotos(b)} fotos, na ordem` : 'Manda o botão')}">📖 Mandar: ${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)} fotos)` : ''}</button>`
+      : '💡 O cliente pediu o cardápio. Para mandar com um clique, crie o botão "Cardápio" com as fotos das páginas em ✏️ Editar botões.')
+      + `<button type="button" class="x" data-fechar="${esc(chave)}" title="Esconder este aviso" aria-label="Esconder este aviso">×</button>`;
+  }
+  if (html === S.htmlSugestao) return;          // a página pergunta a cada 3 s: só redesenha quando muda
+  const caixa = $('#mensagens'), noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
+  S.htmlSugestao = html; el.innerHTML = html; el.hidden = !html;
+  if (noFim) caixa.scrollTop = caixa.scrollHeight;   // o aviso não cobre a última mensagem (o próprio pedido)
+}
+$('#sugestao').addEventListener('click', e => {
+  const x = e.target.closest('[data-fechar]');
+  if (x) { S.sugestaoFechada = x.dataset.fechar; desenharSugestao(S.conversa); return; }
+  mandarBotao(e);
+});
 
 // ------------------------------------------------------------------ 🍧 botões e preços
 async function carregarCardapio() {
@@ -921,7 +1023,7 @@ $('#b-salvar-tabela').onclick = async () => {
 function desenharListaBotoes() {
   const ids = new Set(S.cardapio.botoes.map(b => b.id));
   const linha = (b, i, n, dentro) => `
-      <div class="linha-b"${dentro ? ' style="padding-left:22px"' : ''}><span class="n">${dentro ? '↳ + ' : ''}${b.foto ? '📷 ' : ''}${esc(b.nome)}${b.ativo ? '' : ' <span class="chip enc">desligado</span>'}</span>
+      <div class="linha-b"${dentro ? ' style="padding-left:22px"' : ''}><span class="n">${dentro ? '↳ + ' : ''}${b.foto ? '📷 ' : ''}${esc(b.nome)}${nFotos(b) > 1 ? ` <span class="mini suave">(${nFotos(b)} fotos)</span>` : ''}${b.ativo ? '' : ' <span class="chip enc">desligado</span>'}</span>
         <button class="btn" type="button" data-mover="${b.id}" data-dir="cima" ${i ? '' : 'disabled'} aria-label="Subir ${esc(b.nome)}" style="padding:4px 9px">↑</button>
         <button class="btn" type="button" data-mover="${b.id}" data-dir="baixo" ${i < n - 1 ? '' : 'disabled'} aria-label="Descer ${esc(b.nome)}" style="padding:4px 9px">↓</button>
         <button class="btn" type="button" data-editar="${b.id}">Editar</button></div>`;
@@ -945,10 +1047,13 @@ $('#lista-botoes').addEventListener('click', async e => {
 });
 $('#b-novo-botao').onclick = () => editarBotao(null);
 function editarBotao(b) {
-  const atual = b || {nome: '', grupo: 'produtos', texto: '', foto: '', foto_url: '', ativo: true, pai_id: null};
+  const atual = b || {nome: '', grupo: 'produtos', texto: '', foto: '', foto_url: '', fotos: [], fotos_url: [], ativo: true, pai_id: null};
   const temDentro = b && S.cardapio.botoes.some(x => x.pai_id === b.id);
   const fora = S.cardapio.botoes.filter(x => !x.pai_id && (!b || x.id !== b.id));
-  let foto = atual.foto, fotoUrl = atual.foto_url;
+  const maxFotos = S.cardapio.max_fotos || 10;
+  // [CARDÁPIO] as fotos do botão, na ordem em que vão para o cliente
+  let fotos = (atual.fotos || []).map((nome, i) => ({nome, url: (atual.fotos_url || [])[i]}));
+  let subindo = false;                             // uma escolha de cada vez (senão as páginas se misturam)
   abrirModal(`<h3>${b ? 'Editar botão' : 'Novo botão'}</h3>
     <form class="form" id="form-botao">
       <div class="lado" style="gap:12px">
@@ -962,15 +1067,18 @@ function editarBotao(b) {
           <div class="mini suave">Toque para pôr no texto: <span class="marcador" data-por="{nome}" role="button" tabindex="0">{nome}</span> (o nome do cliente)
             ${S.cardapio.categorias.map(c => `<span class="marcador" data-por="[${esc(c)}]" role="button" tabindex="0">[${esc(c)}]</span>`).join(' ')}
             — a categoria vira a lista com os preços, só com o que tem hoje.</div>
-          <div><span class="mini" style="font-weight:700;color:var(--suave)">Foto que vai junto</span>
-            <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap">
-              <img id="eb-foto-img" alt="Foto do botão" style="height:64px;border-radius:6px" ${fotoUrl ? `src="${esc(fotoUrl)}"` : 'hidden'}>
-              <label class="btn" style="flex-direction:row">Escolher foto<input type="file" accept="image/*" id="eb-arquivo" hidden></label>
-              <button type="button" class="btn" id="eb-sem-foto" ${foto ? '' : 'hidden'}>Sem foto</button></div></div>
+          <div><span class="mini" style="font-weight:700;color:var(--suave)">Fotos que vão junto <span id="eb-fotos-n"></span></span>
+            <div id="eb-fotos" class="fotos-ed"></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+              <label class="btn" style="flex-direction:row" id="eb-escolher">+ Escolher fotos<input type="file" accept="image/*" id="eb-arquivo" multiple hidden></label>
+              <button type="button" class="btn" id="eb-sem-foto" hidden>Tirar todas</button></div>
+            <div class="mini suave" style="margin-top:4px">Até ${maxFotos}. Para o 📖 cardápio, escolha as páginas todas de uma vez
+              (entram na ordem do nome do arquivo; ← → mudam a ordem). Com 2 ou mais, vai o texto e depois as fotos.</div></div>
           <label class="check"><input type="checkbox" id="eb-ativo" ${atual.ativo ? 'checked' : ''}> Aparece na central</label>
         </div>
         <div><span class="mini" style="font-weight:700;color:var(--suave)">Como o cliente recebe (com "Maria")</span>
-          <div class="previa-zap" style="margin-top:4px"><div class="balao"><img id="eb-prev-img" alt="" ${fotoUrl ? `src="${esc(fotoUrl)}"` : 'hidden'}><div class="txt" id="eb-previa"></div></div></div></div>
+          <div class="previa-zap coluna" style="margin-top:4px"><div class="balao"><img id="eb-prev-img" alt="" hidden><div class="txt" id="eb-previa"></div></div>
+            <div class="balao" id="eb-prev-album" hidden><div class="album"></div></div></div></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn prim" type="submit">💾 Salvar botão</button>
         ${b ? '<button class="btn perigo" type="button" id="eb-apagar">Apagar botão</button>' : ''}</div>
@@ -979,10 +1087,31 @@ function editarBotao(b) {
   const prev = () => { clearTimeout(idPrev); idPrev = setTimeout(async () => {
     try { $('#eb-previa').textContent = (await api('POST', '/api/atendimento/previa', {texto: $('#eb-texto').value})).texto; } catch (e) {}
   }, 300); };
-  const mostrarFoto = () => {
-    for (const id of ['#eb-foto-img', '#eb-prev-img']) { $(id).hidden = !fotoUrl; if (fotoUrl) $(id).src = fotoUrl; }
-    $('#eb-sem-foto').hidden = !foto;
+  const mostrarFotos = () => {
+    const n = fotos.length;
+    $('#eb-fotos').innerHTML = fotos.map((f, i) => `<div class="f"><img src="${esc(f.url)}" alt="Foto ${i + 1}"><span class="num">${i + 1}</span>
+      <div class="acoes"><button type="button" data-esq="${i}" ${i ? '' : 'disabled'} aria-label="Foto ${i + 1} para a esquerda">←</button>
+        <button type="button" data-tirar-foto="${i}" aria-label="Tirar a foto ${i + 1}" title="Tirar esta foto">×</button>
+        <button type="button" data-dir="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="Foto ${i + 1} para a direita">→</button></div></div>`).join('');
+    $('#eb-fotos-n').textContent = n ? `(${n} de ${maxFotos})` : '(nenhuma)';
+    $('#eb-sem-foto').hidden = n < 2;
+    $('#eb-escolher').hidden = n >= maxFotos || subindo;
+    // prévia: 1 foto = foto com o texto embaixo (legenda); 2 ou mais = o texto e depois as fotos (o álbum)
+    $('#eb-prev-img').hidden = n !== 1;
+    if (n === 1) $('#eb-prev-img').src = fotos[0].url;
+    $('#eb-prev-album').hidden = n < 2;
+    $('#eb-prev-album .album').style.cssText = colunasAlbum(n);
+    $('#eb-prev-album .album').innerHTML = n < 2 ? '' : fotos.map((f, i) => `<a><img src="${esc(f.url)}" alt=""><span class="num">${i + 1}</span></a>`).join('');
   };
+  mostrarFotos();
+  $('#eb-fotos').addEventListener('click', e => {
+    const x = e.target.closest('button');
+    if (!x || x.disabled) return;
+    if (x.dataset.tirarFoto !== undefined) fotos.splice(+x.dataset.tirarFoto, 1);
+    else if (x.dataset.esq !== undefined) { const i = +x.dataset.esq; [fotos[i - 1], fotos[i]] = [fotos[i], fotos[i - 1]]; }
+    else if (x.dataset.dir !== undefined) { const i = +x.dataset.dir; [fotos[i], fotos[i + 1]] = [fotos[i + 1], fotos[i]]; }
+    mostrarFotos();
+  });
   $('#eb-texto').addEventListener('input', prev); prev();
   const acertarGrupo = () => {                   // o de dentro fica no mesmo grupo do de fora
     const pai = S.cardapio.botoes.find(x => x.id === +$('#eb-pai').value);
@@ -995,16 +1124,52 @@ function editarBotao(b) {
     t.value = t.value.slice(0, p) + x.dataset.por + t.value.slice(t.selectionEnd ?? p); t.focus(); prev();
   });
   $('#eb-arquivo').addEventListener('change', async e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    try { const r = await subirFoto(f); foto = r.nome; fotoUrl = r.url; mostrarFoto(); } catch (err) { falhou(err); }
+    // na ordem do nome (pagina-1, pagina-2 ... pagina-10): o Windows nem sempre entrega na ordem da pasta
+    let lista = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', {numeric: true, sensitivity: 'base'}));
+    e.target.value = '';
+    if (!lista.length || subindo) return;
+    const cabe = maxFotos - fotos.length;
+    if (lista.length > cabe) {
+      alert(`Cabem no máximo ${maxFotos} fotos no botão. Vão só as ${cabe} primeiras: ${lista.slice(0, cabe).map(f => f.name).join(', ') || 'nenhuma'}.`);
+      lista = lista.slice(0, cabe);
+    }
+    const form = $('#form-botao'), salvar = form.querySelector('[type=submit]'), escolher = $('#eb-escolher');
+    subindo = true; salvar.disabled = true; escolher.hidden = true;   // salvar no meio deixaria fotos de fora
+    // só esconde o aviso se ainda for o desta subida (não apaga um "Botão apagado." ou um erro de envio)
+    let ultimo = '';
+    const meu = () => { if ($('#status').textContent === ultimo) $('#status').hidden = true; };
+    const naoEntraram = [], fechou = meu;           // fecharam a janela no meio
+    try {
+      for (const [k, f] of lista.entries()) {
+        status(ultimo = lista.length > 1 ? `Preparando a foto ${k + 1} de ${lista.length}…` : 'Preparando a foto…');
+        try {
+          const r = await subirFoto(f, 1600, 0.85);
+          if (!form.isConnected) return fechou();
+          if (fotos.length >= maxFotos) { naoEntraram.push(`${f.name} (já tem ${maxFotos})`); continue; }
+          // a foto do próprio sistema (a página guarda só o endereço, não a foto inteira na memória)
+          fotos.push({nome: r.nome, url: '/api/atendimento/foto/' + encodeURIComponent(r.nome)}); mostrarFotos();
+        } catch (err) {
+          if (!form.isConnected) return fechou();
+          if (err.status === 401 || err.status === 0) {    // sem login / sem conexão: as outras também não iriam
+            const faltam = [...naoEntraram, ...lista.slice(k).map(x => x.name)];
+            status(`${err.message} Não entraram: ${faltam.join(' · ')}`, 'erro'); return;
+          }
+          naoEntraram.push(`${f.name} (${err.message || 'erro'})`);  // uma foto que não abre (ex.: .heic) não para as outras
+        }
+      }
+      if (naoEntraram.length) status(`Não entraram: ${naoEntraram.join(' · ')}`, 'erro');
+      else meu();
+    } finally {
+      subindo = false;
+      if (form.isConnected) { salvar.disabled = false; mostrarFotos(); }
+    }
   });
-  $('#eb-sem-foto').onclick = () => { foto = ''; fotoUrl = ''; mostrarFoto(); };
+  $('#eb-sem-foto').onclick = () => { if (confirm(`Tirar as ${fotos.length} fotos deste botão?`)) { fotos = []; mostrarFotos(); } };
   $('#form-botao').addEventListener('submit', async ev => {
     ev.preventDefault();
     try {
       S.cardapio = await api('POST', b ? `/api/atendimento/botoes/${b.id}` : '/api/atendimento/botoes',
-        {nome: $('#eb-nome').value, grupo: $('#eb-grupo').value, texto: $('#eb-texto').value, foto, ativo: $('#eb-ativo').checked,
+        {nome: $('#eb-nome').value, grupo: $('#eb-grupo').value, texto: $('#eb-texto').value, fotos: fotos.map(f => f.nome), ativo: $('#eb-ativo').checked,
          pai_id: temDentro ? null : ($('#eb-pai').value ? +$('#eb-pai').value : null)});
       fecharModal(); desenharListaBotoes(); desenharBotoes(); status(S.cardapio.mensagem);
     } catch (e) { falhou(e); }

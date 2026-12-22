@@ -606,6 +606,29 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   maiúsculas; corpo lido mesmo sem `Content-Type: application/json`; cliente com número oculto (`...@lid`) entra como
   "número oculto pelo WhatsApp"; a cópia do que o próprio sistema mandou (`fromApi`) não entra de novo (e, sem esse
   campo, texto igual mandado pela central nos últimos 2 min também não).
+- **📖 Cardápio / botão com várias fotos (12/2026):** o botão aceita até **10 fotos** (coluna `Fotos` em
+  `AtendimentoBotoes`, nomes separados por vírgula, na ordem; a 1ª continua em `Foto`, então botão antigo segue igual).
+  No editor: "+ Escolher fotos" aceita várias de uma vez (entram na ordem do nome do arquivo, com números: pagina-2 antes
+  de pagina-10), ← → mudam a ordem, × tira uma; a foto do botão vai a até 1600 px (o tamanho que o WhatsApp manda; as
+  letras do cardápio continuam legíveis). Prévia: 1 foto = foto com legenda; 2 ou mais = o texto e depois as fotos.
+  **Envio com 2+ fotos:** o texto primeiro e depois cada foto sem legenda (no WhatsApp do cliente viram um álbum), uma
+  linha por mensagem em `AtendimentoMensagens` (cada uma com o seu ✔️✔️). Saem **uma depois da outra, na ordem**, e o que
+  for para o mesmo cliente em seguida espera a vez (trava por telefone). Se uma não vai, as seguintes nem saem (ficam
+  "⚠️ não foi: esperou a de cima"); **qualquer** "Mandar de novo" do clique manda todas as que não foram, na ordem (o
+  cliente nunca recebe página fora de ordem). A fila de envio fica na memória (`_em_voo`): se o sistema reinicia no meio,
+  o que ficou 🕓 por mais de 2 min vira "⚠️ não foi: o sistema reiniciou no meio do envio" ao abrir a conversa (só o que
+  alguém mandou pela central; a 📅 agenda tem o seu jeito; a que foi mas o banco não gravou fica 🕓, sem convidar a
+  duplicar). **Cópia (eco) da Z-API:** reconhecida pelo número da mensagem. Texto igual: nos 2 min do clique, ou se está
+  na fila / saiu há menos de 3 min (`_recentes`: o "Mandar de novo" e o texto maior que a legenda, que sai depois da foto
+  com outro número). Foto sem legenda não é comparada pelo texto vazio: só a que está na Z-API naquele instante
+  (`_saindo`) ou a marcada `fromApi` no minuto do envio (senão uma foto mandada do celular durante ou logo depois do
+  cardápio sumiria). Na conversa, as fotos seguidas do mesmo envio aparecem num quadro só (numeradas; 2 ou 4 fotos em 2 colunas; encolhe
+  no celular); na 📊 Visão, o clique conta como 1 mensagem. **💡 O cliente pediu o cardápio:** se a última mensagem do
+  cliente (depois da última resposta de alguém; as automáticas não contam) fala em cardápio/menu/catálogo, aparece em
+  cima da caixa de mensagem o botão do cardápio (o botão ativo com "cardápio" ou "menu" no nome); some quando alguém
+  responde ou no ×. Não aparece se o cardápio saiu (não o "não foi") menos de 6 h antes ("vi no cardápio que...") nem para quem só
+  está olhando a conversa de outro atendente. Sem esse botão, quem pode editar botões vê como criar. No editor, uma
+  escolha de fotos de cada vez; a foto que não abre (ex.: .heic) não para as outras e o aviso diz qual ficou de fora.
 - **Próxima fase:** pedido na lateral (itens, total, Pix copia e cola, comanda) e vendas WhatsApp × 99Food.
 
 **📅 Agenda pelo número dos clientes (10/2026):** a confirmação do agendamento (na hora em que é criado), o lembrete do

@@ -9,6 +9,8 @@
 #     manda fica com o nome dele; quem abre uma conversa esperando assume o atendimento;
 #   - botões prontos (🍧 Açaí, Complementos...) mandam a foto e os itens com os preços da tabela (os mesmos
 #     do 99Food): no texto do botão, [Monte seu Açaí] vira a lista da categoria, só com o que tem hoje;
+#   - [CARDÁPIO] o botão pode levar várias fotos (ex.: 📖 Cardápio com as páginas): vai o texto e depois as fotos,
+#     uma depois da outra, na ordem (o WhatsApp do cliente junta num álbum);
 #   - a gestão vê as conversas, quem atendeu e o tempo de resposta; cliente esperando resposta há mais de
 #     X minutos gera um aviso no grupo da gestão (tipo 💬 Atendimento em 📣 Avisos).
 # O PIN usa a mesma conta (e o mesmo bloqueio depois de erros) do app de compras.
@@ -44,6 +46,9 @@ DIAS_ENCERRADAS = 7               # encerradas há mais tempo só aparecem na bu
 ONLINE_SEG = 120                  # com a central aberta (ela pergunta a cada poucos segundos)
 AVISO_MINUTOS_PADRAO = 5
 MAX_PRECO = Decimal('10000')
+MAX_FOTOS_BOTAO = 10              # [CARDÁPIO] fotos de um botão (as páginas do cardápio)
+ERRO_PAROU = "esperou a de cima, que não foi"                       # [CARDÁPIO] a página seguinte nem sai
+ERRO_REINICIOU = "o sistema reiniciou no meio do envio"                 # ficaria 🕓 para sempre
 SEGUNDO_PLANO = True              # os testes desligam para conferir na hora
 
 # Respostas que o 📢 Clientes já respondeu sozinho: entram na conversa, mas ninguém precisa responder
@@ -83,6 +88,13 @@ DENTRO_INICIAIS = [('Complementos', 'Açaí')]
 
 _tabelas_ok = False
 _trava = threading.Lock()
+_travas_envio = {}                # [CARDÁPIO] {telefone: Lock}: o que vai para o mesmo cliente sai na ordem
+_trava_travas = threading.Lock()
+_em_voo = {}                      # [CARDÁPIO] {MensagemID: quantas vezes na fila} o que está na fila de envio (neste processo)
+_saindo = set()                   # [CARDÁPIO] a que está na Z-API agora (do envio até gravar o número dela)
+_recentes = {}                    # [CARDÁPIO] {MensagemID: quando saiu da fila}: o eco do texto chega uns segundos depois
+_sem_registro = {}                # [CARDÁPIO] {MensagemID: quando}: foi pela Z-API mas o banco não gravou o número dela
+RECENTE_SEG = 180
 _vistos = {}                      # {chave do usuário: (monotonic, datetime)}: "online" sem gravar a cada pergunta
 
 
@@ -209,6 +221,8 @@ def garantir_tabelas():
             cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('iniciado', ?)", _agora().isoformat())
         # [CENTRAL v2] botão dentro de outro (o "+ Complementos" no Açaí)
         cur.execute("IF COL_LENGTH('AtendimentoBotoes', 'PaiID') IS NULL ALTER TABLE AtendimentoBotoes ADD PaiID INT NULL")
+        # [CARDÁPIO] as fotos do botão, na ordem, separadas por vírgula (a 1ª também fica em Foto, como antes)
+        cur.execute("IF COL_LENGTH('AtendimentoBotoes', 'Fotos') IS NULL ALTER TABLE AtendimentoBotoes ADD Fotos NVARCHAR(1000) NULL")
         # [CELULAR] o código @lid da conversa: a mensagem mandada pelo celular às vezes vem com ele no lugar do número
         cur.execute("IF COL_LENGTH('AtendimentoConversas', 'Lid') IS NULL ALTER TABLE AtendimentoConversas ADD Lid VARCHAR(30) NULL")
         cur.execute("IF COL_LENGTH('AtendimentoConversas', 'LidConferidoEm') IS NULL "
@@ -521,13 +535,21 @@ def renderizar(texto, nome_cliente, produtos):
     return re.sub(r'\[([^\[\]\n]{1,60})\]', trocar, t).strip()
 
 
+def _lista_fotos(foto, fotos):
+    """[CARDÁPIO] As fotos do botão, na ordem. Botão de antes (só a coluna Foto): a foto dele."""
+    lista = [x.strip() for x in str(fotos or '').split(',') if x.strip()]
+    return lista or ([foto] if foto else [])
+
+
 def _botao_json(r):
-    return {'id': r[0], 'nome': r[1], 'grupo': r[2], 'texto': r[3], 'foto': r[4] or '', 'ordem': int(r[5] or 0),
-            'ativo': bool(r[6]), 'foto_url': f"/api/atendimento/foto/{r[4]}" if r[4] else '', 'pai_id': r[7]}
+    fotos = _lista_fotos(r[4], r[8])
+    urls = [f"/api/atendimento/foto/{f}" for f in fotos]
+    return {'id': r[0], 'nome': r[1], 'grupo': r[2], 'texto': r[3], 'foto': fotos[0] if fotos else '', 'ordem': int(r[5] or 0),
+            'ativo': bool(r[6]), 'foto_url': urls[0] if urls else '', 'pai_id': r[7], 'fotos': fotos, 'fotos_url': urls}
 
 
 def _botoes(cur, so_ativos=False):
-    cur.execute("SELECT BotaoID, Nome, Grupo, Texto, Foto, Ordem, Ativo, PaiID FROM AtendimentoBotoes")
+    cur.execute("SELECT BotaoID, Nome, Grupo, Texto, Foto, Ordem, Ativo, PaiID, Fotos FROM AtendimentoBotoes")
     linhas = sorted(cur.fetchall(), key=lambda r: ([g for g, _ in GRUPOS].index(r[2]) if r[2] in dict(GRUPOS) else 9,
                                                    int(r[5] or 0), r[0]))
     return [_botao_json(r) for r in linhas if r[6] or not so_ativos]
@@ -556,7 +578,8 @@ def cardapio(usuario):
     finally:
         conn.close()
     return {'produtos': [_produto_json(p) for p in produtos], 'categorias': _categorias(produtos), 'botoes': botoes,
-            'grupos': [{'chave': g, 'nome': n} for g, n in GRUPOS], 'pode_editar': bool(usuario['editar'])}
+            'grupos': [{'chave': g, 'nome': n} for g, n in GRUPOS], 'pode_editar': bool(usuario['editar']),
+            'max_fotos': MAX_FOTOS_BOTAO}
 
 
 def _exigir(usuario, permissao, mensagem):
@@ -631,6 +654,23 @@ def _ler_foto(nome):
     return nome
 
 
+def _fotos_do_botao(dados):
+    """[CARDÁPIO] A lista 'fotos' (na ordem); a página de antes mandava só 'foto'. Repetida conta uma vez."""
+    fotos = dados.get('fotos')
+    if fotos is None:
+        fotos = [dados.get('foto')] if dados.get('foto') else []
+    if not isinstance(fotos, list) or not all(isinstance(f, str) for f in fotos):
+        raise ErroAtendimento("Fotos inválidas. Atualize a página.")
+    lista = []
+    for f in fotos:
+        nome = _ler_foto(f)
+        if nome and nome not in lista:
+            lista.append(nome)
+    if len(lista) > MAX_FOTOS_BOTAO:
+        raise ErroAtendimento(f"No máximo {MAX_FOTOS_BOTAO} fotos por botão (este tem {len(lista)}).")
+    return lista
+
+
 def salvar_botao(botao_id, dados, usuario):
     _exigir(usuario, 'editar', "Você não pode mudar os botões. Peça para a gestão.")
     nome = ' '.join(str(dados.get('nome') or '').split())[:30]
@@ -642,7 +682,8 @@ def salvar_botao(botao_id, dados, usuario):
         raise ErroAtendimento("Escolha o grupo do botão.")
     if not texto:
         raise ErroAtendimento("Escreva o texto da mensagem.")
-    foto = _ler_foto(dados.get('foto'))
+    fotos = _fotos_do_botao(dados)
+    foto = fotos[0] if fotos else None
     ativo = bool(dados.get('ativo', True))
     pai_id = dados.get('pai_id')
     pai_id = _id(pai_id, "o botão de fora") if pai_id not in (None, '', 0, '0') else None
@@ -661,16 +702,16 @@ def salvar_botao(botao_id, dados, usuario):
                 raise ErroAtendimento(f"{nome} tem botões dentro dele: ele não pode ficar dentro de outro.")
             grupo = pai['grupo']                    # aparece junto com o de fora
         if botao_id:
-            cur.execute("UPDATE AtendimentoBotoes SET Nome = ?, Grupo = ?, Texto = ?, Foto = ?, Ativo = ?, PaiID = ? WHERE BotaoID = ?",
-                        nome, grupo, texto, foto, 1 if ativo else 0, pai_id, botao_id)
+            cur.execute("UPDATE AtendimentoBotoes SET Nome = ?, Grupo = ?, Texto = ?, Foto = ?, Fotos = ?, Ativo = ?, PaiID = ? "
+                        "WHERE BotaoID = ?", nome, grupo, texto, foto, ','.join(fotos) or None, 1 if ativo else 0, pai_id, botao_id)
             if cur.rowcount != 1:
                 raise ErroAtendimento("Botão não encontrado. Atualize a página.", 404)
             cur.execute("UPDATE AtendimentoBotoes SET Grupo = ? WHERE PaiID = ?", grupo, botao_id)   # os de dentro vão junto
         else:
             cur.execute("SELECT MAX(Ordem) FROM AtendimentoBotoes")
             r = cur.fetchone()
-            cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Ordem, Ativo, PaiID) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        nome, grupo, texto, foto, int((r[0] if r else 0) or 0) + 1, 1 if ativo else 0, pai_id)
+            cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        nome, grupo, texto, foto, ','.join(fotos) or None, int((r[0] if r else 0) or 0) + 1, 1 if ativo else 0, pai_id)
         conn.commit()
     finally:
         conn.close()
@@ -1134,12 +1175,31 @@ def _do_webhook(p, acao):
                                     + (" (a Z-API não disse de qual conversa é esse código)" if acao == LID_DE_NOVO else ''), p)
                     return
                 img = p.get('image') if isinstance(p.get('image'), dict) else {}
-                ecos = [texto, _texto_limpo(img.get('caption'), MAX_TEXTO_BOTAO)] if img else [texto]
-                cur.execute(f"SELECT 1 FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? AND (PorID IS NOT NULL OR PorNome IN (?, ?)) "
-                            f"AND CriadaEm >= ? AND Texto IN ({','.join('?' * len(ecos))})",
-                            c[0], DE_LOJA, *AUTOMATICAS_LOJA, agora - timedelta(minutes=2), *ecos)
-                if cur.fetchone():
-                    return                          # a cópia do que a central (ou a 📅 agenda / 🕐 horário) acabou de mandar
+                legenda = _texto_limpo(img.get('caption'), MAX_TEXTO_BOTAO) if img else ''
+                ecos = [e for e in ([texto, legenda] if img else [texto]) if e]
+                # [CARDÁPIO] A cópia pode chegar antes de a central gravar o número dela (ZapiID), ou ser do 2º pedaço
+                # (texto maior que a legenda vai depois da foto e o número guardado é o da foto). Texto igual: vale nos
+                # 2 min do clique, ou se está na fila / saiu há pouco (o "Mandar de novo" tem a hora antiga do clique).
+                # Foto SEM legenda não tem texto para comparar: só a que está na Z-API agora (ou a marcada 'fromApi'
+                # no minuto do envio); senão uma foto mandada do celular durante ou logo depois do cardápio sumiria.
+                saindo, fila = _no_ar()
+                partes, args = [], []
+                if ecos:
+                    partes.append(f"(Texto IN ({','.join('?' * len(ecos))}) AND (CriadaEm >= ? OR ZapiID = ?"
+                                  + (f" OR MensagemID IN ({','.join('?' * len(fila))})" if fila else '') + "))")
+                    args += [*ecos, agora - timedelta(minutes=2), mid, *fila]
+                if img and not legenda:
+                    partes.append("(Foto IS NOT NULL AND (ZapiID = ?"
+                                  + (f" OR MensagemID IN ({','.join('?' * len(saindo))})" if saindo else '') + "))")
+                    args += [mid, *saindo]
+                    if p.get('fromApi'):
+                        partes.append("(Foto IS NOT NULL AND Texto = '' AND CriadaEm >= ?)")
+                        args.append(agora - timedelta(minutes=2))
+                if partes:
+                    cur.execute("SELECT 1 FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? AND (PorID IS NOT NULL OR PorNome IN (?, ?)) "
+                                f"AND ({' OR '.join(partes)})", c[0], DE_LOJA, *AUTOMATICAS_LOJA, *args)
+                    if cur.fetchone():
+                        return                      # a cópia do que a central (ou a 📅 agenda / 🕐 horário) acabou de mandar
                 sistema = bool(p.get('fromApi')) and _do_sistema(cur, tel, mid, texto, agora)
                 cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, MidiaUrl, PorNome, ZapiID, Status, CriadaEm) "
                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", c[0], DE_LOJA, tipo, texto, midia,
@@ -1321,10 +1381,12 @@ def painel(usuario, busca='', agora=None):
 
 
 def _msg_json(r, agora):
-    mid, de, tipo, texto, midia, foto, por, status, erro, criada = r
+    mid, de, tipo, texto, midia, foto, por, status, erro, criada, botao = r
     return {'id': mid, 'de': de, 'tipo': tipo, 'texto': texto or '', 'midia': midia or '',
             'foto': f"/api/atendimento/foto/{foto}" if foto else '', 'por': por or '', 'status': status or '',
-            'erro': erro or '', 'hora': _quando(criada, agora)}
+            'erro': erro or '', 'hora': _quando(criada, agora),
+            # [CARDÁPIO] de qual botão veio e há quantos minutos (o 💡 não oferece o cardápio que acabou de ir)
+            'botao_id': botao, 'min': max(0, int((agora - criada).total_seconds() // 60)) if criada else None}
 
 
 def _cliente_info(cur, cid):
@@ -1357,6 +1419,8 @@ def conversa(cid, usuario, abrir=False, agora=None):
         c = _conversa(cur, cid)
         if not _pode_ver(c, usuario):
             raise ErroAtendimento(f"Esta conversa está com {c['atendente'] or 'outro atendente'}.", 403)
+        if _soltar_presas(cur, cid, agora):
+            conn.commit()                       # transação curta: não segura as linhas enquanto lê a conversa
         if abrir and c['status'] == ST_ESPERANDO and usuario['tipo'] == 'atendente':
             cur.execute("UPDATE AtendimentoConversas SET Status = ?, AtendenteID = ?, AtendenteNome = ? WHERE ConversaID = ? AND Status = ?",
                         ST_ATENDENDO, usuario['id'], usuario['nome'], cid, ST_ESPERANDO)
@@ -1368,7 +1432,7 @@ def conversa(cid, usuario, abrir=False, agora=None):
         if c['nao_lidas'] and c['atendente_id'] == usuario['id']:
             cur.execute("UPDATE AtendimentoConversas SET NaoLidas = 0 WHERE ConversaID = ?", cid)
             c['nao_lidas'] = 0
-        cur.execute(f"SELECT TOP {MAX_MENSAGENS} MensagemID, De, Tipo, Texto, MidiaUrl, Foto, PorNome, Status, Erro, CriadaEm "
+        cur.execute(f"SELECT TOP {MAX_MENSAGENS} MensagemID, De, Tipo, Texto, MidiaUrl, Foto, PorNome, Status, Erro, CriadaEm, BotaoID "
                     "FROM AtendimentoMensagens WHERE ConversaID = ? ORDER BY MensagemID DESC", cid)
         mensagens = [_msg_json(r, agora) for r in reversed(cur.fetchall())]
         import clientes
@@ -1389,29 +1453,141 @@ def conversa(cid, usuario, abrir=False, agora=None):
 # ------------------------------------------------------------------------------
 def _mandar(msg_id, telefone, texto, foto):
     import clientes
+    with _trava_travas:
+        _saindo.add(msg_id)
     try:
-        ok, r = clientes.enviar_para(telefone, texto, foto)
-    except clientes.ErroClientes as e:
-        ok, r = False, str(e)
-    except Exception as e:
-        ok, r = False, f"erro no envio ({e})"
-    try:
-        conn = _conexao()
         try:
-            cur = conn.cursor()
-            if ok:
-                cur.execute("UPDATE AtendimentoMensagens SET Status = ?, ZapiID = ?, Erro = NULL WHERE MensagemID = ?",
-                            M_ENVIADA, (str(r or '')[:80] or None), msg_id)
-            else:
-                cur.execute("UPDATE AtendimentoMensagens SET Status = ?, Erro = ? WHERE MensagemID = ?",
-                            M_FALHOU, clientes._sem_segredo(r)[:200], msg_id)
-            conn.commit()
-        finally:
-            conn.close()
-    except Exception as e:
-        logger.error(f"[ATENDIMENTO] Situação da mensagem {msg_id} não gravada: {e}", exc_info=True)
+            ok, r = clientes.enviar_para(telefone, texto, foto)
+        except clientes.ErroClientes as e:
+            ok, r = False, str(e)
+        except Exception as e:
+            ok, r = False, f"erro no envio ({e})"
+        for tentativa in range(3):              # [CARDÁPIO] o banco engasgou: tenta de novo (senão a que FOI parece que não foi)
+            try:
+                conn = _conexao()
+                try:
+                    cur = conn.cursor()
+                    if ok:
+                        cur.execute("UPDATE AtendimentoMensagens SET Status = ?, ZapiID = ?, Erro = NULL WHERE MensagemID = ?",
+                                    M_ENVIADA, (str(r or '')[:80] or None), msg_id)
+                    else:
+                        cur.execute("UPDATE AtendimentoMensagens SET Status = ?, Erro = ? WHERE MensagemID = ?",
+                                    M_FALHOU, clientes._sem_segredo(r)[:200], msg_id)
+                    conn.commit()
+                finally:
+                    conn.close()
+                break
+            except Exception as e:
+                if tentativa < 2:
+                    time.sleep(1)
+                    continue
+                logger.error(f"[ATENDIMENTO] Situação da mensagem {msg_id} não gravada: {e}", exc_info=True)
+                if ok:                          # foi, mas o banco não sabe: fica 🕓 (sem o "Mandar de novo", que duplicaria)
+                    _reservar([msg_id])         # e o eco dela (sem o número gravado) ainda é reconhecido por uns minutos
+                    with _trava_travas:
+                        _sem_registro[msg_id] = time.monotonic()
+    finally:
+        with _trava_travas:
+            _saindo.discard(msg_id)
     if not ok:
         logger.error(f"[ATENDIMENTO] Mensagem {msg_id} não foi: {clientes._sem_segredo(r)}")
+    return ok
+
+
+def _trava_do(telefone):
+    with _trava_travas:
+        return _travas_envio.setdefault(telefone, threading.Lock())
+
+
+def _mandar_lista(telefone, lista):
+    """[CARDÁPIO] [(msg_id, texto, foto), ...] uma depois da outra, na ordem, e nada do mesmo cliente no meio (o que
+    o atendente mandar em seguida espera a vez). Se uma não vai, as seguintes não saem: ficam '⚠️ não foi' (senão o
+    cliente recebe o cardápio faltando página ou fora de ordem)."""
+    try:
+        with _trava_do(telefone):
+            for k, (msg_id, texto, foto) in enumerate(lista):
+                if _mandar(msg_id, telefone, texto, foto):
+                    continue
+                resto = [m for m, _, _ in lista[k + 1:]]
+                if resto:
+                    try:
+                        conn = _conexao()
+                        try:
+                            cur = conn.cursor()
+                            cur.execute(f"UPDATE AtendimentoMensagens SET Status = ?, Erro = ? WHERE MensagemID IN ({','.join('?' * len(resto))})",
+                                        M_FALHOU, ERRO_PAROU, *resto)
+                            conn.commit()
+                        finally:
+                            conn.close()
+                    except Exception as e:
+                        logger.error(f"[ATENDIMENTO] Mensagens {resto} não marcadas como não enviadas: {e}", exc_info=True)
+                return
+    finally:
+        _liberar([m for m, _, _ in lista])
+
+
+def _reservar(ids):
+    """[CARDÁPIO] Na fila de envio (antes de gravar 'enviando'): o eco da Z-API e o _soltar_presas sabem que está saindo."""
+    with _trava_travas:
+        for m in ids:
+            _em_voo[m] = _em_voo.get(m, 0) + 1
+
+
+def _liberar(ids):
+    agora = time.monotonic()
+    with _trava_travas:
+        for m in ids:
+            if _em_voo.get(m, 0) > 1:
+                _em_voo[m] -= 1
+            else:
+                _em_voo.pop(m, None)
+                _recentes[m] = agora
+        for m in [m for m, t in _recentes.items() if agora - t > RECENTE_SEG]:
+            del _recentes[m]
+
+
+def _no_ar():
+    """[CARDÁPIO] Para reconhecer o eco: (as que estão na Z-API agora, as da fila + as que saíram há pouco)."""
+    agora = time.monotonic()
+    with _trava_travas:
+        for m in [m for m, t in _sem_registro.items() if agora - t > RECENTE_SEG]:
+            del _sem_registro[m]
+        saindo = _saindo | set(_sem_registro)
+        fila = set(_em_voo) | {m for m, t in _recentes.items() if agora - t <= RECENTE_SEG}
+    return sorted(saindo)[-200:], sorted(fila)[-500:]
+
+
+def _despachar(telefone, lista):
+    if not SEGUNDO_PLANO:
+        _mandar_lista(telefone, lista)
+        return
+    try:
+        threading.Thread(target=_mandar_lista, args=(telefone, lista), daemon=True).start()
+    except Exception:                               # nem começou: tira da fila
+        _liberar([m for m, _, _ in lista])
+        raise
+
+
+def _soltar_presas(cur, cid, agora):
+    """[CARDÁPIO] A fila de envio fica na memória: se o sistema reinicia no meio (atualização), o resto ficaria 🕓 para
+    sempre, sem o 'Mandar de novo'. Vira '⚠️ não foi'. Só o que alguém mandou pela central (a 📅 agenda tem o seu
+    próprio jeito), que não está na fila e tem mais de 2 minutos. Confere a fila de novo depois de marcar: um
+    "Mandar de novo" que entrou nesse meio (a hora do clique é antiga) volta para 🕓 antes de gravar."""
+    cur.execute("SELECT MensagemID FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? AND Status = ? "
+                "AND ZapiID IS NULL AND PorID IS NOT NULL AND CriadaEm < ?", cid, DE_LOJA, M_ENVIANDO, agora - timedelta(minutes=2))
+    candidatas = [int(r[0]) for r in cur.fetchall()]
+    with _trava_travas:
+        presas = [m for m in candidatas if m not in _em_voo][:500]
+    if not presas:
+        return False
+    cur.execute(f"UPDATE AtendimentoMensagens SET Status = ?, Erro = ? WHERE MensagemID IN ({','.join('?' * len(presas))}) "
+                "AND Status = ? AND ZapiID IS NULL", M_FALHOU, ERRO_REINICIOU, *presas, M_ENVIANDO)
+    with _trava_travas:
+        voltam = [m for m in presas if m in _em_voo]
+    if voltam:
+        cur.execute(f"UPDATE AtendimentoMensagens SET Status = ?, Erro = NULL WHERE MensagemID IN ({','.join('?' * len(voltam))}) "
+                    "AND Status = ? AND Erro = ?", M_ENVIANDO, *voltam, M_FALHOU, ERRO_REINICIOU)
+    return True
 
 
 # ------------------------------------------------------------------------------
@@ -1491,6 +1667,7 @@ def enviar(cid, dados, usuario, agora=None):
     garantir_tabelas()
     botao_id = dados.get('botao_id')
     botao_id = _id(botao_id, "o botão") if botao_id not in (None, '', 0) else None
+    lista = []                                      # [(MensagemID, texto, foto)] na ordem em que saem
     conn = _conexao()
     try:
         cur = conn.cursor()
@@ -1502,7 +1679,11 @@ def enviar(cid, dados, usuario, agora=None):
             if not b or not b['ativo']:
                 raise ErroAtendimento("Esse botão não existe mais. Atualize a página.", 409)
             texto = renderizar(b['texto'], c['nome'], _produtos(cur))[:MAX_TEXTO_BOTAO]
-            foto = b['foto'] or None
+            fotos = b['fotos']
+            if len(fotos) <= 1:
+                envios = [(texto, fotos[0] if fotos else None)]
+            else:                                   # [CARDÁPIO] o texto primeiro, depois as fotos sem legenda (viram álbum)
+                envios = ([(texto, None)] if texto else []) + [('', f) for f in fotos]
         else:
             texto = _texto_limpo(dados.get('texto'), MAX_TEXTO + 1)
             if len(texto) > MAX_TEXTO:
@@ -1510,12 +1691,15 @@ def enviar(cid, dados, usuario, agora=None):
             foto = _ler_foto(dados.get('foto'))
             if not texto and not foto:
                 raise ErroAtendimento("Escreva a mensagem.")
-        cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, Foto, PorID, PorNome, BotaoID, Status, CriadaEm) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?); SELECT SCOPE_IDENTITY();",
-                    cid, DE_LOJA, 'foto' if foto else 'texto', texto, foto, usuario['id'], usuario['nome'], botao_id,
-                    M_ENVIANDO, agora)
-        cur.nextset()
-        msg_id = int(cur.fetchone()[0])
+            envios = [(texto, foto)]
+        for t, f in envios:
+            cur.execute("INSERT INTO AtendimentoMensagens (ConversaID, De, Tipo, Texto, Foto, PorID, PorNome, BotaoID, Status, CriadaEm) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?); SELECT SCOPE_IDENTITY();",
+                        cid, DE_LOJA, 'foto' if f else 'texto', t, f, usuario['id'], usuario['nome'], botao_id,
+                        M_ENVIANDO, agora)
+            cur.nextset()
+            lista.append((int(cur.fetchone()[0]), t, f))
+            _reservar([lista[-1][0]])
         assumiu = c['status'] == ST_ATENDENDO and c['atendente_id'] not in (None, usuario['id'])
         cur.execute("UPDATE AtendimentoConversas SET Status = ?, AtendenteID = ?, AtendenteNome = ?, EsperandoDesde = NULL, "
                     "AvisadoEm = NULL, EncerradaEm = NULL, NaoLidas = 0, UltimaEm = ?, UltimaPrevia = ? WHERE ConversaID = ?",
@@ -1525,10 +1709,13 @@ def enviar(cid, dados, usuario, agora=None):
                         "VALUES (?, ?, 'texto', ?, ?, ?, ?)", cid, DE_SISTEMA,
                         f"{usuario['nome']} assumiu a conversa (estava com {c['atendente']}).", usuario['id'], usuario['nome'], agora)
         conn.commit()
+    except Exception:
+        _liberar([m for m, _, _ in lista])
+        raise
     finally:
         conn.close()
-    _rodar(_mandar, msg_id, c['telefone'], texto, foto)
-    return {'ok': True, 'id': msg_id}
+    _despachar(c['telefone'], lista)
+    return {'ok': True, 'id': lista[0][0], 'ids': [m for m, _, _ in lista], 'fotos': sum(1 for _, _, f in lista if f)}
 
 
 def reenviar(cid, msg_id, usuario):
@@ -1541,17 +1728,34 @@ def reenviar(cid, msg_id, usuario):
         c = _conversa(cur, cid)
         if not _pode_ver(c, usuario):
             raise ErroAtendimento(f"Esta conversa está com {c['atendente'] or 'outro atendente'}.", 403)
-        cur.execute("SELECT Texto, Foto, Status FROM AtendimentoMensagens WHERE MensagemID = ? AND ConversaID = ? AND De = ?",
+        cur.execute("SELECT Texto, Foto, Status, BotaoID, CriadaEm FROM AtendimentoMensagens WHERE MensagemID = ? AND ConversaID = ? AND De = ?",
                     msg_id, cid, DE_LOJA)
         r = cur.fetchone()
         if not r or r[2] != M_FALHOU:
             raise ErroAtendimento("Só dá para mandar de novo a mensagem que não foi.", 409)
-        cur.execute("UPDATE AtendimentoMensagens SET Status = ?, Erro = NULL WHERE MensagemID = ?", M_ENVIANDO, msg_id)
-        conn.commit()
+        lista = [(msg_id, r[0] or '', r[1] or None)]
+        if r[3]:
+            # [CARDÁPIO] o clique inteiro: todas as que não foram (as de antes desta também), na ordem. Em qualquer
+            # "Mandar de novo" que clicar, o cliente recebe as páginas na ordem certa.
+            cur.execute("SELECT MensagemID, Texto, Foto FROM AtendimentoMensagens WHERE ConversaID = ? AND De = ? AND BotaoID = ? "
+                        "AND CriadaEm = ? AND Status = ?", cid, DE_LOJA, r[3], r[4], M_FALHOU)
+            lista = [(int(x[0]), x[1] or '', x[2] or None) for x in sorted(cur.fetchall(), key=lambda x: x[0])] or lista
+        ids = [m for m, _, _ in lista]
+        _reservar(ids)
+        try:
+            cur.execute(f"UPDATE AtendimentoMensagens SET Status = ?, Erro = NULL WHERE MensagemID IN ({','.join('?' * len(ids))}) "
+                        "AND Status = ?", M_ENVIANDO, *ids, M_FALHOU)
+            if cur.rowcount != len(ids):            # dois cliques ao mesmo tempo: o outro já está mandando
+                conn.rollback()
+                raise ErroAtendimento("Essa mensagem já está sendo mandada de novo.", 409)
+            conn.commit()
+        except Exception:
+            _liberar(ids)
+            raise
     finally:
         conn.close()
-    _rodar(_mandar, msg_id, c['telefone'], r[0] or '', r[1] or None)
-    return {'ok': True}
+    _despachar(c['telefone'], lista)
+    return {'ok': True, 'quantas': len(lista)}
 
 
 def acao(cid, nome_acao, dados, usuario, agora=None):
@@ -1693,7 +1897,7 @@ def visao(usuario, periodo='hoje', agora=None):
     conn = _conexao()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT ConversaID, De, PorID, PorNome, CriadaEm FROM AtendimentoMensagens WHERE CriadaEm >= ?", ini)
+        cur.execute("SELECT ConversaID, De, PorID, PorNome, CriadaEm, BotaoID, Tipo, Texto FROM AtendimentoMensagens WHERE CriadaEm >= ?", ini)
         msgs = sorted(cur.fetchall(), key=lambda r: (r[0], _dt(r[4]) or agora))
         cur.execute(f"SELECT {_COLS_CONV} FROM AtendimentoConversas WHERE Status <> ?", ST_ENCERRADA)
         abertas = [_conv(r) for r in cur.fetchall()]
@@ -1706,7 +1910,7 @@ def visao(usuario, periodo='hoje', agora=None):
                      'online': _online('atendente', fid, visto, agora), 'atendente': True}
                for fid, (nome, visto, ativo) in cadastro.items() if ativo}
     conversas, tempos, pend, atual = set(), [], None, None
-    for conv_id, de, por_id, por_nome, criada in msgs:
+    for conv_id, de, por_id, por_nome, criada, botao_id, tipo, texto in msgs:
         if conv_id != atual:
             atual, pend = conv_id, None
         criada = _dt(criada)
@@ -1717,6 +1921,8 @@ def visao(usuario, periodo='hoje', agora=None):
             continue                                     # [AGENDA] [HORÁRIO] mensagem automática: ninguém respondeu
         elif de == DE_LOJA and not por_id:
             pend = None                                  # respondeu pelo celular (ou automática): o cliente foi atendido
+        elif de == DE_LOJA and botao_id and tipo == 'foto' and not texto:
+            continue                                     # [CARDÁPIO] as fotos do mesmo clique: conta uma mensagem só
         elif de == DE_LOJA:
             p = pessoas.setdefault(por_id, {'nome': por_nome or '?', 'mensagens': 0, 'conversas': set(), 'tempos': [],
                                             'online': _online('gestor', por_id, None, agora), 'atendente': False})

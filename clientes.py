@@ -498,7 +498,7 @@ def enviar_para(telefone, texto, foto=None):
     if not ok:
         return False, r
     mid = _id_mensagem(r)
-    if not legenda:
+    if texto and not legenda:                   # [CARDÁPIO] foto sem texto (página do cardápio): não manda texto vazio
         ok, r = _zapi('POST', 'send-text', {"phone": telefone, "message": texto})
         if not ok:
             return False, f"a foto foi, o texto não: {r}"
