@@ -19,14 +19,39 @@
   .lt .horas { position: relative; height: 18px; }
   .lt .horas span { position: absolute; top: 0; font-size: 12px; font-weight: 700; color: var(--suave); padding-left: 3px;
     border-left: 1px solid var(--linha); height: 18px; }
-  .lt .grupo { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--suave);
-    margin-top: 8px; display: flex; align-items: center; gap: 8px; }
-  .lt .grupo i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-  .lt .nome { font-weight: 700; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0;
-    background: none; text-align: left; font-size: 14px; cursor: pointer; }
-  .lt .nome:hover { text-decoration: underline; }
-  .lt .nome small { font-size: 10px; font-weight: 700; background: #EFE7FB; color: #5B3B8C; border-radius: 99px; padding: 1px 6px; margin-left: 4px; }
-  .lt .nome.sem { color: var(--laranja); font-style: italic; }
+  /* [NOMES CLAROS] cada setor é um bloco com a cor dele (faixa à esquerda e fundo clarinho); cada pessoa é uma linha
+     inteira (passando o mouse ela acende do nome até a barra); o ✅/⏳/❌ fica numa coluna só dele, então os nomes
+     alinham; nome comprido quebra em 2 linhas; no celular o nome fica parado na esquerda quando a régua anda. */
+  .lt .bloco, .lt .lin { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; align-items: center; }
+  .lt .bloco { --fb: #F5F7F6; --fbh: #E9EEEC;              /* as cores de verdade vêm do JS (tingir), no style do bloco */
+    background: var(--fb); border-radius: 10px; box-shadow: inset 4px 0 0 var(--c); margin-top: 8px; }
+  .lt .bloco > .lin:last-child { min-height: 42px; }      /* a sobra do fim do bloco fica na última linha: a faixa vai até o fim */
+  .lt .bloco > .lin:last-child > .nome, .lt .bloco > .grupo:last-child { border-bottom-left-radius: 10px; }
+  .lt .lin { min-height: 36px; border-top: 1px solid rgba(22,32,31,.07); }
+  .lt .lin:hover { background: var(--fbh); }
+  .lt .grupo { grid-column: 1 / -1; justify-self: start; position: sticky; left: 0; z-index: 4; display: flex; align-items: center; gap: 8px;
+    border: 0; background: var(--fb); box-shadow: inset 4px 0 0 var(--c); border-top-left-radius: 10px; cursor: pointer;
+    padding: 8px 12px 7px 14px; text-align: left;
+    font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--texto); }
+  .lt .grupo { max-width: calc(100vw - 40px); }          /* setor de nome comprido no celular: corta o nome, o "N pessoas" aparece */
+  .lt .grupo .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lt .grupo i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; flex: none; }
+  .lt .grupo .seta { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid var(--linha); flex: none;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--suave); letter-spacing: 0; }
+  .lt .grupo:hover .seta { color: var(--texto); border-color: var(--suave); }
+  .lt .grupo .qtd { flex: none; font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--suave); background: #fff;
+    border: 1px solid var(--linha); border-radius: 99px; padding: 1px 9px; }
+  .lt .nome { position: sticky; left: 0; z-index: 4; align-self: stretch; display: flex; align-items: center; gap: 6px; min-width: 0;
+    padding: 3px 8px 3px 10px; border: 0; background: var(--fb); box-shadow: inset 4px 0 0 var(--c); text-align: left;
+    font: inherit; font-size: 14px; font-weight: 700; color: var(--texto); cursor: pointer; }
+  .lt .lin:hover > .nome { background: var(--fbh); }
+  .lt .nome .pres { flex: 0 0 20px; text-align: center; font-size: 14px; line-height: 1; }
+  .lt .nome .txt { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15;
+    overflow-wrap: anywhere; margin-right: auto; }        /* margin-right: o 📌 e o Free ficam sempre na ponta direita */
+  .lt .nome:hover .txt { text-decoration: underline; }
+  .lt .nome .fixo { flex: none; font-size: 12px; }
+  .lt .nome small { flex: none; font-size: 10px; font-weight: 700; background: #EFE7FB; color: #5B3B8C; border-radius: 99px; padding: 1px 6px; }
+  .lt .nome.sem .txt { color: var(--laranja); font-style: italic; }
   .lt select.pos, .lt input.hr { font-size: 13px; padding: 4px 6px; border-radius: 8px; margin-right: 6px; }
   .lt select.pos { width: 164px; }
   .lt-dur { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); margin-left: 6px; flex-wrap: wrap; }
@@ -43,11 +68,7 @@
   .lt .seg .hm { position: absolute; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 700; line-height: 1;
     color: rgba(255,255,255,.92); padding-left: 3px; pointer-events: none; white-space: nowrap; text-shadow: 0 0 2px rgba(0,0,0,.25); }
   .lt .horas.repete { margin-top: 6px; }
-  /* [FILTRAR E RECOLHER] título do setor é um botão */
-  .lt .grupo { border: 0; background: none; cursor: pointer; padding: 2px 0; text-align: left; }
-  .lt .grupo:hover { color: var(--texto); }
-  .lt .grupo .seta { width: 12px; display: inline-block; }
-  .lt .grupo .qtd { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--suave); font-size: 11px; }
+  /* [FILTRAR E RECOLHER] título do setor é um botão (o visual dele está em [NOMES CLAROS]) */
   /* [DESCANSOS JUNTOS] */
   .lt .seg.pausa.choque { background: repeating-linear-gradient(135deg, #fff 0 5px, #f6c7c7 5px 10px); border: 1px dashed var(--erro); color: var(--erro); font-weight: 700; }
   .lt-choque { background: #FDECEC; color: #8a1c1c; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
@@ -67,17 +88,35 @@
     font-size: 10px; color: var(--suave); display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 1; }
   .lt .x { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--linha); background: #fff; color: var(--suave); margin-left: 6px; }
   .lt .x:hover { color: var(--erro); border-color: var(--erro); }
-  .lt .res { grid-column: 1 / 5; font-weight: 600; padding: 3px 0; border-top: 1px solid var(--linha2); font-size: 14px; }
+  /* [NOMES CLAROS] a 1ª coluna fica parada quando a régua rola (celular): o título "Colaborador", o espaço antes da régua
+     de baixo e os rótulos "X na loja" tampam as horas que passam por baixo, como o nome tampa a barra */
+  .lt > .cab:first-child, .lt > .esq { position: sticky; left: 0; z-index: 4; background: var(--fundo); align-self: stretch; }
+  .lt .resl { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; align-items: center; border-top: 1px solid var(--linha2); }
+  .lt .res { grid-column: 1; position: sticky; left: 0; z-index: 4; align-self: stretch; display: flex; align-items: center;
+    background: var(--fundo); font-weight: 600; padding: 3px 8px 3px 0; font-size: 14px; line-height: 1.25; }
+  .lt .res small { white-space: nowrap; }
+  .lt .res > span { padding-left: 16px; text-indent: -16px; }   /* quebrou: a 2ª linha alinha com o texto, não com o quadradinho */
+  .lt > .esq { display: flex; align-items: flex-end; font-size: 11px; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
+  .lt .resl > .nums { grid-column: 5; } .lt .resl > .fim-res { grid-column: 6; }
   .lt .res small { color: var(--suave); font-weight: 400; }
-  .lt .nums { display: flex; border-top: 1px solid var(--linha2); }
+  .lt .res i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+  .lt .nums { display: flex; }
   .lt .nums span { width: calc(var(--slot) * 2); text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; padding: 3px 0; flex-shrink: 0; }
   .lt .nums span.baixo { color: var(--erro); font-weight: 800; background: #FDECEC; border-radius: 6px; }
   .lt .nums.tot span { font-weight: 800; }
-  .lt .fim-res { border-top: 1px solid var(--linha2); align-self: stretch; }
+  .lt .fim-res { align-self: stretch; }
   .lt-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--suave); margin-top: 10px; align-items: center; }
   .lt-legenda i { width: 14px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
   .lt-legenda .verm { color: var(--erro); font-weight: 700; }
   .lt-pos-lista { display: grid; gap: 10px; }
+  @media (max-width: 700px) {                    /* [NOMES CLAROS] celular: coluna do nome e da posição mais estreitas */
+    .lt { grid-template-columns: 150px 150px 62px 62px var(--larg-tempo) 34px; }
+    .lt select.pos { width: 142px; }
+    .lt .nome { font-size: 13px; gap: 4px; padding-right: 4px; }
+    .lt .nome .pres { flex-basis: 16px; font-size: 12px; }
+    .lt .nome small { font-size: 9px; padding: 1px 4px; }
+    .lt .res { font-size: 13px; } .lt .res small { display: none; } .lt > .esq { font-size: 10px; }
+  }
   .lt-pos-lista .botoes-pos { display: flex; flex-wrap: wrap; gap: 6px; }
   /* impressão da linha do tempo (folha deitada) */
   #impressao .lt-imp { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -793,20 +832,22 @@ function desenharLinha() {
   const porSetorConf = {};
   for (const c of conflitos) (porSetorConf[c.setor] = porSetorConf[c.setor] || []).push(c);
   const aviso = conflitos.length ? `<div class="lt-choque">⚖️ <b>Descansos juntos deixam o setor abaixo do mínimo:</b> ${Object.entries(porSetorConf).map(([x, cs]) =>
-      `<span><b>${esc(x)}</b> ${cs.map(c => `${horaDe(c.ini)}–${horaDe(c.fim)} (${esc(c.nomes.join(', '))})`).join(' · ')}
+      `<span><b>${esc(x)}</b> ${cs.map(c => `${horaDe(c.ini)}–${horaDe(c.fim)} (${esc(c.nomes.map(nomeVisivel).join(', '))})`).join(' · ')}
         <button class="btn" type="button" data-lt-espalhar-setor="${esc(x)}">🪄 Espalhar descansos ${esc(x)}</button></span>`).join('')}</div>` : '';
   let h = `<div class="cab">Colaborador</div><div class="cab">Posição</div><div class="cab c">Entrada</div><div class="cab c">Saída</div>
     <div class="horas">${Array.from({length: L.horas}, (_, i) => `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
+  const comPres = L.linhas.some(l => visiveis.includes(l.setor) && dicaPresenca(l.t));   // alguém dos setores mostrados recebeu o link (mesmo recolhido: o nome não pula ao abrir)
   for (const setor of visiveis) {
     const doSetor = L.linhas.filter(x => x.setor === setor)
       .sort((a, b) => a.f.ent - b.f.ent || (a.t.nome || '').localeCompare(b.t.nome || '', 'pt'));
     const fechado = fechados.has(setor);
-    h += `<button type="button" class="grupo" data-lt-grupo="${esc(setor)}" aria-expanded="${!fechado}" title="${fechado ? 'Abrir' : 'Recolher'} o setor">
-      <span class="seta">${fechado ? '▸' : '▾'}</span><i style="background:${L.cor[setor]}"></i>${esc(setor)}
+    const cs = L.cor[setor], fb = tingir(cs, .07), fbh = tingir(cs, .16);
+    h += `<div class="bloco" style="--c:${cs};${fb ? `--fb:${fb};--fbh:${fbh}` : ''}"><button type="button" class="grupo" data-lt-grupo="${esc(setor)}" aria-expanded="${!fechado}" title="${fechado ? 'Abrir' : 'Recolher'} o setor">
+      <span class="seta">${fechado ? '▸' : '▾'}</span><i style="background:${L.cor[setor]}"></i><span class="nm">${esc(setor)}</span>
       <span class="qtd">${doSetor.length} pessoa${doSetor.length === 1 ? '' : 's'}${fechado ? ' · recolhido' : ''}</span></button>`;
-    if (fechado) continue;
+    if (fechado) { h += '</div>'; continue; }
     for (const {t, f} of doSetor) {
-      const nome = t.nome || '(sem pessoa)';
+      const nome = t.nome ? nomeVisivel(t.nome) : '(sem pessoa)';
       const segs = pedacosTrabalhados(f).map(([a, b]) => {
           const h1 = Math.ceil(a / 60) * 60;                     // 1ª hora cheia dentro do pedaço
           const marcas = [];
@@ -824,31 +865,35 @@ function desenharLinha() {
         // ↔️ alças das pontas: arrastar muda a entrada / a saída
         + `<span class="alca" data-lt-alca="ent" data-id="${t.id}" style="left:${px(f.ent) - 5}px" title="Arraste para mudar a entrada (${esc(t.entrada)})"></span>
            <span class="alca" data-lt-alca="sai" data-id="${t.id}" style="left:${px(f.sai) - 5}px" title="Arraste para mudar a saída (${esc(t.saida)})"></span>`;
-      h += `<button type="button" class="nome ${t.pessoa ? '' : 'sem'}" data-lt-editar="${t.id}" title="Abrir no painel (pessoa, horário, intervalos, foco do dia)">${
-          iconePresenca(t)}${t.fixo ? '📌 ' : ''}${esc(nome)}${t.tipo === 'free' ? '<small>Free</small>' : ''}</button>
+      h += `<div class="lin"><button type="button" class="nome ${t.pessoa ? '' : 'sem'}" data-lt-editar="${t.id}" title="${esc(nome)} · abrir no painel (pessoa, horário, intervalos, foco do dia)">${
+          presencaLinha(t, comPres)}<span class="txt">${esc(nome)}</span>${t.fixo ? '<span class="fixo" title="Horário fixo">📌</span>' : ''}${
+          t.tipo === 'free' ? '<small>Free</small>' : ''}</button>
         <select class="pos" data-lt-pos="${t.id}" aria-label="Posição de ${esc(nome)}">${opcoesPosicao(t)}</select>
         <input class="hr" data-lt-ent="${t.id}" value="${esc(t.entrada)}" inputmode="numeric" maxlength="5" aria-label="Entrada de ${esc(nome)}">
         <input class="hr" data-lt-sai="${t.id}" value="${esc(t.saida)}" inputmode="numeric" maxlength="5" aria-label="Saída de ${esc(nome)}">
         <div class="trilho" data-lt-trilho="${t.id}" style="width:${larg}px">${segs}</div>
-        <button type="button" class="x" data-lt-x="${t.id}" title="Tirar ${esc(nome)} da escala do dia" aria-label="Tirar ${esc(nome)} da escala">✕</button>`;
+        <button type="button" class="x" data-lt-x="${t.id}" title="Tirar ${esc(nome)} da escala do dia" aria-label="Tirar ${esc(nome)} da escala">✕</button></div>`;
     }
+    h += '</div>';
   }
-  // números de cada hora; passando o mouse aparece cada meia hora
+  // números de cada hora; passando o mouse aparece cada meia hora ([NOMES CLAROS] o </div> do fim fecha a linha .resl)
   const nums = (vals, meias, cls, minimo) => `<div class="nums ${cls || ''}" style="width:${larg}px">${vals.map((v, i) => {
     const hh = (L.ini / 60 + i) % 24, a = meias[2 * i], b = meias[2 * i + 1];
     return `<span class="${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}" data-i="${i}" data-a="${a}" data-b="${b}"
       title="${hh}:00–${hh}:30: ${a} · ${hh}:30–${(hh + 1) % 24}:00: ${b}">${v}</span>`;
-  }).join('')}</div><div class="fim-res"></div>`;
-  h += `<div style="grid-column:1/5"></div><div class="horas repete">${Array.from({length: L.horas}, (_, i) =>
+  }).join('')}</div><div class="fim-res"></div></div>`;
+  h += `<div class="esq">Na loja (mín. ${LT_MIN_SETOR} por setor)</div><div style="grid-column:2/5"></div><div class="horas repete">${Array.from({length: L.horas}, (_, i) =>
     `<span style="left:${i * 2 * LT_SLOT}px">${(L.ini / 60 + i) % 24}h</span>`).join('')}</div><div></div>`;
-  for (const setor of visiveis) h += `<div class="res">${esc(setor)} na loja <small>(mín. ${LT_MIN_SETOR})</small></div>${nums(L.porSetor[setor], L.porSetorMeia[setor], '', LT_MIN_SETOR)}`;
-  h += `<div class="res"><b>Total na loja</b>${filtro ? ' <small>(todos os setores)</small>' : ''}</div>${nums(L.total, L.totalMeia, 'tot')}`;
+  for (const setor of visiveis) h += `<div class="resl"><div class="res"><span><i style="background:${L.cor[setor]}"></i>${esc(setor)} na loja</span></div>${nums(L.porSetor[setor], L.porSetorMeia[setor], '', LT_MIN_SETOR)}`;
+  h += `<div class="resl"><div class="res"><span><b>Total na loja</b>${filtro ? ' <small>(todos os setores)</small>' : ''}</span></div>${nums(L.total, L.totalMeia, 'tot')}`;
   el.innerHTML = topo + aviso + `<div class="lt-rolagem"><div class="lt" style="--larg-tempo:${larg}px;--slot:${LT_SLOT}px">${h}<div class="lt-guia"><span></span></div></div></div>
     <div class="lt-legenda">${visiveis.map(x => `<span><i style="background:${L.cor[x]}"></i>${esc(x)} trabalhando</span>`).join('')}
       <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#DDE3E1 3px 6px);border:1px dashed #7d8b88"></i>descanso</span>
       <span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,#f6c7c7 3px 6px);border:1px dashed var(--erro)"></i>descansos juntos (setor abaixo do mínimo)</span>
       <span><i style="background:#fff;border:1px solid var(--linha2)"></i>fora do turno</span>
-      <span class="verm">vermelho = menos de ${LT_MIN_SETOR} no setor</span></div>
+      <span class="verm">vermelho = menos de ${LT_MIN_SETOR} no setor</span>
+      ${L.linhas.some(l => visiveis.includes(l.setor) && dicaPresenca(l.t)) ? `<span>Presença (link do 📱 WhatsApp): ✅ confirmou · ⏳ ainda não respondeu ·
+        ❌ avisou que não vem · sem sinal = não recebeu o link</span>` : ''}</div>
     <div class="mini suave" style="margin-top:6px">Contagem de cada hora = o menor número de pessoas dentro daquela hora (quem está no descanso não conta);
       passe o mouse no número para ver cada meia hora. Clique no <b>nome</b> para abrir no painel; no <b>título do setor</b> para recolher.
       <b>Clique na barra no horário do descanso: ele entra na hora</b> (1º; depois o 2º; se já tem os dois, muda o mais perto).
@@ -893,7 +938,7 @@ async function moverLinha(id, posId) {
 async function excluirLinha(id) {
   const a = turnoPorId(id);
   if (!a || !diaPronto()) return;
-  if (!a.t.pago && !confirm(`Tirar ${a.t.nome || 'este turno'} da escala de ${dataBR(S.data, true)}?`)) return;
+  if (!a.t.pago && !confirm(`Tirar ${nomeVisivel(a.t.nome) || 'este turno'} da escala de ${dataBR(S.data, true)}?`)) return;
   try {
     const r = await comPerguntas(`/api/gestao/escala/turno/${id}/excluir`, {data: S.data});
     if (r && r.ok) status(r.mensagem);
@@ -914,7 +959,7 @@ function modalPausa(id, n, inicio) {
     const ini = inicio != null ? inicio : f.ent + 120;
     return [horaDe(ini), horaDe(Math.min(ini + duracao(k), f.sai))];
   };
-  abrirModal(`<h3>☕ Intervalo — ${esc(t.nome || '?')}</h3>
+  abrirModal(`<h3>☕ Intervalo — ${esc(nomeVisivel(t.nome) || '?')}</h3>
     <div class="mini suave" style="margin-bottom:8px">Turno ${esc(t.entrada)}–${esc(t.saida)}${textoPausas(t) ? ` · intervalos agora: ${esc(textoPausas(t))}` : ' · sem intervalo ainda'}</div>
     <form class="form" id="form-pausa">
       <label>Qual intervalo<select id="pz-n"><option value="1">1º intervalo${t.int_ini ? ` (${esc(t.int_ini)}–${esc(t.int_fim)})` : ''}</option>
@@ -940,7 +985,7 @@ function modalPausa(id, n, inicio) {
     const corpo = {data: dataJanela, escala_id: t.id};
     if (k === 1) Object.assign(corpo, {int_ini: ini, int_fim: fim, int2_ini: outro[0], int2_fim: outro[1]});
     else Object.assign(corpo, {int_ini: outro[0], int_fim: outro[1], int2_ini: ini, int2_fim: fim});
-    try { await api('POST', '/api/gestao/escala/intervalos/salvar', corpo); fecharModal(); status(`Intervalo de ${t.nome || '?'} salvo.`); carregarDia(!$('#painel').hidden); }
+    try { await api('POST', '/api/gestao/escala/intervalos/salvar', corpo); fecharModal(); status(`Intervalo de ${nomeVisivel(t.nome) || '?'} salvo.`); carregarDia(!$('#painel').hidden); }
     catch (e) { falhou(e); }
   };
   $('#pz-tirar').onclick = () => gravar('', '');
@@ -974,7 +1019,7 @@ async function aplicarDescanso(id, slot) {
   const novo = [horaDe(ini), horaDe(fim)], outro = outra ? [horaDe(outra.ini), horaDe(outra.fim)] : ['', ''];
   aplicandoDescanso = true;
   await gravarDescansos(t, n, novo, outro,
-    `☕ ${n}º descanso de ${t.nome || '?'}: ${novo[0]}–${novo[1]}${fim - ini < dur ? ' (encurtado para caber)' : ''}. Arraste ou clique nele para mudar.`);
+    `☕ ${n}º descanso de ${nomeVisivel(t.nome) || '?'}: ${novo[0]}–${novo[1]}${fim - ini < dur ? ' (encurtado para caber)' : ''}. Arraste ou clique nele para mudar.`);
   aplicandoDescanso = false;
 }
 function escolherPosicaoParaEscalar() {
@@ -1028,7 +1073,7 @@ function mostrarGuia(lt, x, y, texto) {
 function esconderGuia() { const g = document.querySelector('#vista-linha .lt-guia'); if (g) g.style.display = 'none'; }
 $('#vista-linha').addEventListener('mousemove', e => {
   if (S.ltArrasto) return;
-  const lt = e.target.closest('.lt'), trilho = lt && lt.querySelector('.trilho');
+  const lt = e.target.closest('.lt'), trilho = lt && (lt.querySelector('.trilho') || lt.querySelector('.nums'));  // tudo recolhido: régua pelos números
   if (!lt || !trilho) return;
   const tr = trilho.getBoundingClientRect(), x = e.clientX - tr.left;
   const num = e.target.closest('.nums span');
@@ -1121,7 +1166,7 @@ async function soltarArrasto(e) {
     if (A.valor[0] === p.ini) return desenharLinha();
     const outra = f.pausas.find(x => x.n !== A.n);
     await gravarDescansos(t, A.n, [horaDe(A.valor[0]), horaDe(A.valor[1])], outra ? [horaDe(outra.ini), horaDe(outra.fim)] : ['', ''],
-                          `☕ ${A.n}º descanso de ${t.nome || '?'}: ${horaDe(A.valor[0])}–${horaDe(A.valor[1])}.`);
+                          `☕ ${A.n}º descanso de ${nomeVisivel(t.nome) || '?'}: ${horaDe(A.valor[0])}–${horaDe(A.valor[1])}.`);
   } else {
     const atual = A.tipo === 'ent' ? f.ent : f.sai;
     if (A.valor === atual) return desenharLinha();
@@ -1173,7 +1218,7 @@ async function abrirEspalhar(setor) {
           ${min(r.depois.falta_min - r.depois.falta_desc_min)} por falta de gente (sem ninguém descansando): só escalando mais alguém.</td></tr>` : ''}
       </tbody></table>
       ${r.mudancas.length ? `<div class="tabela-rolagem"><table class="grade"><thead><tr><th>Pessoa</th><th>Turno</th><th>Descanso agora</th><th>Vai ficar</th></tr></thead><tbody>
-        ${r.mudancas.map(m => `<tr><td>${esc(m.nome)}</td><td class="h">${esc(m.entrada)}–${esc(m.saida)}</td><td>${esc(m.antes)}</td>
+        ${r.mudancas.map(m => `<tr><td>${esc(nomeVisivel(m.nome))}</td><td class="h">${esc(m.entrada)}–${esc(m.saida)}</td><td>${esc(m.antes)}</td>
           <td class="mudou"><b>${esc(m.depois)}</b></td></tr>`).join('')}</tbody></table></div>`
         : '<div class="n-ok">✅ Os descansos deste setor já estão bem espalhados: nada para mudar.</div>'}`;
     $('#esp-ok').disabled = !r.mudancas.length;
@@ -1226,7 +1271,7 @@ function imprimirLinha() {
         const e = estado(f, L.ini + i * 30);
         return e === 'w' ? `<td class="s" style="background:${L.cor[setor]}"></td>` : e === 'p' ? '<td class="s p">P</td>' : '<td class="s"></td>';
       }).join('');
-      linhas.push(`<tr><td><b>${esc(t.nome || '(sem pessoa)')}</b></td><td>${esc(p.nome)}</td><td>${esc(t.entrada)}</td><td>${esc(t.saida)}</td>${cel}</tr>`);
+      linhas.push(`<tr><td><b>${esc(t.nome ? nomeVisivel(t.nome) : '(sem pessoa)')}</b></td><td>${esc(p.nome)}</td><td>${esc(t.entrada)}</td><td>${esc(t.saida)}</td>${cel}</tr>`);
     }
   }
   const nums = (vals, minimo) => vals.map((v, i) => `<td colspan="2" class="n ${minimo != null && v < minimo && L.total[i] > 0 ? 'baixo' : ''}">${v}</td>`).join('');
@@ -1319,11 +1364,38 @@ function abrirPainel(posId) {
 // [PRESENÇA] resposta do link da 📱 confirmação de escala
 const PRESENCA = {confirmado: ['✅', 'Confirmou presença'], pendente: ['⏳', 'Recebeu o link e ainda não respondeu'],
                   recusado: ['❌', 'Avisou que NÃO vem']};
-function iconePresenca(t) {
+function dicaPresenca(t) {
   const c = t.confirmacao, m = c && PRESENCA[c.status];
+  return m ? m[1] + (c.quando ? ` (${c.quando})` : '') + (c.motivo ? `: ${c.motivo}` : '') : '';
+}
+function iconePresenca(t) {
+  const dica = dicaPresenca(t);
+  return dica ? `<span class="presenca" title="${esc(dica)}" aria-label="${esc(dica)}">${PRESENCA[t.confirmacao.status][0]}</span> ` : '';
+}
+// [NOMES CLAROS] na linha do tempo o ✅/⏳/❌ tem lugar fixo (quem não recebeu o link fica com o lugar vazio): os nomes alinham.
+// Dia em que ninguém recebeu o link: sem a coluna (comLugar = false), o nome ganha o espaço.
+function presencaLinha(t, comLugar) {
+  const dica = dicaPresenca(t);
+  if (dica) return `<span class="pres presenca" title="${esc(dica)}" aria-label="${esc(dica)}">${PRESENCA[t.confirmacao.status][0]}</span>`;
+  return comLugar ? '<span class="pres" aria-hidden="true"></span>' : '';
+}
+// [NOMES CLAROS] a cor do setor misturada com branco (p = quanto da cor): o fundo clarinho do bloco (sem depender de color-mix)
+function tingir(hex, p) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
   if (!m) return '';
-  const dica = m[1] + (c.quando ? ` (${c.quando})` : '') + (c.motivo ? `: ${c.motivo}` : '');
-  return `<span class="presenca" title="${esc(dica)}" aria-label="${esc(dica)}">${m[0]}</span> `;
+  const n = parseInt(m[1], 16), c = k => Math.round(255 - (255 - ((n >> k) & 255)) * p);
+  return `rgb(${c(16)}, ${c(8)}, ${c(0)})`;
+}
+// [NOMES CLAROS] nome cadastrado TODO EM MAIÚSCULAS aparece como "Rosangela Lisboa de Oliveira" (só na tela e na impressão;
+// o cadastro não muda). Nome com alguma minúscula fica como está.
+const MINUSCULAS_NOME = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+const ROMANOS_NOME = /^(i{1,3}|iv|vi{0,3}|ix|x)$/;                  // "João Paulo II"
+function nomeVisivel(nome) {
+  const n = String(nome || '').normalize('NFC').trim();
+  if (n.toLocaleLowerCase('pt-BR') === n || n.toLocaleUpperCase('pt-BR') !== n) return n;
+  return n.toLocaleLowerCase('pt-BR').split(/\s+/).map((w, i) => i && MINUSCULAS_NOME.has(w) ? w
+    : i && ROMANOS_NOME.test(w) ? w.toLocaleUpperCase('pt-BR')
+    : w.replace(/(^|[^\p{L}\p{M}])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('pt-BR'))).join(' ');
 }
 function fecharPainel() {
   fecharListaPessoas();

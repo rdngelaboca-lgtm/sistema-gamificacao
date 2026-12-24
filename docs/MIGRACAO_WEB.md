@@ -722,6 +722,16 @@ A escala continua por posição (mapa, fixos, regras e envios iguais); a linha d
   se a escala mudou depois da prévia, não aplica nada. **↔️ Arrastar** o descanso (de 15 em 15 min, sem sair do turno nem
   cruzar o outro) e as **pontas da barra** (entrada/saída, sem deixar descanso fora do turno). Rotas:
   `POST /api/gestao/escala/descansos/espalhar` (prévia) e `/descansos/aplicar` (grava ou desfaz, tudo ou nada).
+- **Nomes mais claros (12/2026)**: cada setor é um **bloco** com a cor dele (fundo clarinho e faixa à esquerda; título maior
+  com ▾/▸ e "N pessoas"); cada pessoa é uma linha inteira que acende ao passar o mouse (do nome até a barra); o ✅/⏳/❌ da
+  presença fica numa coluna só dele (quem não recebeu o link fica com o lugar vazio), então **os nomes alinham**, e a
+  legenda explica os sinais; o 📌 (fixo) vai depois do nome; nome comprido quebra em 2 linhas; nome cadastrado **TODO EM
+  MAIÚSCULAS** aparece como "Rosangela Lisboa de Oliveira" (só na tela e na folha impressa: o cadastro não muda; nome com
+  alguma minúscula fica como está; também nos avisos ⚖️/☕ e na prévia do 🪄); no celular (ou com o painel aberto) a 1ª
+  coluna fica parada quando a régua rola: nome, título do setor, "Colaborador" e os rótulos "X na loja" tampam as horas
+  que passam por baixo. O "(mín. 2)" saiu de cada linha da contagem e aparece uma vez só, sobre a régua de baixo ("Na
+  loja (mín. 2 por setor)"). O ✅/⏳/❌ só reserva lugar quando alguém do dia recebeu o link. O fundo clarinho é calculado
+  no JS (`tingir`), sem depender de `color-mix`. Só visual (`templates/gestao.html`, marcado `[NOMES CLAROS]`).
 - **Contagem por hora**, embaixo: quantos de cada setor e o total na loja em cada hora — o MENOR número dentro da hora
   (quem está no intervalo não conta), para um buraco de 30 min não sumir. **Vermelho = menos de 2 no setor** (o mesmo
   número para todos os setores, como pediu o Rodrigo; só nas horas em que tem alguém na loja). Venda por hora: ainda não
