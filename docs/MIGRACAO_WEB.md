@@ -659,11 +659,20 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   web), o webhook devolve a conversa para esperando. Tempo de espera na tela e no aviso do grupo: "12 min · 2h15 ·
   1 dia · 3 dias" (`tempoEspera` / `_fmt_espera`).
 - **🍭 Picolés (12/2026):** cadastro único `picoles_v1` (`_cadastrar_picoles`, chamado no `garantir_tabelas`): na
-  tabela, a categoria **"Preço dos picolés"** (Unidade R$ 4,00 · Acima de 10 unidades (cada) R$ 3,00 — o preço da LOJA,
+  tabela, a categoria **"Preço dos picolés"** (Unidade R$ 4,00 · A partir de 10 unidades (cada) R$ 3,00 — o preço da LOJA,
   não o do 99Food; Frutas e Leite custam igual) e os sabores do 99Food como complemento sem preço (na mensagem sai só o
-  nome): **"Picolés de Frutas"** (13) e **"Picolés de Leite"** (12). Botão **Picolés** (Produtos, 2 fotos: frutas e
-  leite → manda o texto com o preço e todos os sabores, depois o álbum) com **+ Frutas** e **+ Leite** dentro (cada um:
-  a foto com o preço e os sabores do tipo na legenda). As fotos vêm de `static/atendimento/picoles/` (frutas.jpg,
+  nome): **"Picolés de Frutas"** (13) e **"Picolés de Leite"** (12). Botão **Picolés** (Produtos, 2 fotos, com
+  `[foto]` no texto → a foto das Frutas com o preço e os sabores de frutas na legenda, depois a do Leite com os de leite;
+  antes ia o texto inteiro e as 2 fotos soltas, sem dizer qual era qual) com **+ Frutas** e **+ Leite** dentro (cada
+  um: a foto com o preço e os sabores do tipo na legenda). **2ª versão `picoles_v2`** (`_atualizar_picoles_v2`, só no
+  banco que já tinha a 1ª): troca o texto do Picolés pelo novo e "Acima de 10 unidades (cada)" por "A partir de 10
+  unidades (cada)" (se o nome continua o de antes). O texto só é trocado se continua o da 1ª versão (`_comparavel`:
+  emoji, "?" e espaço não contam, por causa de coluna antiga; maiúscula e *negrito* contam) E as fotos continuam as do
+  cadastro, na ordem (`_mesma_foto`, byte a byte com `static/atendimento/picoles`: Frutas e depois Leite; senão os
+  sabores iriam na foto errada). O nome do botão não importa ("🍭 Picolés" também). O log diz o que fez (ou "ficou
+  como está (foi mudado à mão)" / "(as fotos dele foram mudadas à mão)"). Marca primeiro (API e agendador juntos não
+  fazem 2 vezes); cadastro novo já marca `picoles_v1` e `picoles_v2` juntos (a atualização só roda depois de existir o
+  `picoles_v1`). As fotos vêm de `static/atendimento/picoles/` (frutas.jpg,
   leite.jpg) e são copiadas para `fotos_clientes/` com nome novo. Mudou o preço? Só em "Preço dos picolés" (os 3
   botões usam). Acabou um sabor? Desmarca "tem hoje". Não repete o que já existe (categoria com o mesmo nome / botão
   "Picolés" criado à mão) e não volta se apagar. A marca é gravada primeiro: API e agendador subindo juntos não
@@ -673,6 +682,18 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   diz qual foto ("…falta a foto (ou veio com defeito)… Baixe de novo e reinicie.") e tenta de novo no próximo
   reinício. Item com preço 0 (ex.: sabor sem "complemento") sai só com o nome, nunca "R$ 0,00". Recheados: ainda não
   (falta a lista).
+- **[foto] no texto do botão (12/2026):** uma linha só com `[foto]` (maiúscula ou não, espaço em volta pode) =
+  a vez da próxima foto, com o texto de baixo como legenda (`_partes_foto` / `_envios_botao`): o texto antes da 1ª
+  `[foto]` vai sozinho; `[foto]` a mais que fotos → o texto vai sem foto; foto a mais que `[foto]` → no fim, sem
+  legenda (álbum). Sem `[foto]`: igual a antes. Legenda acima de 1000 letras: a foto e depois o texto (o
+  `clientes.enviar_para` já faz). Botão que não manda nada (só `[foto]`, sem foto): o editor não deixa salvar e a
+  prévia avisa; um que já esteja assim no banco → 409 "sem texto e sem foto" ao clicar. Editor: marcador `[foto]`
+  (entra sozinho na linha) e a prévia na ordem em que o cliente recebe (`/previa` devolve `antes` e `legendas`).
+  Lateral: os botões só são refeitos quando muda alguma coisa (a página pergunta a cada 3 s; refazer sempre fazia
+  perder o clique que caía bem na hora); foto da lateral que não carregou faz refazer na próxima busca (tenta de
+  novo). Conversa: quem estava no fim continua no fim enquanto as fotos chegam (`irProFim`/`seguirFotos`; a foto só
+  ganha altura quando chega e a resposta do cliente ficava escondida embaixo); `#mensagens` tem `overflow-anchor:
+  none` (sem isso o próprio navegador mexe na rolagem quando a foto chega e parece que a pessoa rolou).
 - **Tabela aberta desde antes (12/2026):** o 💾 Salvar tabela manda `vistos` (os itens que a tabela da página mostrava,
   `S.tabelaVistos`); o servidor só apaga destes. Se o banco tem item que a página não via (outro computador ou uma
   atualização, como os picolés) → 409 "Entraram itens novos na tabela… Atualize a página e faça a mudança de novo." e nada

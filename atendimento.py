@@ -11,10 +11,13 @@
 #     do 99Food): no texto do botão, [Monte seu Açaí] vira a lista da categoria, só com o que tem hoje;
 #   - [CARDÁPIO] o botão pode levar várias fotos (ex.: 📖 Cardápio com as páginas): vai o texto e depois as fotos,
 #     uma depois da outra, na ordem (o WhatsApp do cliente junta num álbum);
+#   - [FOTO] uma linha só com [foto] no texto do botão: a próxima foto vai ali, com o texto de baixo como legenda
+#     (ex.: 🍭 Picolés = a foto das Frutas com os sabores de frutas, depois a do Leite com os de leite);
 #   - a gestão vê as conversas, quem atendeu e o tempo de resposta; cliente esperando resposta há mais de
 #     X minutos gera um aviso no grupo da gestão (tipo 💬 Atendimento em 📣 Avisos).
 # O PIN usa a mesma conta (e o mesmo bloqueio depois de erros) do app de compras.
 # ==============================================================================
+import filecmp
 import hmac
 import logging
 import math
@@ -90,7 +93,7 @@ DENTRO_INICIAIS = [('Complementos', 'Açaí')]
 # [PICOLÉS] cadastrados uma vez só, ao reiniciar depois de instalar: os sabores do 99Food e o preço da LOJA (não o do 99Food).
 # Os sabores ficam como "complemento" sem preço (na mensagem sai só o nome; desmarque "tem hoje" no que acabou) e o preço
 # fica numa categoria só, que os 3 botões usam: mudou o preço? Muda só em "Preço dos picolés".
-PICOLES_PRECO = ('Preço dos picolés', [('Unidade', '4.00'), ('Acima de 10 unidades (cada)', '3.00')])
+PICOLES_PRECO = ('Preço dos picolés', [('Unidade', '4.00'), ('A partir de 10 unidades (cada)', '3.00')])
 PICOLES_SABORES = [
     ('Picolés de Frutas', ['Abacaxi', 'Abacaxi com hortelã', 'Açaí', 'Groselha', 'Laranja c/ Acerola', 'Limão', 'Maracujá',
                            'Melancia', 'Melão', 'Minissaia', 'Morango', 'Tangerina', 'Uva']),
@@ -98,17 +101,23 @@ PICOLES_SABORES = [
                           'Doce de Leite', 'Flocos', 'Leite Condensado', 'Maracujá ao Leite', 'Milho Verde ao Leite',
                           'Morango ao Leite', 'Torta Alemã']),
 ]
-# (nome, fotos de static/atendimento/picoles, texto); o 1º é o de fora (o cartão), os outros ficam dentro dele (+ Frutas, + Leite)
+# (nome, fotos de static/atendimento/picoles, texto); o 1º é o de fora (o cartão), os outros ficam dentro dele (+ Frutas, + Leite).
+# [FOTO] No Picolés, cada [foto] é a vez da próxima foto, com o texto de baixo: a das Frutas com os sabores de frutas,
+# depois a do Leite com os de leite (antes iam o texto inteiro e as 2 fotos soltas, sem dizer qual era qual).
 PICOLES_BOTOES = [
     ('Picolés', ['frutas.jpg', 'leite.jpg'],
-     "Olá, {nome}! 🍭 Nossos picolés:\n[Preço dos picolés]\n\n🍓 Frutas:\n[Picolés de Frutas]\n\n🥛 Leite:\n[Picolés de Leite]\n\n"
-     "Quais sabores e quantos de cada você quer? 😋"),
+     "[foto]\nOlá, {nome}! 🍭 Nossos picolés\n[Preço dos picolés]\n\n🍓 Frutas:\n[Picolés de Frutas]\n"
+     "[foto]\n🥛 Leite:\n[Picolés de Leite]\n\nQuais sabores e quantos de cada você quer? 😋"),
     ('Frutas', ['frutas.jpg'],
      "🍓 Picolés de Frutas\n[Preço dos picolés]\n\nSabores de hoje:\n[Picolés de Frutas]\n\nQuais sabores e quantos de cada você quer? 😋"),
     ('Leite', ['leite.jpg'],
      "🥛 Picolés de Leite\n[Preço dos picolés]\n\nSabores de hoje:\n[Picolés de Leite]\n\nQuais sabores e quantos de cada você quer? 😋"),
 ]
 PASTA_PICOLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'picoles')
+# [PICOLÉS v2] como a 1ª versão cadastrou (para trocar no banco que já tinha os picolés, só se ninguém mexeu)
+PICOLES_V1_TEXTO_PAI = ("Olá, {nome}! 🍭 Nossos picolés:\n[Preço dos picolés]\n\n🍓 Frutas:\n[Picolés de Frutas]\n\n🥛 Leite:\n"
+                        "[Picolés de Leite]\n\nQuais sabores e quantos de cada você quer? 😋")
+PICOLES_V1_ITEM = ('Acima de 10 unidades (cada)', 'A partir de 10 unidades (cada)')
 
 _tabelas_ok = False
 _trava = threading.Lock()
@@ -265,10 +274,74 @@ def garantir_tabelas():
         conn.commit()
         cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v1'")
         if not cur.fetchone():
-            _cadastrar_picoles(conn, cur)
+            _cadastrar_picoles(conn, cur)                 # já cadastra do jeito novo (marca picoles_v1 e picoles_v2)
+        else:
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v2'")
+            if not cur.fetchone():
+                _atualizar_picoles_v2(conn, cur)
         _tabelas_ok = True
     finally:
         conn.close()
+
+
+def _comparavel(texto):
+    """[PICOLÉS v2] O texto para saber se continua o mesmo: sem emoji (o banco antigo pode ter trocado por "?"), sem "?" e
+    sem espaço. Maiúscula e *negrito* contam: quem mudou isso à mão mudou o texto."""
+    t = unicodedata.normalize('NFC', str(texto or ''))
+    return ''.join(ch for ch in t if ord(ch) <= 0xFFFF and ch not in '?\ufe0f\u200d' and not ch.isspace())
+
+
+def _mesma_foto(nome_foto, arquivo_picoles):
+    """[PICOLÉS v2] A foto do botão é a mesma (byte a byte) que veio na instalação? (a ordem ou a foto foi mudada à mão?)"""
+    import clientes
+    try:
+        return filecmp.cmp(os.path.join(clientes.PASTA_FOTOS, os.path.basename(str(nome_foto))),
+                           os.path.join(PASTA_PICOLES, arquivo_picoles), shallow=False)
+    except OSError:
+        return False
+
+
+def _atualizar_picoles_v2(conn, cur):
+    """[PICOLÉS v2] Uma vez só, no banco que já tinha os picolés da 1ª versão: o botão Picolés passa a mandar cada foto
+    com os seus sabores ([foto] no texto) e o preço de 10 diz "A partir de 10". Só troca o que continua como foi
+    cadastrado: texto, item ou fotos mudados à mão (até a ordem das fotos: a 1ª [foto] é a das Frutas) ficam como estão.
+    Se der errado, desfaz e tenta de novo ao reiniciar."""
+    try:
+        # a marca vai PRIMEIRO: API e agendador subindo juntos não fazem duas vezes (a chave não repete)
+        cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('picoles_v2', ?)", _agora().isoformat())
+        feito = []
+        velho, novo = PICOLES_V1_ITEM
+        cur.execute("SELECT ProdutoID FROM AtendimentoProdutos WHERE Categoria = ? AND Nome = ?", PICOLES_PRECO[0], velho)
+        for (pid,) in cur.fetchall():
+            cur.execute("UPDATE AtendimentoProdutos SET Nome = ? WHERE ProdutoID = ?", novo, pid)
+            feito.append(f'"{velho}" agora é "{novo}"')
+        lista = PICOLES_BOTOES[0][1]                      # a ordem das fotos do cadastro: a 1ª [foto] é a das Frutas
+        trocou = fotos_mudadas = 0
+        for b in _botoes(cur):                            # pelo texto (o nome pode ter mudado: "🍭 Picolés")
+            if b['pai_id'] is not None or _comparavel(b['texto']) != _comparavel(PICOLES_V1_TEXTO_PAI):
+                continue
+            if len(b['fotos']) == len(lista) and all(_mesma_foto(f, a) for f, a in zip(b['fotos'], lista)):
+                cur.execute("UPDATE AtendimentoBotoes SET Texto = ? WHERE BotaoID = ?", PICOLES_BOTOES[0][2], b['id'])
+                trocou += 1
+            else:
+                fotos_mudadas += 1
+        feito.append("o botão Picolés manda cada foto com os seus sabores" if trocou
+                     else "o texto do botão Picolés ficou como está (as fotos dele foram mudadas à mão)" if fotos_mudadas
+                     else "o texto do botão Picolés ficou como está (foi mudado à mão)")
+        conn.commit()
+        logger.info(f"[ATENDIMENTO] Picolés (2ª versão): {'; '.join(feito)}.")
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        try:                                              # o outro processo fez junto: não é erro
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v2'")
+            if cur.fetchone():
+                return
+        except Exception:
+            pass
+        logger.warning(f"[ATENDIMENTO] Picolés (2ª versão) não atualizados agora (tenta de novo ao reiniciar): {type(e).__name__}")
 
 
 def _foto_jpg_ok(caminho, maximo):
@@ -341,6 +414,9 @@ def _cadastrar_picoles(conn, cur):
                     cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
                                 "VALUES (?, 'produtos', ?, ?, ?, ?, 1, ?)", nome, texto, fs[0], ','.join(fs), k - 1, pai_id)
             logger.info(f"[ATENDIMENTO] Picolés: botão Picolés (+ Frutas, + Leite) criado com {len(fotos)} foto(s).")
+        cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v2'")
+        if not cur.fetchone():                            # já é a 2ª versão: a atualização não precisa rodar
+            cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('picoles_v2', ?)", _agora().isoformat())
         conn.commit()
         logger.info(f"[ATENDIMENTO] Picolés: {novos} item(ns) na tabela de preços.")
     except Exception as e:
@@ -656,6 +732,42 @@ def renderizar(texto, nome_cliente, produtos):
     return re.sub(r'\[([^\[\]\n]{1,60})\]', trocar, t).strip()
 
 
+# [FOTO] uma linha só com [foto] (maiúscula ou minúscula, com espaço em volta ou não)
+_RE_FOTO = re.compile(r'^[ \t]*\[[ \t]*foto[ \t]*\][ \t\r]*$', re.I | re.M)
+
+
+def _partes_foto(texto):
+    """[FOTO] (texto antes da 1ª [foto], [texto de cada foto]) ou None quando o texto não tem [foto] (vai inteiro)."""
+    pedacos = _RE_FOTO.split(str(texto or ''))
+    return (pedacos[0], pedacos[1:]) if len(pedacos) > 1 else None
+
+
+def _envios_botao(b, nome_cliente, produtos):
+    """O que o botão manda, na ordem: [(texto, foto)].
+    - sem [foto]: 1 foto = a foto com o texto de legenda; 2 ou mais = o texto e depois as fotos sem legenda (álbum);
+    - [FOTO] com [foto]: o texto de antes da 1ª [foto] vai sozinho (se tiver); cada [foto] é a próxima foto com o texto
+      de baixo como legenda; [foto] a mais que fotos = o texto vai sem foto; foto a mais que [foto] = vai no fim, sem
+      legenda."""
+    fotos = b['fotos']
+    partes = _partes_foto(b['texto'])
+    if partes is None:
+        texto = renderizar(b['texto'], nome_cliente, produtos)[:MAX_TEXTO_BOTAO]
+        if len(fotos) <= 1:
+            return [(texto, fotos[0] if fotos else None)]
+        return ([(texto, None)] if texto else []) + [('', f) for f in fotos]   # [CARDÁPIO] o texto e depois o álbum
+    antes, legendas = partes
+    envios = []
+    texto = renderizar(antes, nome_cliente, produtos)[:MAX_TEXTO_BOTAO]
+    if texto:
+        envios.append((texto, None))
+    for k, legenda in enumerate(legendas):
+        texto = renderizar(legenda, nome_cliente, produtos)[:MAX_TEXTO_BOTAO]
+        foto = fotos[k] if k < len(fotos) else None
+        if texto or foto:
+            envios.append((texto, foto))
+    return envios + [('', f) for f in fotos[len(legendas):]]
+
+
 def _lista_fotos(foto, fotos):
     """[CARDÁPIO] As fotos do botão, na ordem. Botão de antes (só a coluna Foto): a foto dele."""
     lista = [x.strip() for x in str(fotos or '').split(',') if x.strip()]
@@ -813,6 +925,8 @@ def salvar_botao(botao_id, dados, usuario):
     if not texto:
         raise ErroAtendimento("Escreva o texto da mensagem.")
     fotos = _fotos_do_botao(dados)
+    if not fotos and not _RE_FOTO.sub('', texto).strip():     # [FOTO] só "[foto]" e nenhuma foto: o botão não mandaria nada
+        raise ErroAtendimento("Escreva o texto da mensagem (só o [foto], sem foto, não manda nada).")
     foto = fotos[0] if fotos else None
     ativo = bool(dados.get('ativo', True))
     pai_id = dados.get('pai_id')
@@ -904,7 +1018,13 @@ def previa(dados):
         produtos = _produtos(conn.cursor())
     finally:
         conn.close()
-    return {'texto': renderizar(_texto_limpo(dados.get('texto'), 1500), dados.get('nome') or 'Maria', produtos)}
+    texto, nome = _texto_limpo(dados.get('texto'), 1500), dados.get('nome') or 'Maria'
+    r = {'texto': renderizar(texto, nome, produtos)}
+    partes = _partes_foto(texto)
+    if partes is not None:                          # [FOTO] cada foto com o seu texto (a página monta a prévia na ordem)
+        r['antes'] = renderizar(partes[0], nome, produtos)
+        r['legendas'] = [renderizar(x, nome, produtos) for x in partes[1]]
+    return r
 
 
 # ------------------------------------------------------------------------------
@@ -2010,12 +2130,10 @@ def enviar(cid, dados, usuario, agora=None):
             b = next((x for x in _botoes(cur) if x['id'] == botao_id), None)
             if not b or not b['ativo']:
                 raise ErroAtendimento("Esse botão não existe mais. Atualize a página.", 409)
-            texto = renderizar(b['texto'], c['nome'], _produtos(cur))[:MAX_TEXTO_BOTAO]
-            fotos = b['fotos']
-            if len(fotos) <= 1:
-                envios = [(texto, fotos[0] if fotos else None)]
-            else:                                   # [CARDÁPIO] o texto primeiro, depois as fotos sem legenda (viram álbum)
-                envios = ([(texto, None)] if texto else []) + [('', f) for f in fotos]
+            envios = [(t, f) for t, f in _envios_botao(b, c['nome'], _produtos(cur)) if t or f]
+            if not envios:
+                raise ErroAtendimento("Esse botão está sem texto e sem foto. Arrume em ✏️ Editar botões.", 409)
+            texto = next((t for t, _ in envios if t), '')
         else:
             texto = _texto_limpo(dados.get('texto'), MAX_TEXTO + 1)
             if len(texto) > MAX_TEXTO:

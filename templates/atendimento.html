@@ -118,7 +118,8 @@
   .chat-topo .quem b { font-size: 15px; }
   .btn.peq { padding: 4px 10px; font-size: 13px; }
   #aviso-outro { background: var(--laranja-claro); color: #7A2E05; padding: 6px 12px; font-size: 13px; }
-  #mensagens { flex: 1; overflow-y: auto; background: #EEF2F1; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  #mensagens { flex: 1; overflow-y: auto; background: #EEF2F1; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    overflow-anchor: none; }   /* [FOTO] o navegador não mexe na rolagem sozinho quando a foto chega (quem cuida é o irProFim) */
   .msg { display: flex; }
   .msg.loja { justify-content: flex-end; }
   .msg.sistema { justify-content: center; }
@@ -154,6 +155,7 @@
   .fotos-ed .acoes button { border: 1px solid var(--linha); background: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; }
   .fotos-ed .acoes button[disabled] { opacity: .35; cursor: default; }
   .previa-zap.coluna { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .prev-partes { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 100%; }
   .balao audio, .balao video { max-width: 280px; }
   .lida { color: #1565C0; font-weight: 700; }
   #form-msg { display: flex; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--linha2); align-items: flex-end; }
@@ -206,7 +208,8 @@
   .bolinha.on { background: #0E8A5F; }
   .linha-b { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linha2); }
   .linha-b .n { flex: 1; font-weight: 600; }
-  .marcador { border: 1px dashed var(--roxo-linha); background: var(--roxo-claro); color: var(--roxo); border-radius: 999px; padding: 3px 9px; font-size: 13px; }
+  .marcador { border: 1px dashed var(--roxo-linha); background: var(--roxo-claro); color: var(--roxo); border-radius: 999px; padding: 3px 9px; font-size: 13px;
+    display: inline-block; margin: 2px 0; line-height: 1.35; }   /* [FOTO] em linha-bloco: quando quebra a linha, um não fica por cima do outro */
   .previa-zap { background: #EEF2F1; border-radius: 12px; padding: 12px; display: flex; justify-content: flex-end; }
   .previa-zap .balao { background: #DDF3EE; border: 1px solid #BFE5DC; max-width: 100%; }
 
@@ -648,6 +651,9 @@ const ICONE = {enviando: '🕓', enviada: '✓', entregue: '✓✓', lida: '<spa
 const ORDEM_ST = ['enviando', 'enviada', 'entregue', 'lida'];
 const AUTOMATICAS = ['📅 Agenda', '🕐 Horário', 'Automática'];      // mandadas pelo sistema: não são "alguém respondeu"
 const nFotos = b => (b && b.fotos ? b.fotos.length : 0);
+// [FOTO] o texto do botão tem uma linha só com [foto]? (cada foto vai com o texto de baixo)
+const temFoto = t => /^[ \t]*\[[ \t]*foto[ \t]*\][ \t\r]*$/im.test(String(t || ''));
+const dicaFotos = b => temFoto(b.texto) ? `Manda as ${nFotos(b)} fotos, cada uma com o seu texto` : `Manda o texto e as ${nFotos(b)} fotos, na ordem`;
 const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // [CARDÁPIO] fotos sem texto, seguidas, da mesma pessoa e no mesmo minuto (ex.: as páginas do cardápio): um quadro só.
 // A que não foi fica sozinha, com o "Mandar de novo".
@@ -704,10 +710,20 @@ function desenharConversa(r) {
     S.chaveMsgs = chave;
     caixa.innerHTML = blocosMensagens(r.mensagens).map(b => (b.album ? htmlAlbum(b.album) : htmlMensagem(b.msg))).join('')
       || '<div class="vazio">Sem mensagens ainda.</div>';
-    if (noFim) caixa.scrollTop = caixa.scrollHeight;
+    if (noFim) { irProFim(caixa); seguirFotos(caixa); }
   }
   desenharCliente(c, r.cliente);
   desenharBotoes();
+}
+// [FOTO] a foto só ganha altura quando chega, depois do texto: quem estava no fim da conversa continua no fim enquanto as
+// fotos chegam (senão a resposta do cliente ficava escondida embaixo). Se a pessoa rolou nesse meio tempo (a conversa não
+// está mais onde a página pôs), fica onde ela deixou.
+function irProFim(caixa) { caixa.scrollTop = caixa.scrollHeight; S.fimEm = caixa.scrollTop; }
+function seguirFotos(caixa) {
+  const ajeita = () => { if (Math.abs(caixa.scrollTop - S.fimEm) < 2) irProFim(caixa); };
+  caixa.querySelectorAll('img').forEach(i => {
+    if (!i.complete) { i.addEventListener('load', ajeita, {once: true}); i.addEventListener('error', ajeita, {once: true}); }
+  });
 }
 // [CENTRAL v2] só redesenha quando muda (a página pergunta a cada 3 s: não pode apagar o que o atendente está digitando)
 function desenharCliente(c, cli) {
@@ -847,18 +863,21 @@ function dentroDe(b) { return S.cardapio.botoes.filter(x => x.ativo && x.pai_id 
 function desenharBotoes() {
   if (!S.cardapio) return;
   const sem = !S.aberta ? 'disabled' : '';
-  const dica = b => esc(nFotos(b) > 1 ? `Manda o texto e as ${nFotos(b)} fotos, na ordem` : b.foto ? 'Manda a foto e o texto' : 'Manda o texto');
+  const dica = b => esc(nFotos(b) > 1 ? dicaFotos(b) : b.foto ? 'Manda a foto e o texto' : 'Manda o texto');
   const mais = (b, g) => `<button type="button" class="bt ${g} mais" data-botao="${b.id}" ${sem} title="${dica(b)}">+ ${esc(b.nome)}</button>`;
   const existe = id => S.cardapio.botoes.some(x => x.id === id);
   const principais = g => S.cardapio.botoes.filter(b => b.ativo && b.grupo === g && !(b.pai_id && existe(b.pai_id)));
   // [CENTRAL v2] 🍧 produtos na lateral direita: cartão com a foto e os "+" de dentro (ex.: + Complementos no Açaí)
   const prods = principais('produtos');
-  $('#produtos').innerHTML = prods.length ? `<span class="tit">🍧 PRODUTOS</span>${prods.map(b => `<div class="prod">
+  // [FOTO] a página pergunta a cada 3 s e chama esta função: só troca os botões quando muda alguma coisa. Trocar sempre
+  // fazia perder o clique que caía bem na hora (apertou num botão, soltou no novo: o navegador não conta como clique)
+  const hp = prods.length ? `<span class="tit">🍧 PRODUTOS</span>${prods.map(b => `<div class="prod">
       <button type="button" class="bt produtos" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto_url
         ? `<img src="${esc(b.foto_url)}" alt="">` : ''}<span>${esc(b.nome)}</span>${nFotos(b) > 1 ? `<span class="qtd-fotos">${nFotos(b)} fotos</span>` : ''}</button>
       ${dentroDe(b).length ? `<div class="dentro">${dentroDe(b).map(x => mais(x, 'produtos')).join('')}</div>` : ''}</div>`).join('')}
     ${sem ? '<div class="mini suave">Abra uma conversa para mandar.</div>' : ''}` : '';
-  $('#botoes').innerHTML = GRUPOS.filter(([g]) => g !== 'produtos').map(([g, tit]) => {
+  if (hp !== S.htmlProdutos) { S.htmlProdutos = hp; $('#produtos').innerHTML = hp; }
+  const hb = GRUPOS.filter(([g]) => g !== 'produtos').map(([g, tit]) => {
     const bs = principais(g);
     if (!bs.length) return '';
     const cor = {entrega: '#0B5A52', andamento: 'var(--ambar)'}[g];
@@ -866,19 +885,26 @@ function desenharBotoes() {
       `<button type="button" class="bt ${g}" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto ? '📷 ' : ''}${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)})` : ''}</button>`
       + dentroDe(b).map(x => mais(x, g)).join('')).join('')}</div></div>`;
   }).join('') + (S.eu && S.eu.editar ? '<button type="button" class="btn peq" id="b-editar-botoes" style="margin-left:auto" title="Editar botões e preços">✏️ Editar botões</button>' : '');
+  if (hb !== S.htmlBotoes) { S.htmlBotoes = hb; $('#botoes').innerHTML = hb; }
   const ed = $('#b-editar-botoes');
   if (ed) ed.onclick = () => irPara('botoes');
   desenharSugestao(S.aberta && S.conversa && S.conversa.conversa.id === S.aberta ? S.conversa : null);
 }
 $('#produtos').addEventListener('click', e => mandarBotao(e));
 $('#botoes').addEventListener('click', e => mandarBotao(e));
+// [FOTO] foto da lateral que não carregou (internet caiu, servidor reiniciando): a próxima busca (3 s) refaz os botões e ela
+// tenta de novo (antes a lateral era refeita sempre; agora só quando muda)
+['#produtos', '#botoes'].forEach(s => $(s).addEventListener('error', e => {
+  if (e.target.tagName === 'IMG') S.htmlProdutos = S.htmlBotoes = null;
+}, true));
 async function mandarBotao(e) {
   const b = e.target.closest('[data-botao]');
   if (!b || b.disabled) return;
   const bt = S.cardapio.botoes.find(x => x.id === +b.dataset.botao);
   b.disabled = true;
   const r = await enviar({botao_id: +b.dataset.botao});
-  if (r) status(`"${bt ? bt.nome : 'Botão'}" enviado.` + (r.fotos > 1 ? ` O texto e as ${r.fotos} fotos vão saindo, uma depois da outra.` : ''));
+  if (r) status(`"${bt ? bt.nome : 'Botão'}" enviado.` + (r.fotos > 1 ? (bt && temFoto(bt.texto)
+    ? ` As ${r.fotos} fotos vão saindo, uma depois da outra, cada uma com o seu texto.` : ` O texto e as ${r.fotos} fotos vão saindo, uma depois da outra.`) : ''));
   b.disabled = !S.aberta;
 }
 
@@ -911,14 +937,14 @@ function desenharSugestao(r) {
   let html = '';
   if (pedido && S.sugestaoFechada !== chave && (b || (S.eu && S.eu.editar))) {
     html = (b ? `💡 O cliente pediu o cardápio. <button type="button" class="bt produtos" data-botao="${b.id}" title="${esc(nFotos(b) > 1
-        ? `Manda o texto e as ${nFotos(b)} fotos, na ordem` : 'Manda o botão')}">📖 Mandar: ${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)} fotos)` : ''}</button>`
+        ? dicaFotos(b) : 'Manda o botão')}">📖 Mandar: ${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)} fotos)` : ''}</button>`
       : '💡 O cliente pediu o cardápio. Para mandar com um clique, crie o botão "Cardápio" com as fotos das páginas em ✏️ Editar botões.')
       + `<button type="button" class="x" data-fechar="${esc(chave)}" title="Esconder este aviso" aria-label="Esconder este aviso">×</button>`;
   }
   if (html === S.htmlSugestao) return;          // a página pergunta a cada 3 s: só redesenha quando muda
   const caixa = $('#mensagens'), noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
   S.htmlSugestao = html; el.innerHTML = html; el.hidden = !html;
-  if (noFim) caixa.scrollTop = caixa.scrollHeight;   // o aviso não cobre a última mensagem (o próprio pedido)
+  if (noFim) irProFim(caixa);                        // o aviso não cobre a última mensagem (o próprio pedido)
 }
 $('#sugestao').addEventListener('click', e => {
   const x = e.target.closest('[data-fechar]');
@@ -1084,6 +1110,7 @@ function editarBotao(b) {
             ${temDentro ? '<span class="mini suave" style="font-weight:400">Este botão tem outros dentro dele.</span>' : ''}</label>
           <label>Texto da mensagem<textarea id="eb-texto" rows="7" maxlength="1500">${esc(atual.texto)}</textarea></label>
           <div class="mini suave">Toque para pôr no texto: <span class="marcador" data-por="{nome}" role="button" tabindex="0">{nome}</span> (o nome do cliente)
+            <span class="marcador" data-por="[foto]" data-linha="1" role="button" tabindex="0" title="A próxima foto vai aqui, com o texto de baixo">[foto]</span> (a próxima foto, com o texto de baixo)
             ${S.cardapio.categorias.map(c => `<span class="marcador" data-por="[${esc(c)}]" role="button" tabindex="0">[${esc(c)}]</span>`).join(' ')}
             — a categoria vira a lista com os preços, só com o que tem hoje.</div>
           <div><span class="mini" style="font-weight:700;color:var(--suave)">Fotos que vão junto <span id="eb-fotos-n"></span></span>
@@ -1092,20 +1119,48 @@ function editarBotao(b) {
               <label class="btn" style="flex-direction:row" id="eb-escolher">+ Escolher fotos<input type="file" accept="image/*" id="eb-arquivo" multiple hidden></label>
               <button type="button" class="btn" id="eb-sem-foto" hidden>Tirar todas</button></div>
             <div class="mini suave" style="margin-top:4px">Até ${maxFotos}. Para o 📖 cardápio, escolha as páginas todas de uma vez
-              (entram na ordem do nome do arquivo; ← → mudam a ordem). Com 2 ou mais, vai o texto e depois as fotos.</div></div>
+              (entram na ordem do nome do arquivo; ← → mudam a ordem). Com 2 ou mais, vai o texto e depois as fotos.
+              Para cada foto ir com o seu texto embaixo, ponha <b>[foto]</b> numa linha antes do texto dela (a 1ª [foto] é a 1ª foto).</div></div>
           <label class="check"><input type="checkbox" id="eb-ativo" ${atual.ativo ? 'checked' : ''}> Aparece na central</label>
         </div>
         <div><span class="mini" style="font-weight:700;color:var(--suave)">Como o cliente recebe (com "Maria")</span>
-          <div class="previa-zap coluna" style="margin-top:4px"><div class="balao"><img id="eb-prev-img" alt="" hidden><div class="txt" id="eb-previa"></div></div>
-            <div class="balao" id="eb-prev-album" hidden><div class="album"></div></div></div></div>
+          <div class="previa-zap coluna" style="margin-top:4px"><div class="balao" id="eb-prev-um"><img id="eb-prev-img" alt="" hidden><div class="txt" id="eb-previa"></div></div>
+            <div class="balao" id="eb-prev-album" hidden><div class="album"></div></div>
+            <div id="eb-prev-partes" class="prev-partes" hidden></div></div></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn prim" type="submit">💾 Salvar botão</button>
         ${b ? '<button class="btn perigo" type="button" id="eb-apagar">Apagar botão</button>' : ''}</div>
     </form>`);
-  let idPrev = null;
+  let idPrev = null, ultPrev = {texto: ''};
   const prev = () => { clearTimeout(idPrev); idPrev = setTimeout(async () => {
-    try { $('#eb-previa').textContent = (await api('POST', '/api/atendimento/previa', {texto: $('#eb-texto').value})).texto; } catch (e) {}
+    try { ultPrev = await api('POST', '/api/atendimento/previa', {texto: $('#eb-texto').value}); desenharPrevia(); } catch (e) {}
   }, 300); };
+  // prévia: 1 foto = foto com o texto embaixo (legenda); 2 ou mais = o texto e depois as fotos (o álbum).
+  // [FOTO] com [foto] no texto: o texto de antes (se tiver), cada foto com o seu texto e as fotos que sobram, sem texto
+  const desenharPrevia = () => {
+    const n = fotos.length, partes = Array.isArray(ultPrev.legendas);
+    $('#eb-prev-um').hidden = partes;
+    $('#eb-prev-partes').hidden = !partes;
+    $('#eb-previa').textContent = partes ? '' : (ultPrev.texto || '');
+    $('#eb-prev-img').hidden = partes || n !== 1;
+    if (!partes && n === 1) $('#eb-prev-img').src = fotos[0].url;
+    $('#eb-prev-album').hidden = partes || n < 2;
+    $('#eb-prev-album .album').style.cssText = colunasAlbum(n);
+    $('#eb-prev-album .album').innerHTML = partes || n < 2 ? '' : fotos.map((f, i) => `<a><img src="${esc(f.url)}" alt=""><span class="num">${i + 1}</span></a>`).join('');
+    if (!partes) { $('#eb-prev-partes').innerHTML = ''; return; }
+    const blocos = ultPrev.antes ? [`<div class="balao"><div class="txt">${esc(ultPrev.antes)}</div></div>`] : [];
+    ultPrev.legendas.forEach((t, k) => {
+      const f = fotos[k];
+      if (!f && !t) return;
+      blocos.push(`<div class="balao">${f ? `<img src="${esc(f.url)}" alt="Foto ${k + 1}">` : ''}${t ? `<div class="txt">${esc(t)}</div>` : ''}${f ? ''
+        : `<div class="mini" style="color:var(--suave)">⚠️ Não tem a foto ${k + 1}: este texto vai sem foto.</div>`}</div>`);
+    });
+    const sobra = fotos.slice(ultPrev.legendas.length);
+    if (sobra.length === 1) blocos.push(`<div class="balao"><img src="${esc(sobra[0].url)}" alt=""></div>`);
+    else if (sobra.length > 1) blocos.push(`<div class="balao"><div class="album" style="${colunasAlbum(sobra.length)}">${sobra.map((f, i) =>
+      `<a><img src="${esc(f.url)}" alt=""><span class="num">${ultPrev.legendas.length + i + 1}</span></a>`).join('')}</div></div>`);
+    $('#eb-prev-partes').innerHTML = blocos.join('') || '<div class="mini" style="color:var(--suave)">⚠️ Assim o botão não manda nada: escreva o texto ou escolha uma foto.</div>';
+  };
   const mostrarFotos = () => {
     const n = fotos.length;
     $('#eb-fotos').innerHTML = fotos.map((f, i) => `<div class="f"><img src="${esc(f.url)}" alt="Foto ${i + 1}"><span class="num">${i + 1}</span>
@@ -1115,12 +1170,7 @@ function editarBotao(b) {
     $('#eb-fotos-n').textContent = n ? `(${n} de ${maxFotos})` : '(nenhuma)';
     $('#eb-sem-foto').hidden = n < 2;
     $('#eb-escolher').hidden = n >= maxFotos || subindo;
-    // prévia: 1 foto = foto com o texto embaixo (legenda); 2 ou mais = o texto e depois as fotos (o álbum)
-    $('#eb-prev-img').hidden = n !== 1;
-    if (n === 1) $('#eb-prev-img').src = fotos[0].url;
-    $('#eb-prev-album').hidden = n < 2;
-    $('#eb-prev-album .album').style.cssText = colunasAlbum(n);
-    $('#eb-prev-album .album').innerHTML = n < 2 ? '' : fotos.map((f, i) => `<a><img src="${esc(f.url)}" alt=""><span class="num">${i + 1}</span></a>`).join('');
+    desenharPrevia();
   };
   mostrarFotos();
   $('#eb-fotos').addEventListener('click', e => {
@@ -1139,8 +1189,14 @@ function editarBotao(b) {
   };
   $('#eb-pai').addEventListener('change', acertarGrupo); acertarGrupo();
   $('#modal').querySelectorAll('[data-por]').forEach(x => x.onclick = () => {
-    const t = $('#eb-texto'), p = t.selectionStart ?? t.value.length;
-    t.value = t.value.slice(0, p) + x.dataset.por + t.value.slice(t.selectionEnd ?? p); t.focus(); prev();
+    const t = $('#eb-texto'), p = t.selectionStart ?? t.value.length, fim = t.selectionEnd ?? p;
+    let por = x.dataset.por;
+    if (x.dataset.linha) {                       // [FOTO] o [foto] fica sozinho na linha
+      if (p > 0 && t.value[p - 1] !== '\n') por = '\n' + por;
+      if (t.value[fim] !== '\n') por += '\n';
+    }
+    t.value = t.value.slice(0, p) + por + t.value.slice(fim); t.focus();
+    t.selectionStart = t.selectionEnd = p + por.length; prev();
   });
   $('#eb-arquivo').addEventListener('change', async e => {
     // na ordem do nome (pagina-1, pagina-2 ... pagina-10): o Windows nem sempre entrega na ordem da pasta
