@@ -18,6 +18,7 @@
 import hmac
 import logging
 import math
+import os
 import re
 import secrets
 import threading
@@ -86,6 +87,28 @@ BOTOES_INICIAIS = [
 ]
 # [CENTRAL v2] botão que fica DENTRO de outro, como um "+" (Complementos dentro do Açaí)
 DENTRO_INICIAIS = [('Complementos', 'Açaí')]
+# [PICOLÉS] cadastrados uma vez só, ao reiniciar depois de instalar: os sabores do 99Food e o preço da LOJA (não o do 99Food).
+# Os sabores ficam como "complemento" sem preço (na mensagem sai só o nome; desmarque "tem hoje" no que acabou) e o preço
+# fica numa categoria só, que os 3 botões usam: mudou o preço? Muda só em "Preço dos picolés".
+PICOLES_PRECO = ('Preço dos picolés', [('Unidade', '4.00'), ('Acima de 10 unidades (cada)', '3.00')])
+PICOLES_SABORES = [
+    ('Picolés de Frutas', ['Abacaxi', 'Abacaxi com hortelã', 'Açaí', 'Groselha', 'Laranja c/ Acerola', 'Limão', 'Maracujá',
+                           'Melancia', 'Melão', 'Minissaia', 'Morango', 'Tangerina', 'Uva']),
+    ('Picolés de Leite', ['Abacaxi ao Leite', 'Banana ao Leite', 'Blue Ice', 'Chocolate ao Leite', 'Coco Branco ao Leite',
+                          'Doce de Leite', 'Flocos', 'Leite Condensado', 'Maracujá ao Leite', 'Milho Verde ao Leite',
+                          'Morango ao Leite', 'Torta Alemã']),
+]
+# (nome, fotos de static/atendimento/picoles, texto); o 1º é o de fora (o cartão), os outros ficam dentro dele (+ Frutas, + Leite)
+PICOLES_BOTOES = [
+    ('Picolés', ['frutas.jpg', 'leite.jpg'],
+     "Olá, {nome}! 🍭 Nossos picolés:\n[Preço dos picolés]\n\n🍓 Frutas:\n[Picolés de Frutas]\n\n🥛 Leite:\n[Picolés de Leite]\n\n"
+     "Quais sabores e quantos de cada você quer? 😋"),
+    ('Frutas', ['frutas.jpg'],
+     "🍓 Picolés de Frutas\n[Preço dos picolés]\n\nSabores de hoje:\n[Picolés de Frutas]\n\nQuais sabores e quantos de cada você quer? 😋"),
+    ('Leite', ['leite.jpg'],
+     "🥛 Picolés de Leite\n[Preço dos picolés]\n\nSabores de hoje:\n[Picolés de Leite]\n\nQuais sabores e quantos de cada você quer? 😋"),
+]
+PASTA_PICOLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'picoles')
 
 _tabelas_ok = False
 _trava = threading.Lock()
@@ -240,9 +263,104 @@ def garantir_tabelas():
                         "Seu pedido está sendo preparado 🍧")
             cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('botoes_v2', ?)", _agora().isoformat())
         conn.commit()
+        cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v1'")
+        if not cur.fetchone():
+            _cadastrar_picoles(conn, cur)
         _tabelas_ok = True
     finally:
         conn.close()
+
+
+def _foto_jpg_ok(caminho, maximo):
+    """[PICOLÉS] A foto que veio na instalação é um JPG inteiro? (o wget deixa 0 byte num erro 404, uma página HTML num link
+    errado, ou só a metade se a internet cair no meio)"""
+    try:
+        tamanho = os.path.getsize(caminho)
+        if not 0 < tamanho <= maximo:
+            return False
+        with open(caminho, 'rb') as f:
+            inicio = f.read(3)
+            f.seek(-2, os.SEEK_END)
+            return inicio == b'\xff\xd8\xff' and f.read(2) == b'\xff\xd9'
+    except OSError:
+        return False
+
+
+def _cadastrar_picoles(conn, cur):
+    """[PICOLÉS] Uma vez só: a tabela (preço + sabores) e o botão Picolés com + Frutas e + Leite, com as fotos do 99Food.
+    O que já existe não é repetido (categoria com item / botão Picolés já criado à mão). Foto faltando ou com defeito: nada
+    é cadastrado (aviso no log) e tenta de novo quando reiniciar. Se der errado no meio, desfaz tudo e a Central continua."""
+    import clientes
+    import shutil
+    import uuid
+    copiadas = []
+    try:
+        criar_botao = not any(_chave_cat(b['nome']) in ('picoles', 'picole') for b in _botoes(cur))
+        arquivos = sorted({a for _, lista, _ in PICOLES_BOTOES for a in lista}) if criar_botao else []
+        ruins = [a for a in arquivos if not _foto_jpg_ok(os.path.join(PASTA_PICOLES, a), clientes.MAX_FOTO_BYTES)]
+        if ruins:
+            logger.warning(f"[ATENDIMENTO] Picolés ainda não cadastrados: falta a foto (ou veio com defeito) em "
+                           f"static/atendimento/picoles: {', '.join(ruins)}. Baixe de novo e reinicie.")
+            return
+        # a marca vai PRIMEIRO: se o agendador estiver cadastrando junto, o segundo para aqui (a chave não repete)
+        cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('picoles_v1', ?)", _agora().isoformat())
+        tem = {_chave_cat(p['categoria']) for p in _produtos(cur)}
+        cur.execute("SELECT MAX(Ordem) FROM AtendimentoProdutos")
+        r = cur.fetchone()
+        ordem = int((r[0] if r else 0) or 0) + 1              # depois do que já tem (o Açaí continua em cima)
+        novos = 0
+        for cat, itens in [(PICOLES_PRECO[0], [(n, Decimal(v), False) for n, v in PICOLES_PRECO[1]])] + \
+                [(cat, [(n, Decimal('0'), True) for n in nomes]) for cat, nomes in PICOLES_SABORES]:
+            if _chave_cat(cat) in tem:
+                continue
+            for nome, preco, adic in itens:
+                cur.execute("INSERT INTO AtendimentoProdutos (Categoria, Nome, Preco, Adicional, TemHoje, Ordem) VALUES (?, ?, ?, ?, 1, ?)",
+                            cat, nome, preco, 1 if adic else 0, ordem)
+                ordem += 1
+                novos += 1
+        if criar_botao:
+            fotos = {}
+            os.makedirs(clientes.PASTA_FOTOS, exist_ok=True)
+            for arq in arquivos:
+                nome_foto = f"{uuid.uuid4().hex}.jpg"
+                copiadas.append(nome_foto)                    # antes de copiar: a cópia que parar no meio também é apagada
+                shutil.copyfile(os.path.join(PASTA_PICOLES, arq), os.path.join(clientes.PASTA_FOTOS, nome_foto))
+                fotos[arq] = nome_foto
+            cur.execute("SELECT MAX(Ordem) FROM AtendimentoBotoes")
+            r = cur.fetchone()
+            pai_id = None
+            for k, (nome, lista, texto) in enumerate(PICOLES_BOTOES):
+                fs = [fotos[a] for a in lista]
+                if pai_id is None:                            # o de fora (o cartão): o número dele vai nos de dentro
+                    cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
+                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, NULL); SELECT SCOPE_IDENTITY();",
+                                nome, texto, fs[0], ','.join(fs), int((r[0] if r else 0) or 0) + 1)
+                    cur.nextset()
+                    pai_id = int(cur.fetchone()[0])
+                else:
+                    cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
+                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, ?)", nome, texto, fs[0], ','.join(fs), k - 1, pai_id)
+            logger.info(f"[ATENDIMENTO] Picolés: botão Picolés (+ Frutas, + Leite) criado com {len(fotos)} foto(s).")
+        conn.commit()
+        logger.info(f"[ATENDIMENTO] Picolés: {novos} item(ns) na tabela de preços.")
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        for nome_foto in copiadas:
+            try:
+                os.remove(os.path.join(clientes.PASTA_FOTOS, nome_foto))
+            except OSError:
+                pass
+        try:                                              # o outro processo cadastrou junto: não é erro
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v1'")
+            if cur.fetchone():
+                return
+        except Exception:
+            pass
+        logger.warning(f"[ATENDIMENTO] Picolés não cadastrados agora (tenta de novo ao reiniciar): {type(e).__name__}"
+                       + (f": {e}" if isinstance(e, ErroAtendimento) else ''))
 
 
 def _param(chave, padrao=None):
@@ -511,6 +629,8 @@ def _produtos(cur, so_hoje=False):
 
 
 def _linha_item(p):
+    if p['preco'] <= 0:                                   # [PICOLÉS] sabor (ou item) sem preço: só o nome, nunca "R$ 0,00"
+        return f"• {p['nome']}"
     if p['adicional']:
         return f"• {p['nome']}" + (f" (+{R.fmt_reais(p['preco'])})" if p['preco'] > 0 else '')
     return f"• {p['nome']} — {R.fmt_reais(p['preco'])}"
@@ -594,6 +714,12 @@ def salvar_produtos(dados, usuario):
     itens = dados.get('produtos')
     if not isinstance(itens, list) or len(itens) > 500:
         raise ErroAtendimento("Tabela inválida. Atualize a página.")
+    # [PICOLÉS] os itens que a tabela da página mostrava. Página de antes (não manda): pede para atualizar, para não apagar o que entrou
+    # depois que ela abriu (ex.: os picolés que a instalação cadastrou)
+    vistos = dados.get('vistos')
+    if not isinstance(vistos, list) or len(vistos) > 1000:
+        raise ErroAtendimento("Esta página é de antes da atualização do sistema. Atualize a página e faça a mudança de novo.", 409)
+    vistos = {_id(v, "o item") for v in vistos}
     lidos = []
     for it in itens:
         if not isinstance(it, dict):
@@ -623,6 +749,9 @@ def salvar_produtos(dados, usuario):
         existentes = {p['id'] for p in _produtos(cur)}
         if any(pid and pid not in existentes for pid, *_ in lidos):
             raise ErroAtendimento("A tabela mudou em outro computador. Atualize a página.", 409)
+        if existentes - vistos:
+            raise ErroAtendimento("Entraram itens novos na tabela (de outro computador ou de uma atualização). "
+                                  "Atualize a página e faça a mudança de novo.", 409)
         manter = {pid for pid, *_ in lidos if pid}
         for pid in existentes - manter:
             cur.execute("DELETE FROM AtendimentoProdutos WHERE ProdutoID = ?", pid)

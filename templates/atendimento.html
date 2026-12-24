@@ -130,6 +130,9 @@
   .balao .txt { white-space: pre-wrap; font-size: 15px; }
   .balao .meta { font-size: 11px; color: #3F5250; align-self: flex-end; display: flex; gap: 6px; align-items: center; }
   .balao img { max-width: 260px; max-height: 260px; border-radius: 8px; display: block; }
+  /* [PICOLÉS] coluna da conversa estreita (celular, ou janela pequena no computador): a foto não passa do balão.
+     Só nestas larguras: nas outras, o 100% deixaria o balão da foto deitada largo demais (com espaço vazio ao lado) */
+  @media (max-width: 480px), (min-width: 901px) and (max-width: 1023px) { .balao img { max-width: 100%; } }
   /* [CARDÁPIO] as fotos do mesmo envio (ex.: as páginas do cardápio) num quadro só, como o álbum do WhatsApp */
   .album { display: grid; grid-template-columns: repeat(3, minmax(0, 84px)); gap: 3px; }
   .album a { position: relative; display: block; min-width: 0; }
@@ -226,9 +229,14 @@
     #app { height: auto; min-height: 100vh; }
     .central { flex-direction: column; }
     .col-conversas, .col-cliente { flex: none; max-height: 45vh; }
+    .col-cliente { max-height: none; }                 /* [PICOLÉS] o cartão inteiro aparece (a página já rola no celular) */
     .col-chat { min-height: 70vh; }
     #botoes { max-height: none; }
-    .item { grid-template-columns: 22px minmax(0, 1fr) 90px; }
+    /* [PICOLÉS] celular: nome, preço e × em cima; "complemento" e "tem hoje" embaixo, lado a lado (antes um ficava por cima do outro) */
+    .item { grid-template-columns: 22px minmax(0, 1fr) 84px 34px; }
+    .item .i-tirar { grid-row: 1; grid-column: 4; }
+    .item label:nth-of-type(1) { grid-row: 2; grid-column: 2; }
+    .item label:nth-of-type(2) { grid-row: 2; grid-column: 3 / 5; }
   }
 </style>
 </head>
@@ -317,7 +325,7 @@
         <div class="lado">
           <div class="caixa caixa-tabela">
             <h2>Tabela de preços</h2>
-            <p class="mini suave" style="margin-top:0">Os mesmos preços do 99Food. Mudou aqui, todos os botões já mandam o preço novo.
+            <p class="mini suave" style="margin-top:0">O preço que vai nas mensagens (o açaí igual ao 99Food; os picolés com o preço da loja). Mudou aqui, todos os botões já mandam o preço novo.
               Tirando o "tem hoje", o item some das mensagens (ex.: sabor que acabou). Complemento aparece sem preço (ou com o
               "+R$" se for pago).</p>
             <div id="tabela"></div>
@@ -940,6 +948,7 @@ function blocoCategoria(nome, itens) {
     <button type="button" class="btn c-mais" style="margin-top:6px">+ Item</button></div>`;
 }
 function desenharTabela() {
+  S.tabelaVistos = S.cardapio.produtos.map(p => p.id);       // [PICOLÉS] o que a tabela mostra: ao salvar, só estes podem ser apagados
   const cats = {};
   S.cardapio.produtos.forEach(p => { (cats[p.categoria] = cats[p.categoria] || []).push(p); });
   $('#tabela').innerHTML = S.cardapio.categorias.map(c => blocoCategoria(c, cats[c] || [])).join('')
@@ -1025,7 +1034,7 @@ $('#b-salvar-tabela').onclick = async () => {
   });
   const b = $('#b-salvar-tabela'); b.disabled = true;
   try {
-    S.cardapio = await api('POST', '/api/atendimento/produtos', {produtos});
+    S.cardapio = await api('POST', '/api/atendimento/produtos', {produtos, vistos: S.tabelaVistos || []});
     desenharTabela(); desenharListaBotoes(); desenharBotoes(); status(S.cardapio.mensagem);
   } catch (e) { falhou(e); }
   b.disabled = false;

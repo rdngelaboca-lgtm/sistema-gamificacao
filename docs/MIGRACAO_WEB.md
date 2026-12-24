@@ -578,7 +578,7 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   aparece como "+ nome" no cartão (ex.: "+ Complementos" dentro do Açaí). Apagar o de fora solta os de dentro.
   Ajuste único (`botoes_v2`): Complementos entrou no Açaí e o "Em preparo" (texto original) saiu. No texto, `{nome}` = primeiro nome do cliente e `[Categoria]` = a lista dos itens da tabela
   dessa categoria que **tem hoje**, com o preço (complemento grátis sem preço, pago com "+R$").
-- **Tabela de preços** (a mesma do 99Food; começou com os 3 açaís e os 24 complementos): categoria, nome, preço,
+- **Tabela de preços** (o preço que vai nas mensagens: o açaí igual ao 99Food, os picolés com o preço da loja; começou com os 3 açaís e os 24 complementos): categoria, nome, preço,
   complemento, "tem hoje". Mudou aqui, todos os botões mandam o preço novo. **Ordem dos itens** (é a ordem das
   listas nas mensagens): 🔤 A–Z por categoria (entende números: 300, 500, 700), arrastar pela alça ⠿ (só dentro da
   categoria; perto da borda a página rola) ou alça + setas ↑ ↓. Aviso "mudança sem salvar" e pergunta antes de sair da
@@ -658,6 +658,29 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   bolinha (as de antes desta versão). Se a limpeza (agendador) encerrar no meio de uma mensagem do cliente (servidor
   web), o webhook devolve a conversa para esperando. Tempo de espera na tela e no aviso do grupo: "12 min · 2h15 ·
   1 dia · 3 dias" (`tempoEspera` / `_fmt_espera`).
+- **🍭 Picolés (12/2026):** cadastro único `picoles_v1` (`_cadastrar_picoles`, chamado no `garantir_tabelas`): na
+  tabela, a categoria **"Preço dos picolés"** (Unidade R$ 4,00 · Acima de 10 unidades (cada) R$ 3,00 — o preço da LOJA,
+  não o do 99Food; Frutas e Leite custam igual) e os sabores do 99Food como complemento sem preço (na mensagem sai só o
+  nome): **"Picolés de Frutas"** (13) e **"Picolés de Leite"** (12). Botão **Picolés** (Produtos, 2 fotos: frutas e
+  leite → manda o texto com o preço e todos os sabores, depois o álbum) com **+ Frutas** e **+ Leite** dentro (cada um:
+  a foto com o preço e os sabores do tipo na legenda). As fotos vêm de `static/atendimento/picoles/` (frutas.jpg,
+  leite.jpg) e são copiadas para `fotos_clientes/` com nome novo. Mudou o preço? Só em "Preço dos picolés" (os 3
+  botões usam). Acabou um sabor? Desmarca "tem hoje". Não repete o que já existe (categoria com o mesmo nome / botão
+  "Picolés" criado à mão) e não volta se apagar. A marca é gravada primeiro: API e agendador subindo juntos não
+  duplicam. Erro no meio: desfaz tudo (apaga as fotos copiadas, até a que parou no meio), a Central sobe normal e tenta
+  de novo ao reiniciar. Foto que não veio na instalação ou com defeito (`_foto_jpg_ok`: 1 byte a 3 MB, começa
+  `FF D8 FF` e termina `FF D9` — pega o 0 byte do 404, a página HTML e o download cortado): NADA é cadastrado, o log
+  diz qual foto ("…falta a foto (ou veio com defeito)… Baixe de novo e reinicie.") e tenta de novo no próximo
+  reinício. Item com preço 0 (ex.: sabor sem "complemento") sai só com o nome, nunca "R$ 0,00". Recheados: ainda não
+  (falta a lista).
+- **Tabela aberta desde antes (12/2026):** o 💾 Salvar tabela manda `vistos` (os itens que a tabela da página mostrava,
+  `S.tabelaVistos`); o servidor só apaga destes. Se o banco tem item que a página não via (outro computador ou uma
+  atualização, como os picolés) → 409 "Entraram itens novos na tabela… Atualize a página e faça a mudança de novo." e nada
+  é gravado. Página de antes desta versão (não manda `vistos`) → 409 "Esta página é de antes da atualização do
+  sistema. Atualize a página…". Celular:
+  "complemento" e "tem hoje" lado a lado embaixo do nome; a lateral do cliente sem limite de altura (o cartão inteiro
+  aparece). Foto no balão: até 260 px; com a coluna da conversa estreita (tela até 480 px, ou janela de 901 a
+  1023 px no computador) no máximo a largura do balão, para não passar da borda.
 - **Próxima fase:** pedido na lateral (itens, total, Pix copia e cola, comanda) e vendas WhatsApp × 99Food.
 
 **📅 Agenda pelo número dos clientes (10/2026):** a confirmação do agendamento (na hora em que é criado), o lembrete do
