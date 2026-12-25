@@ -698,8 +698,14 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   (1,5 L) vem da foto. Botão **Potes** (Produtos, 4 fotos de `static/atendimento/potes/`: pop.jpg, classico.jpg,
   super.jpg, acai.jpg, os PNG do Rodrigo com o fundo transparente posto em branco) com `[foto]` no texto: a foto do
   POP com o preço e os sabores dele, a do Clássico, a do Super e a do açaí com os potes de açaí e os acompanhamentos.
-  Dentro: **+ POP**, **+ Clássico**, **+ Super**, **+ Pote de Açaí** (a foto com o preço e os sabores de hoje) e
-  **+ Acompanhamentos** (só o texto). Cada legenda cabe em 1000 letras mesmo com todos os sabores marcados.
+  Dentro: **+ POP**, **+ Clássico**, **+ Super**, **+ Pote de Açaí** (a foto com o preço, os sabores de hoje e os
+  acompanhamentos — `[Acompanhamentos]` no texto, "Vai querer algum acompanhamento?") e **+ Acompanhamentos** (só o
+  texto). Cada legenda cabe em 1000 letras mesmo com todos os sabores marcados. **2ª versão `potes_v2`**
+  (`_atualizar_potes_v2`, só no banco que já tinha a 1ª, sem os acompanhamentos nos de dentro): troca o texto dos 4 de
+  dentro pelo novo, achando pelo texto da 1ª versão (`POTES_V1_TEXTOS`, `_comparavel` como nos picolés; o nome pode ter
+  mudado); texto mudado à mão ou botão apagado fica como está e o log diz ("+ POP, … agora mandam os acompanhamentos
+  também" / "ficou como está (mudado à mão ou apagado): …"). Marca primeiro; erro = desfaz e tenta ao reiniciar;
+  cadastro novo já marca `potes_v1` e `potes_v2` juntos.
 - **[foto] no texto do botão (12/2026):** uma linha só com `[foto]` (maiúscula ou não, espaço em volta pode) =
   a vez da próxima foto, com o texto de baixo como legenda (`_partes_foto` / `_envios_botao`): o texto antes da 1ª
   `[foto]` vai sozinho; `[foto]` a mais que fotos → o texto vai sem foto; foto a mais que `[foto]` → no fim, sem

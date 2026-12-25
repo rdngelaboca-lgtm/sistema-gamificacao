@@ -158,15 +158,28 @@ POTES_BOTOES = [
      "[foto]\n⭐ Pote Super\n[Preço do Pote Super]\n\nSabores:\n[Sabores do Pote Super]\n"
      "[foto]\n💜 Potes de Açaí\n[Potes de Açaí]\n\n➕ Acompanhamentos:\n[Acompanhamentos]\n\n"
      "Qual pote e qual sabor você quer? 😋"),
+    # [POTES v2] os de dentro mandam os acompanhamentos também (o Rodrigo pediu)
     ('POP', ['pop.jpg'],
-     "🍦 Pote POP\n[Preço do Pote POP]\n\nSabores de hoje:\n[Sabores do Pote POP]\n\nQual sabor você quer? 😋"),
+     "🍦 Pote POP\n[Preço do Pote POP]\n\nSabores de hoje:\n[Sabores do Pote POP]\n\n"
+     "➕ Acompanhamentos:\n[Acompanhamentos]\n\nQual sabor você quer? Vai querer algum acompanhamento? 😋"),
     ('Clássico', ['classico.jpg'],
-     "🍨 Pote Clássico\n[Preço do Pote Clássico]\n\nSabores de hoje:\n[Sabores do Pote Clássico]\n\nQual sabor você quer? 😋"),
+     "🍨 Pote Clássico\n[Preço do Pote Clássico]\n\nSabores de hoje:\n[Sabores do Pote Clássico]\n\n"
+     "➕ Acompanhamentos:\n[Acompanhamentos]\n\nQual sabor você quer? Vai querer algum acompanhamento? 😋"),
     ('Super', ['super.jpg'],
-     "⭐ Pote Super\n[Preço do Pote Super]\n\nSabores de hoje:\n[Sabores do Pote Super]\n\nQual sabor você quer? 😋"),
-    ('Pote de Açaí', ['acai.jpg'], "💜 Potes de Açaí\n[Potes de Açaí]\n\nQual você quer? 😋"),
+     "⭐ Pote Super\n[Preço do Pote Super]\n\nSabores de hoje:\n[Sabores do Pote Super]\n\n"
+     "➕ Acompanhamentos:\n[Acompanhamentos]\n\nQual sabor você quer? Vai querer algum acompanhamento? 😋"),
+    ('Pote de Açaí', ['acai.jpg'],
+     "💜 Potes de Açaí\n[Potes de Açaí]\n\n"
+     "➕ Acompanhamentos:\n[Acompanhamentos]\n\nQual você quer? Vai querer algum acompanhamento? 😋"),
     ('Acompanhamentos', [], "➕ Acompanhamentos para o seu pote:\n[Acompanhamentos]\n\nQuer algum? 😋"),
 ]
+# [POTES v2] o texto dos de dentro na 1ª versão (sem os acompanhamentos): a atualização só troca o que continua assim
+POTES_V1_TEXTOS = {
+    'POP': "🍦 Pote POP\n[Preço do Pote POP]\n\nSabores de hoje:\n[Sabores do Pote POP]\n\nQual sabor você quer? 😋",
+    'Clássico': "🍨 Pote Clássico\n[Preço do Pote Clássico]\n\nSabores de hoje:\n[Sabores do Pote Clássico]\n\nQual sabor você quer? 😋",
+    'Super': "⭐ Pote Super\n[Preço do Pote Super]\n\nSabores de hoje:\n[Sabores do Pote Super]\n\nQual sabor você quer? 😋",
+    'Pote de Açaí': "💜 Potes de Açaí\n[Potes de Açaí]\n\nQual você quer? 😋",
+}
 PASTA_POTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'potes')
 
 _tabelas_ok = False
@@ -331,14 +344,18 @@ def garantir_tabelas():
                 _atualizar_picoles_v2(conn, cur)
         cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'potes_v1'")
         if not cur.fetchone():
-            _cadastrar_potes(conn, cur)                   # [POTES] depois dos picolés (ficam embaixo deles na tabela)
+            _cadastrar_potes(conn, cur)                   # [POTES] depois dos picolés; já do jeito novo (potes_v1 e potes_v2)
+        else:
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'potes_v2'")
+            if not cur.fetchone():
+                _atualizar_potes_v2(conn, cur)            # [POTES v2] os de dentro mandam os acompanhamentos também
         _tabelas_ok = True
     finally:
         conn.close()
 
 
 def _comparavel(texto):
-    """[PICOLÉS v2] O texto para saber se continua o mesmo: sem emoji (o banco antigo pode ter trocado por "?"), sem "?" e
+    """[PICOLÉS v2] [POTES v2] O texto para saber se continua o mesmo: sem emoji (o banco antigo pode ter trocado por "?"), sem "?" e
     sem espaço. Maiúscula e *negrito* contam: quem mudou isso à mão mudou o texto."""
     t = unicodedata.normalize('NFC', str(texto or ''))
     return ''.join(ch for ch in t if ord(ch) <= 0xFFFF and ch not in '?\ufe0f\u200d' and not ch.isspace())
@@ -424,7 +441,47 @@ def _cadastrar_potes(conn, cur):
     """[POTES] Uma vez só: a tabela (o preço e os sabores de cada linha, os potes de açaí e os acompanhamentos) e o botão
     Potes com + POP, + Clássico, + Super, + Pote de Açaí e + Acompanhamentos, com as fotos dos potes."""
     _cadastrar_uma_vez(conn, cur, 'potes_v1', 'Potes', PASTA_POTES, 'static/atendimento/potes', POTES_TABELA, POTES_BOTOES,
-                       ('potes', 'pote', 'potes de sorvete', 'pote de sorvete'))
+                       ('potes', 'pote', 'potes de sorvete', 'pote de sorvete'), outras_marcas=('potes_v2',))   # já é a 2ª
+
+
+def _atualizar_potes_v2(conn, cur):
+    """[POTES v2] Uma vez só, no banco que já tinha os potes da 1ª versão: + POP, + Clássico, + Super e + Pote de Açaí
+    passam a mandar os acompanhamentos também. Acha pelo texto (o nome pode ter mudado) e só troca o que continua como foi
+    cadastrado: texto mudado à mão (ou botão apagado) fica como está. Se der errado, desfaz e tenta de novo ao reiniciar."""
+    try:
+        # a marca vai PRIMEIRO: API e agendador subindo juntos não fazem duas vezes (a chave não repete)
+        cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('potes_v2', ?)", _agora().isoformat())
+        novo = {nome: texto for nome, _, texto in POTES_BOTOES}
+        da_v1 = {_comparavel(t): nome for nome, t in POTES_V1_TEXTOS.items()}
+        trocados, achados = [], set()
+        for b in _botoes(cur):
+            nome = da_v1.get(_comparavel(b['texto']))
+            if nome is None:
+                continue
+            cur.execute("UPDATE AtendimentoBotoes SET Texto = ? WHERE BotaoID = ?", novo[nome], b['id'])
+            trocados.append(f"+ {b['nome']}")
+            achados.add(nome)
+        faltam = [f"+ {n}" for n in POTES_V1_TEXTOS if n not in achados]
+        conn.commit()
+        if not trocados:
+            feito = "os botões dos potes ficaram como estão (mudados à mão ou apagados)"
+        else:
+            feito = f"{', '.join(trocados)} agora {'manda' if len(trocados) == 1 else 'mandam'} os acompanhamentos também"
+            if faltam:
+                feito += f"; ficou como está (mudado à mão ou apagado): {', '.join(faltam)}"
+        logger.info(f"[ATENDIMENTO] Potes (2ª versão): {feito}.")
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        try:                                              # o outro processo fez junto: não é erro
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'potes_v2'")
+            if cur.fetchone():
+                return
+        except Exception:
+            pass
+        logger.warning(f"[ATENDIMENTO] Potes (2ª versão) não atualizados agora (tenta de novo ao reiniciar): {type(e).__name__}")
 
 
 def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, botoes, ja_tem_botao, outras_marcas=()):
