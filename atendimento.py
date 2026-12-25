@@ -119,6 +119,56 @@ PICOLES_V1_TEXTO_PAI = ("Olá, {nome}! 🍭 Nossos picolés:\n[Preço dos picol�
                         "[Picolés de Leite]\n\nQuais sabores e quantos de cada você quer? 😋")
 PICOLES_V1_ITEM = ('Acima de 10 unidades (cada)', 'A partir de 10 unidades (cada)')
 
+
+def _lista_sabores(nomes, pausados=()):
+    """[POTES] Sabores como os dos picolés: "complemento" sem preço (na mensagem sai só o nome). Pausado no 99Food: entra
+    com "tem hoje" desmarcado (não sai na mensagem até marcar)."""
+    return [(n, '0', True, n not in pausados) for n in nomes]
+
+
+# [POTES] cadastrados uma vez só, ao reiniciar depois de instalar (como os picolés): o preço da LOJA e os sabores do 99Food.
+# Cada linha tem o tamanho com o preço numa categoria e os sabores em outra: mudou o preço do POP? Muda só em
+# "Preço do Pote POP" (o Potes e o + POP já mandam o preço novo). (categoria, [(nome, preço, é complemento, tem hoje)])
+POTES_TABELA = [
+    ('Preço do Pote POP', [('1,5 L', '34.99', False, True)]),
+    ('Sabores do Pote POP', _lista_sabores(['Milho Verde', 'Maracujá', 'Coco Branco', 'Nata com Groselha', 'Leitinho',
+                                            'Doce de Leite'])),
+    ('Preço do Pote Clássico', [('2 L', '46.99', False, True)]),
+    ('Sabores do Pote Clássico', _lista_sabores(['Brigadeiro', 'Napolitano', 'Creme', 'Morango', 'Uva ao Creme', 'Chocolate',
+                                                 'Abacaxi', 'Passas ao Rum', 'Chocolate Branco', 'Torta de Morango', 'Bombom',
+                                                 'Torta Alemã'], pausados=('Passas ao Rum',))),
+    ('Preço do Pote Super', [('1,5 L', '46.99', False, True)]),
+    ('Sabores do Pote Super', _lista_sabores(['Leitinho Trufado', 'Chocolate Belga', 'Iogurte Grego com Amarena',
+                                              'Menta com Chocolate', 'Café', 'Paçoca', 'Manga com Maracujá'],
+                                             pausados=('Manga com Maracujá',))),
+    ('Potes de Açaí', [('Açaí Tradicional 2 L', '59.99', False, True), ('Açaí Tradicional 1 L', '39.99', False, True),
+                       ('Açaí Trufado com Creme de Avelã 1 L', '42.99', False, True),
+                       ('Açaí Trufado com Creme de Leitinho 1 L', '42.99', False, True)]),
+    ('Acompanhamentos', [('Cascão (pacote com 10)', '11.99', False, True), ('Cestinha (pacote com 5)', '7.99', False, True),
+                         ('Cobertura de Caramelo 300 g', '17.99', False, True),
+                         ('Cobertura de Morango 300 g', '17.99', False, True),
+                         ('Cobertura de Chocolate 300 g', '17.99', False, True)]),
+]
+# (nome, fotos de static/atendimento/potes, texto); o 1º é o cartão, os outros ficam dentro dele. No Potes, cada [foto] é a
+# vez da próxima foto com o texto de baixo (a foto do POP com o preço e os sabores do POP, e assim por diante).
+POTES_BOTOES = [
+    ('Potes', ['pop.jpg', 'classico.jpg', 'super.jpg', 'acai.jpg'],
+     "[foto]\nOlá, {nome}! 🍨 Nossos potes de sorvete\n\n🍦 Pote POP\n[Preço do Pote POP]\n\nSabores:\n[Sabores do Pote POP]\n"
+     "[foto]\n🍨 Pote Clássico\n[Preço do Pote Clássico]\n\nSabores:\n[Sabores do Pote Clássico]\n"
+     "[foto]\n⭐ Pote Super\n[Preço do Pote Super]\n\nSabores:\n[Sabores do Pote Super]\n"
+     "[foto]\n💜 Potes de Açaí\n[Potes de Açaí]\n\n➕ Acompanhamentos:\n[Acompanhamentos]\n\n"
+     "Qual pote e qual sabor você quer? 😋"),
+    ('POP', ['pop.jpg'],
+     "🍦 Pote POP\n[Preço do Pote POP]\n\nSabores de hoje:\n[Sabores do Pote POP]\n\nQual sabor você quer? 😋"),
+    ('Clássico', ['classico.jpg'],
+     "🍨 Pote Clássico\n[Preço do Pote Clássico]\n\nSabores de hoje:\n[Sabores do Pote Clássico]\n\nQual sabor você quer? 😋"),
+    ('Super', ['super.jpg'],
+     "⭐ Pote Super\n[Preço do Pote Super]\n\nSabores de hoje:\n[Sabores do Pote Super]\n\nQual sabor você quer? 😋"),
+    ('Pote de Açaí', ['acai.jpg'], "💜 Potes de Açaí\n[Potes de Açaí]\n\nQual você quer? 😋"),
+    ('Acompanhamentos', [], "➕ Acompanhamentos para o seu pote:\n[Acompanhamentos]\n\nQuer algum? 😋"),
+]
+PASTA_POTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'potes')
+
 _tabelas_ok = False
 _trava = threading.Lock()
 _travas_envio = {}                # [CARDÁPIO] {telefone: Lock}: o que vai para o mesmo cliente sai na ordem
@@ -279,6 +329,9 @@ def garantir_tabelas():
             cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v2'")
             if not cur.fetchone():
                 _atualizar_picoles_v2(conn, cur)
+        cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'potes_v1'")
+        if not cur.fetchone():
+            _cadastrar_potes(conn, cur)                   # [POTES] depois dos picolés (ficam embaixo deles na tabela)
         _tabelas_ok = True
     finally:
         conn.close()
@@ -360,35 +413,54 @@ def _foto_jpg_ok(caminho, maximo):
 
 
 def _cadastrar_picoles(conn, cur):
-    """[PICOLÉS] Uma vez só: a tabela (preço + sabores) e o botão Picolés com + Frutas e + Leite, com as fotos do 99Food.
-    O que já existe não é repetido (categoria com item / botão Picolés já criado à mão). Foto faltando ou com defeito: nada
-    é cadastrado (aviso no log) e tenta de novo quando reiniciar. Se der errado no meio, desfaz tudo e a Central continua."""
+    """[PICOLÉS] Uma vez só: a tabela (preço + sabores) e o botão Picolés com + Frutas e + Leite, com as fotos do 99Food."""
+    tabela = [(PICOLES_PRECO[0], [(n, v, False, True) for n, v in PICOLES_PRECO[1]])] + \
+        [(cat, [(n, '0', True, True) for n in nomes]) for cat, nomes in PICOLES_SABORES]
+    _cadastrar_uma_vez(conn, cur, 'picoles_v1', 'Picolés', PASTA_PICOLES, 'static/atendimento/picoles', tabela,
+                       PICOLES_BOTOES, ('picoles', 'picole'), outras_marcas=('picoles_v2',))   # já é a 2ª versão
+
+
+def _cadastrar_potes(conn, cur):
+    """[POTES] Uma vez só: a tabela (o preço e os sabores de cada linha, os potes de açaí e os acompanhamentos) e o botão
+    Potes com + POP, + Clássico, + Super, + Pote de Açaí e + Acompanhamentos, com as fotos dos potes."""
+    _cadastrar_uma_vez(conn, cur, 'potes_v1', 'Potes', PASTA_POTES, 'static/atendimento/potes', POTES_TABELA, POTES_BOTOES,
+                       ('potes', 'pote', 'potes de sorvete', 'pote de sorvete'))
+
+
+def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, botoes, ja_tem_botao, outras_marcas=()):
+    """[PICOLÉS] [POTES] Uma vez só (a marca): os itens da tabela e o botão com os de dentro, com as fotos que vieram na
+    instalação. O que já existe não é repetido (categoria com item / botão ligado com esse nome criado à mão) e o log diz o
+    que ficou como estava. Foto faltando ou com defeito: nada é cadastrado (aviso no log) e tenta de novo quando reiniciar.
+    Se der errado no meio, desfaz tudo e a Central continua."""
     import clientes
     import shutil
     import uuid
     copiadas = []
     try:
-        criar_botao = not any(_chave_cat(b['nome']) in ('picoles', 'picole') for b in _botoes(cur))
-        arquivos = sorted({a for _, lista, _ in PICOLES_BOTOES for a in lista}) if criar_botao else []
-        ruins = [a for a in arquivos if not _foto_jpg_ok(os.path.join(PASTA_PICOLES, a), clientes.MAX_FOTO_BYTES)]
+        # botão já feito à mão (e ligado): "Potes", "🍨 Potes", "POTES!"… (sem acento, emoji e sinal) → não cria outro
+        existente = next((b['nome'] for b in _botoes(cur, so_ativos=True)
+                          if ' '.join(re.sub(r'[^0-9a-z]+', ' ', _chave_cat(b['nome'])).split()) in ja_tem_botao), None)
+        criar_botao = existente is None
+        arquivos = sorted({a for _, lista, _ in botoes for a in lista}) if criar_botao else []
+        ruins = [a for a in arquivos if not _foto_jpg_ok(os.path.join(pasta, a), clientes.MAX_FOTO_BYTES)]
         if ruins:
-            logger.warning(f"[ATENDIMENTO] Picolés ainda não cadastrados: falta a foto (ou veio com defeito) em "
-                           f"static/atendimento/picoles: {', '.join(ruins)}. Baixe de novo e reinicie.")
+            logger.warning(f"[ATENDIMENTO] {titulo} ainda não cadastrados: falta a foto (ou veio com defeito) em "
+                           f"{nome_pasta}: {', '.join(ruins)}. Baixe de novo e reinicie.")
             return
         # a marca vai PRIMEIRO: se o agendador estiver cadastrando junto, o segundo para aqui (a chave não repete)
-        cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('picoles_v1', ?)", _agora().isoformat())
+        cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES (?, ?)", marca, _agora().isoformat())
         tem = {_chave_cat(p['categoria']) for p in _produtos(cur)}
         cur.execute("SELECT MAX(Ordem) FROM AtendimentoProdutos")
         r = cur.fetchone()
         ordem = int((r[0] if r else 0) or 0) + 1              # depois do que já tem (o Açaí continua em cima)
-        novos = 0
-        for cat, itens in [(PICOLES_PRECO[0], [(n, Decimal(v), False) for n, v in PICOLES_PRECO[1]])] + \
-                [(cat, [(n, Decimal('0'), True) for n in nomes]) for cat, nomes in PICOLES_SABORES]:
+        novos, puladas, avisos = 0, [], []
+        for cat, itens in tabela:
             if _chave_cat(cat) in tem:
+                puladas.append(cat)
                 continue
-            for nome, preco, adic in itens:
-                cur.execute("INSERT INTO AtendimentoProdutos (Categoria, Nome, Preco, Adicional, TemHoje, Ordem) VALUES (?, ?, ?, ?, 1, ?)",
-                            cat, nome, preco, 1 if adic else 0, ordem)
+            for nome, preco, adic, hoje in itens:
+                cur.execute("INSERT INTO AtendimentoProdutos (Categoria, Nome, Preco, Adicional, TemHoje, Ordem) VALUES (?, ?, ?, ?, ?, ?)",
+                            cat, nome, Decimal(preco), 1 if adic else 0, 1 if hoje else 0, ordem)
                 ordem += 1
                 novos += 1
         if criar_botao:
@@ -397,28 +469,38 @@ def _cadastrar_picoles(conn, cur):
             for arq in arquivos:
                 nome_foto = f"{uuid.uuid4().hex}.jpg"
                 copiadas.append(nome_foto)                    # antes de copiar: a cópia que parar no meio também é apagada
-                shutil.copyfile(os.path.join(PASTA_PICOLES, arq), os.path.join(clientes.PASTA_FOTOS, nome_foto))
+                shutil.copyfile(os.path.join(pasta, arq), os.path.join(clientes.PASTA_FOTOS, nome_foto))
                 fotos[arq] = nome_foto
             cur.execute("SELECT MAX(Ordem) FROM AtendimentoBotoes")
             r = cur.fetchone()
             pai_id = None
-            for k, (nome, lista, texto) in enumerate(PICOLES_BOTOES):
+            for k, (nome, lista, texto) in enumerate(botoes):
                 fs = [fotos[a] for a in lista]
+                foto, todas = (fs[0] if fs else None), (','.join(fs) or None)   # [POTES] + Acompanhamentos: sem foto
                 if pai_id is None:                            # o de fora (o cartão): o número dele vai nos de dentro
                     cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
                                 "VALUES (?, 'produtos', ?, ?, ?, ?, 1, NULL); SELECT SCOPE_IDENTITY();",
-                                nome, texto, fs[0], ','.join(fs), int((r[0] if r else 0) or 0) + 1)
+                                nome, texto, foto, todas, int((r[0] if r else 0) or 0) + 1)
                     cur.nextset()
                     pai_id = int(cur.fetchone()[0])
                 else:
                     cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
-                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, ?)", nome, texto, fs[0], ','.join(fs), k - 1, pai_id)
-            logger.info(f"[ATENDIMENTO] Picolés: botão Picolés (+ Frutas, + Leite) criado com {len(fotos)} foto(s).")
-        cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v2'")
-        if not cur.fetchone():                            # já é a 2ª versão: a atualização não precisa rodar
-            cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('picoles_v2', ?)", _agora().isoformat())
+                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, ?)", nome, texto, foto, todas, k - 1, pai_id)
+            dentro = ', '.join(f"+ {nome}" for nome, _, _ in botoes[1:])
+            avisos.append(f"[ATENDIMENTO] {titulo}: botão {botoes[0][0]} ({dentro}) criado com {len(fotos)} foto(s).")
+        else:
+            avisos.append(f'[ATENDIMENTO] {titulo}: já tinha o botão "{existente}" (feito à mão): ficou como está, não criei outro.')
+        if puladas:
+            avisos.append(f"[ATENDIMENTO] {titulo}: a tabela já tinha " + ', '.join(f'"{c}"' for c in puladas)
+                          + ": ficou como estava (os itens novos dessa categoria não entraram).")
+        for m in outras_marcas:
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = ?", m)
+            if not cur.fetchone():
+                cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES (?, ?)", m, _agora().isoformat())
         conn.commit()
-        logger.info(f"[ATENDIMENTO] Picolés: {novos} item(ns) na tabela de preços.")
+        for a in avisos:                                  # só depois de gravar: o log não diz "criado" se não gravou
+            logger.info(a)
+        logger.info(f"[ATENDIMENTO] {titulo}: {novos} item(ns) na tabela de preços.")
     except Exception as e:
         try:
             conn.rollback()
@@ -430,12 +512,12 @@ def _cadastrar_picoles(conn, cur):
             except OSError:
                 pass
         try:                                              # o outro processo cadastrou junto: não é erro
-            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'picoles_v1'")
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = ?", marca)
             if cur.fetchone():
                 return
         except Exception:
             pass
-        logger.warning(f"[ATENDIMENTO] Picolés não cadastrados agora (tenta de novo ao reiniciar): {type(e).__name__}"
+        logger.warning(f"[ATENDIMENTO] {titulo} não cadastrados agora (tenta de novo ao reiniciar): {type(e).__name__}"
                        + (f": {e}" if isinstance(e, ErroAtendimento) else ''))
 
 

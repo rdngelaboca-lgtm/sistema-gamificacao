@@ -578,7 +578,7 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   aparece como "+ nome" no cartão (ex.: "+ Complementos" dentro do Açaí). Apagar o de fora solta os de dentro.
   Ajuste único (`botoes_v2`): Complementos entrou no Açaí e o "Em preparo" (texto original) saiu. No texto, `{nome}` = primeiro nome do cliente e `[Categoria]` = a lista dos itens da tabela
   dessa categoria que **tem hoje**, com o preço (complemento grátis sem preço, pago com "+R$").
-- **Tabela de preços** (o preço que vai nas mensagens: o açaí igual ao 99Food, os picolés com o preço da loja; começou com os 3 açaís e os 24 complementos): categoria, nome, preço,
+- **Tabela de preços** (o preço que vai nas mensagens: o açaí igual ao 99Food, os picolés e os potes com o preço da loja; começou com os 3 açaís e os 24 complementos): categoria, nome, preço,
   complemento, "tem hoje". Mudou aqui, todos os botões mandam o preço novo. **Ordem dos itens** (é a ordem das
   listas nas mensagens): 🔤 A–Z por categoria (entende números: 300, 500, 700), arrastar pela alça ⠿ (só dentro da
   categoria; perto da borda a página rola) ou alça + setas ↑ ↓. Aviso "mudança sem salvar" e pergunta antes de sair da
@@ -682,6 +682,24 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   diz qual foto ("…falta a foto (ou veio com defeito)… Baixe de novo e reinicie.") e tenta de novo no próximo
   reinício. Item com preço 0 (ex.: sabor sem "complemento") sai só com o nome, nunca "R$ 0,00". Recheados: ainda não
   (falta a lista).
+- **🍨 Potes (12/2026):** cadastro único `potes_v1` (`_cadastrar_potes`, chamado no `garantir_tabelas` depois dos
+  picolés; o mesmo `_cadastrar_uma_vez` dos picolés, que virou genérico: marca primeiro, não repete categoria que já
+  existe nem botão LIGADO "Potes"/"Pote"/"Potes de sorvete" criado à mão (sem contar acento, emoji e sinal: "🍨 Potes"
+  também; um desligado, de rascunho, não impede) e o log diz o que ficou como estava ("já tinha o botão…", "a tabela
+  já tinha…"), foto faltando ou com defeito = nada e o log diz qual, erro no meio (até no commit) = desfaz tudo e
+  apaga as fotos copiadas; o "criado" só vai para o log depois de gravar; não volta se apagar). Preço da LOJA (o que
+  o Rodrigo mandou). Cada linha tem o tamanho com o preço numa categoria e os sabores (complemento sem preço) em outra:
+  **"Preço do Pote POP"** (1,5 L R$ 34,99) + **"Sabores do Pote POP"** (6), **"Preço do Pote Clássico"** (2 L
+  R$ 46,99) + **"Sabores do Pote Clássico"** (12), **"Preço do Pote Super"** (1,5 L R$ 46,99) + **"Sabores do Pote
+  Super"** (7), **"Potes de Açaí"** (Tradicional 2 L R$ 59,99 · 1 L R$ 39,99 · Trufado com Creme de Avelã 1 L e com
+  Creme de Leitinho 1 L R$ 42,99) e **"Acompanhamentos"** (Cascão pacote com 10 R$ 11,99 · Cestinha pacote com 5
+  R$ 7,99 · Cobertura de Caramelo, de Morango e de Chocolate 300 g R$ 17,99) — 37 itens, embaixo dos picolés. Passas
+  ao Rum e Manga com Maracujá (pausados no 99Food) entram sem "tem hoje". O tamanho do Clássico (2 L) e do Super
+  (1,5 L) vem da foto. Botão **Potes** (Produtos, 4 fotos de `static/atendimento/potes/`: pop.jpg, classico.jpg,
+  super.jpg, acai.jpg, os PNG do Rodrigo com o fundo transparente posto em branco) com `[foto]` no texto: a foto do
+  POP com o preço e os sabores dele, a do Clássico, a do Super e a do açaí com os potes de açaí e os acompanhamentos.
+  Dentro: **+ POP**, **+ Clássico**, **+ Super**, **+ Pote de Açaí** (a foto com o preço e os sabores de hoje) e
+  **+ Acompanhamentos** (só o texto). Cada legenda cabe em 1000 letras mesmo com todos os sabores marcados.
 - **[foto] no texto do botão (12/2026):** uma linha só com `[foto]` (maiúscula ou não, espaço em volta pode) =
   a vez da próxima foto, com o texto de baixo como legenda (`_partes_foto` / `_envios_botao`): o texto antes da 1ª
   `[foto]` vai sozinho; `[foto]` a mais que fotos → o texto vai sem foto; foto a mais que `[foto]` → no fim, sem
