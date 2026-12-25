@@ -702,6 +702,36 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   "complemento" e "tem hoje" lado a lado embaixo do nome; a lateral do cliente sem limite de altura (o cartão inteiro
   aparece). Foto no balão: até 260 px; com a coluna da conversa estreita (tela até 480 px, ou janela de 901 a
   1023 px no computador) no máximo a largura do balão, para não passar da borda.
+- **🍧 Botões e preços mais clara (12/2026, `[TELA BP]`, só a tela; nada mudou no servidor):** duas partes no topo, 🧾
+  Preços e sabores (o menu sempre abre nela) e 🔘 Botões da central ("✏️ Editar botões" da conversa abre direto nos
+  botões). Preços: cada categoria é um cartão que abre e fecha, com o resumo ("3 itens · R$ 26,09 a R$ 38,99"; quando só
+  alguns têm preço, "24 itens · 2 pagos (+R$ 6,00 a +R$ 9,80)"; complemento pago com "+R$"; "N em falta" em laranja);
+  "Abrir todas"; 🔎 procurar (sem acento; abre só as categorias com o que achou; procurando, o rodapé da categoria e a
+  alça ⠿ somem) e "⛔ Em falta: N" (só o que está com "tem hoje" desligado). Dentro: os nomes das colunas uma vez só
+  (Item, Preço, Complemento, Tem hoje), que ficam no alto ao rolar uma categoria comprida no computador; preço 0 em
+  branco com "sem preço" (a mensagem já mostrava só o nome; ao salvar, em branco = 0), sempre com caixinha (o nome ganha
+  caixinha ao passar o mouse; no celular, sempre); "tem hoje" é uma chavinha verde (o desenho fica num `<span
+  class="chave">` ao lado do checkbox de verdade, transparente por cima: o Safari do iPhone pode não desenhar `::after`
+  no próprio checkbox); item em falta fica cinza e riscado; 🗑️ discreto no lugar do × vermelho. Rodapé da categoria: +
+  Item, 🔤 A–Z, o nome da categoria e o [marcador]. Trocar o nome da categoria avisa quais botões usam o [nome antigo] (o
+  servidor não muda o texto dos botões: o cliente receberia "[nome antigo]" escrito); tirar todos os itens de uma
+  categoria que um botão usa também avisa (ela some ao salvar). Depois de salvar, o aviso continua: o "Tabela salva" vem
+  amarelo dizendo qual botão usa [categoria] que não existe mais, a parte 🔘 Botões ganha "⚠️ N", uma faixa no alto e o
+  aviso no cartão do botão, até trocar o texto do botão (ou voltar o nome). Antes de mandar, a tela confere item sem
+  nome e categoria sem nome ou com [ ]: abre a categoria, põe o cursor no campo (em vermelho) e diz onde ("Tem item sem
+  nome em Complementos"); erro que só o servidor acha (preço que não é número, alto demais) também abre a categoria do
+  item e põe o cursor no preço (com o mesmo nome em duas categorias, fica com a linha cujo preço aparece na mensagem).
+  Mudança sem salvar: a barra do 💾 fica amarela, com Desfazer (volta ao último salvo, pergunta antes), e a aba 🧾 mostra
+  "não salvo" enquanto se está nos botões (a mudança continua lá). A categoria aberta continua aberta depois de salvar e
+  depois de Desfazer (mesmo com o nome trocado). No celular/tablet (até 900 px) a página inteira rola e o `sticky` não
+  funciona: com mudança, a barra do 💾 fica presa embaixo da tela (`position: fixed`, numa linha só: "💾 Salvar preços ·
+  ⚠️ sem salvar · Desfazer"; até 380 px, "💾 Salvar"), e o aviso (toast) sobe para não cobri-la — importante porque o
+  iPhone não avisa ao sair da página. Botões: um cartão por botão com a foto pequena (📷 se não abrir), o começo do texto
+  (sem o `[foto]`), "N fotos", "desligado" e os de dentro no mesmo cartão; a seta que não dá fica escondida; tocar no
+  botão abre o editor. Celular: abas "🧾 Preços" e "🔘 Botões"; item com nome e preço em cima e "complemento", "tem hoje"
+  e 🗑️ embaixo (quebram a linha se não couber); nos botões, só o ✏️ (↑ ↓ ✏️ e 🗑️ maiores para o dedo). Celular estreito
+  (até 380 px: iPhone com Zoom da Tela, SE): menos margem; o cartão da categoria não tem `overflow: hidden` (com ele,
+  escrever no nome da categoria rolava o cartão para o lado, escondendo o começo das linhas).
 - **Próxima fase:** pedido na lateral (itens, total, Pix copia e cola, comanda) e vendas WhatsApp × 99Food.
 
 **📅 Agenda pelo número dos clientes (10/2026):** a confirmação do agendamento (na hora em que é criado), o lembrete do

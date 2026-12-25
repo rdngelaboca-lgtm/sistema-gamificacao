@@ -184,30 +184,119 @@
   .caixa h2 { margin: 0 0 10px; font-size: 18px; }
   .lado { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .lado > * { flex: 1 1 460px; min-width: 0; }
-  .lado > .caixa-tabela { flex: 3 1 640px; } .lado > .caixa-botoes { flex: 2 1 380px; }
   table.grade { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.grade th { text-align: left; padding: 7px; border-bottom: 1px solid var(--linha); color: var(--suave); font-size: 13px; }
   table.grade td { padding: 6px 7px; border-bottom: 1px solid var(--linha2); vertical-align: middle; }
   .rolagem { overflow-x: auto; }
-  .cat { border: 1px solid var(--linha2); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
-  .cat-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
-  .cat-topo input { font-weight: 700; flex: 1; min-width: 160px; }
-  .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px auto auto auto; gap: 6px; align-items: center; padding: 3px 0; }
+  /* ---------- [TELA BP] 🍧 Botões e preços: duas partes, categorias que abrem e fecham, tabela limpa ---------- */
+  .pagina.bp { max-width: 1040px; }
+  .bp-abas { display: flex; gap: 4px; background: #E2E9E7; padding: 4px; border-radius: 12px; align-self: flex-start; }
+  .bp-abas button { border: 0; background: none; padding: 9px 18px; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 700;
+    color: var(--suave); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .bp-abas button:hover { color: var(--verde); }
+  .bp-abas button[aria-selected="true"] { background: #fff; color: var(--verde); box-shadow: 0 1px 3px #0002; }
+  .bp-abas .bp-n { font-size: 12px; font-weight: 700; background: var(--laranja-claro); color: var(--laranja); border-radius: 999px; padding: 1px 8px; }
+  .bp-topo { display: flex; gap: 10px 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .bp-topo h2 { margin: 0 0 3px; }
+  .bp-topo p { margin: 0; }
+  details.ajuda { font-size: 13.5px; color: var(--suave); margin: 0 0 14px; }
+  details.ajuda summary { cursor: pointer; color: var(--verde); font-weight: 600; width: max-content; max-width: 100%; }
+  details.ajuda ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .bp-ferramentas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .bp-ferramentas input[type=search] { flex: 1 1 240px; min-width: 0; }
+  .bp-ferramentas .btn[aria-pressed="true"] { background: var(--laranja-claro); border-color: var(--laranja); color: var(--laranja); }
+  .cat { border: 1px solid var(--linha); border-radius: 12px; margin-bottom: 10px; background: #fff; }   /* sem overflow: no celular estreito o cartão rolava para o lado */
+  .cat-abrir { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 4px 12px; align-items: center; flex-wrap: wrap;
+    padding: 13px 14px; cursor: pointer; border-radius: 11px; }
+  .cat.aberta .cat-abrir { border-radius: 11px 11px 0 0; }
+  .cat-abrir:hover { background: #F5F8F7; }
+  .cat-abrir:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cat-abrir .seta { color: var(--suave); width: 14px; display: inline-block; transition: transform .15s; }
+  .cat.aberta .cat-abrir .seta { transform: rotate(90deg); }
+  .cat-nome { font-weight: 700; font-size: 16px; }
+  .cat-resumo { color: var(--suave); font-size: 13.5px; }
+  .chip.falta { background: var(--laranja-claro); color: var(--laranja); }
+  .cat-corpo { display: none; padding: 0 14px 12px; border-top: 1px solid var(--linha2); }
+  .cat.aberta .cat-corpo { display: block; }
+  .cab-colunas, .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 120px 110px 84px 34px; gap: 8px; align-items: center; }
+  .cab-colunas { font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--suave); padding: 9px 0 4px;
+    position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--linha2); }   /* fica no alto ao rolar a categoria */
+  .cab-colunas span:nth-child(3) { text-align: right; padding-right: 9px; }
+  .cab-colunas span:nth-child(4), .cab-colunas span:nth-child(5) { text-align: center; }
+  .item { padding: 3px 0; border-bottom: 1px solid var(--linha2); }
+  .item:last-child { border-bottom: 0; }
   /* [ORDEM] alça para arrastar o item (ou setas ↑ ↓ com ela selecionada) e o 🔤 A–Z da categoria */
   .i-arrastar { border: 0; background: none; color: var(--suave); font-size: 18px; line-height: 1; padding: 4px 0; cursor: grab; touch-action: none; }
   .i-arrastar:hover { color: var(--verde); }
   .item.arrastando { background: var(--verde-claro); border-radius: 8px; box-shadow: 0 2px 8px #0002; }
   #tabela.movendo, #tabela.movendo * { user-select: none; cursor: grabbing !important; }
-  .barra-salvar { position: sticky; bottom: 0; background: #fff; padding: 8px 0 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .item input[type=text] { width: 100%; }
-  .item label { font-size: 12px; color: var(--suave); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+  .barra-salvar { position: sticky; bottom: 0; background: #fff; padding: 10px 0 4px; display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center;
+    border-top: 1px solid var(--linha2); margin-top: 4px; z-index: 2; }
+  .barra-salvar.mudou { background: var(--ambar-claro); border: 1px solid var(--ambar-linha); border-radius: 10px; padding: 9px 12px; }
+  .item input[type=text] { width: 100%; border-color: transparent; background: transparent; }
+  .item input[type=text]:hover { border-color: var(--linha); background: #fff; }
+  .item input[type=text]:focus { background: #fff; }
+  .item input.i-preco { text-align: right; border-color: var(--linha); background: #fff; }   /* o preço sempre com caixinha: dá para ver que muda */
+  @media (hover: none) { .item input.i-nome { border-color: var(--linha); background: #fff; } }   /* celular: sem mouse, o nome também */
+  .item input[type=text].erro, .c-renomear input.c-nome.erro { border-color: var(--erro); background: #FFF4F4; }
+  .item .i-preco::placeholder { color: #9AA6A3; }
+  .item label { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 12.5px; color: var(--suave); cursor: pointer; white-space: nowrap; }
+  .item .rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }  /* no computador o nome fica em cima da coluna */
+  .item input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--verde); cursor: pointer; }  /* verde (o Windows pintava de vermelho) */
+  /* "tem hoje" é uma chavinha: verde = tem; cinza = em falta (o item some das mensagens). O desenho fica no <span class="chave">
+     (o Safari do iPhone pode não desenhar ::after no próprio checkbox); o checkbox de verdade fica por cima, transparente */
+  .chave-caixa { position: relative; display: inline-flex; flex: none; }
+  .item input.i-hoje { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; cursor: pointer; }
+  .chave { width: 40px; height: 22px; border-radius: 999px; background: #C3CDCB; position: relative; flex: none; transition: background .15s; }
+  .chave::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px #0004; transition: left .15s; }
+  .item input.i-hoje:checked + .chave { background: var(--verde); }
+  .item input.i-hoje:checked + .chave::after { left: 21px; }
+  .item input.i-hoje:focus-visible + .chave { outline: 2px solid var(--verde); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .chave, .chave::after { transition: none; } }
+  .item .i-opcoes { display: contents; }               /* no computador cada um fica na sua coluna; no celular, os três numa linha embaixo */
+  .item.falta { background: #F7F8F8; }
+  .item.falta .i-nome { color: var(--suave); text-decoration: line-through; }
+  .i-tirar { border: 0; background: none; border-radius: 8px; padding: 5px; font-size: 15px; line-height: 1; cursor: pointer; filter: grayscale(1); opacity: .5; }
+  .i-tirar:hover, .i-tirar:focus-visible { filter: none; opacity: 1; background: #FDECEC; }
+  .cat-rodape { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .cat-rodape .c-dados { margin-left: auto; display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; }
+  .c-renomear { display: flex; gap: 6px; align-items: center; }
+  .c-renomear .c-nome { width: 190px; padding: 5px 8px; font-size: 14px; }
+  .c-aviso { margin-top: 8px; }
+  .item.escondido, .cat.escondida { display: none; }
+  #tabela.filtrando .i-arrastar { visibility: hidden; }      /* procurando: não arrasta (os itens escondidos ficam no meio) */
+  #tabela.filtrando .cat-rodape { display: none; }
+  #tb-falta.tem b { color: var(--laranja); }
+  /* botões da central: um cartão por botão, com a foto e o começo do texto; os de dentro ficam no mesmo cartão, embaixo */
+  .grupo-b { margin-bottom: 18px; }
+  .grupo-tit { margin: 0 0 8px; font-size: 15px; }
+  .cartao-b { border: 1px solid var(--linha); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+  .cartao-b > .linha-b:first-child { border-radius: 11px 11px 0 0; }
+  .cartao-b > .linha-b:last-child { border-radius: 0 0 11px 11px; }
+  .cartao-b > .linha-b:only-child { border-radius: 11px; }
+  .b-aviso { font-size: 12.5px; font-weight: 600; color: var(--laranja); }
+  .aviso-topo { background: var(--laranja-claro); color: var(--laranja); border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
+  .linha-b + .linha-b { border-top: 1px solid var(--linha2); }
+  .linha-b.filho { padding-left: 44px; background: #FAFCFB; }
+  .mini-foto { flex: none; width: 46px; height: 46px; border-radius: 9px; overflow: hidden; background: var(--verde-claro); display: flex;
+    align-items: center; justify-content: center; font-size: 20px; }
+  .mini-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .linha-b.filho .mini-foto { width: 36px; height: 36px; font-size: 16px; }
+  .b-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .b-previa { font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .linha-b.desligado .b-info, .linha-b.desligado .mini-foto { opacity: .55; }
+  .chip.fotos { background: var(--roxo-claro); color: var(--roxo); }
+  .b-acoes { display: flex; gap: 6px; align-items: center; flex: none; }
+  .b-acoes .seta-b { padding: 4px 10px; }
+  .b-acoes .seta-b:disabled { visibility: hidden; }
   .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .numero { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
   .numero b { font-size: 28px; }
   .bolinha { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #B9C4C2; margin-right: 6px; }
   .bolinha.on { background: #0E8A5F; }
-  .linha-b { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linha2); }
-  .linha-b .n { flex: 1; font-weight: 600; }
+  .linha-b { display: flex; gap: 12px; align-items: center; padding: 10px 12px; }
+  .linha-b .n { font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .marcador { border: 1px dashed var(--roxo-linha); background: var(--roxo-claro); color: var(--roxo); border-radius: 999px; padding: 3px 9px; font-size: 13px;
     display: inline-block; margin: 2px 0; line-height: 1.35; }   /* [FOTO] em linha-bloco: quando quebra a linha, um não fica por cima do outro */
   .previa-zap { background: #EEF2F1; border-radius: 12px; padding: 12px; display: flex; justify-content: flex-end; }
@@ -216,6 +305,7 @@
   #status { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: #263238; color: #fff; padding: 9px 16px;
     border-radius: 10px; font-weight: 600; max-width: 92vw; box-shadow: 0 4px 14px #0004; z-index: 50; white-space: pre-line; }
   #status.erro { background: var(--erro); }
+  #status.aviso { background: #8A4B08; }                /* [TELA BP] salvou, mas tem coisa para arrumar */
   #fundo-modal { position: fixed; inset: 0; background: #0006; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 12px; }
   #modal { background: #fff; border-radius: 14px; padding: 16px; width: min(820px, 100%); max-height: 92vh; overflow: auto; }
   #modal.estreito { width: min(460px, 100%); }
@@ -235,11 +325,50 @@
     .col-cliente { max-height: none; }                 /* [PICOLÉS] o cartão inteiro aparece (a página já rola no celular) */
     .col-chat { min-height: 70vh; }
     #botoes { max-height: none; }
-    /* [PICOLÉS] celular: nome, preço e × em cima; "complemento" e "tem hoje" embaixo, lado a lado (antes um ficava por cima do outro) */
-    .item { grid-template-columns: 22px minmax(0, 1fr) 84px 34px; }
-    .item .i-tirar { grid-row: 1; grid-column: 4; }
-    .item label:nth-of-type(1) { grid-row: 2; grid-column: 2; }
-    .item label:nth-of-type(2) { grid-row: 2; grid-column: 3 / 5; }
+    /* [TELA BP] com mudança sem salvar, o 💾 fica preso embaixo da tela (o iPhone não avisa ao sair da página) */
+    #bp-precos .barra-salvar.mudou { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 30; margin: 0; box-shadow: 0 6px 18px #0003; }
+    #bp-precos.mudou { padding-bottom: 84px; }
+    body.com-barra #status { bottom: 96px; }
+  }
+  @media (max-width: 640px) {
+    .pagina.bp { padding: 10px; gap: 12px; }
+    .pagina.bp .caixa { padding: 12px; }
+    .bp-abas { align-self: stretch; }
+    .bp-abas button { flex: 1; justify-content: center; padding: 9px 6px; }
+    .bp-longo { display: none; }                         /* celular: "🧾 Preços" e "🔘 Botões" */
+    .cat-abrir { padding: 11px 12px; }
+    .cat-corpo { padding: 0 10px 10px; }
+    /* [TELA BP] celular: nome e preço em cima; "complemento", "tem hoje" e 🗑️ embaixo, com o nome escrito */
+    .cab-colunas { display: none; }
+    .item { grid-template-columns: 22px minmax(0, 1fr) 96px; row-gap: 2px; padding: 6px 0; }
+    .item .i-preco { padding-left: 6px; padding-right: 8px; }
+    .item .i-arrastar { grid-row: 1 / 3; }
+    .item .i-opcoes { grid-column: 2 / 4; display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 4px; align-items: center; padding-left: 9px; }
+    .item .i-tirar { margin-left: auto; padding: 8px; opacity: .7; }
+    .item label { justify-content: flex-start; }
+    .item .rot { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+    .cat-rodape .c-dados { margin-left: 0; width: 100%; }
+    .c-renomear { flex: 1 1 100%; flex-wrap: wrap; }
+    .c-renomear .c-nome { flex: 1 1 140px; width: auto; min-width: 0; }
+    .linha-b { gap: 10px; padding: 10px; }
+    .linha-b.filho { padding-left: 22px; }
+    .mini-foto { width: 40px; height: 40px; }
+    .b-previa { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .b-acoes { gap: 4px; }
+    .b-acoes .btn { padding: 8px 9px; }                  /* mais alto para o dedo, sem tirar espaço do texto */
+    .b-acoes .rot-ed { display: none; }                  /* celular: só o ✏️ (tocar no botão também abre) */
+    #bp-precos .barra-salvar.mudou { flex-wrap: nowrap; gap: 8px; padding: 8px; }
+    #bp-precos .barra-salvar.mudou .btn { padding: 9px 12px; white-space: nowrap; }
+    #bp-precos .barra-salvar.mudou #tabela-mudou { flex: 1; min-width: 0; text-align: center; }
+    #bp-precos.mudou { padding-bottom: 76px; }
+  }
+  @media (max-width: 380px) {                            /* [TELA BP] celular estreito (iPhone com zoom da tela, SE): menos margem */
+    .pagina.bp { padding: 6px; }
+    .pagina.bp .caixa { padding: 10px; }
+    .cat-corpo { padding: 0 8px 8px; }
+    .item { grid-template-columns: 20px minmax(0, 1fr) 88px; column-gap: 6px; }
+    .item .i-opcoes { column-gap: 12px; padding-left: 4px; }
+    .some-estreito { display: none; }                    /* "💾 Salvar" (sem "preços"): a barra cabe numa linha */
   }
 </style>
 </head>
@@ -324,27 +453,49 @@
     </section>
 
     <section id="aba-botoes" class="aba" hidden>
-      <div class="pagina">
-        <div class="lado">
-          <div class="caixa caixa-tabela">
-            <h2>Tabela de preços</h2>
-            <p class="mini suave" style="margin-top:0">O preço que vai nas mensagens (o açaí igual ao 99Food; os picolés com o preço da loja). Mudou aqui, todos os botões já mandam o preço novo.
-              Tirando o "tem hoje", o item some das mensagens (ex.: sabor que acabou). Complemento aparece sem preço (ou com o
-              "+R$" se for pago).</p>
-            <div id="tabela"></div>
-            <div class="barra-salvar">
-              <button class="btn" type="button" id="b-nova-cat">+ Categoria</button>
-              <button class="btn prim" type="button" id="b-salvar-tabela">💾 Salvar preços</button>
-              <span id="tabela-mudou" class="mini n-aviso" hidden>⚠️ Tem mudança sem salvar</span>
-            </div>
+      <div class="pagina bp">
+        <!-- [TELA BP] duas partes: os preços e os botões (antes ficavam lado a lado, tudo aberto) -->
+        <div class="bp-abas" role="tablist" aria-label="Botões e preços">
+          <button type="button" role="tab" data-bp="precos" aria-controls="bp-precos" aria-selected="true"><span>🧾 Preços<span class="bp-longo"> e sabores</span></span> <span class="bp-n" id="bp-n-precos" hidden></span></button>
+          <button type="button" role="tab" data-bp="botoes" aria-controls="bp-botoes" aria-selected="false"><span>🔘 Botões<span class="bp-longo"> da central</span></span> <span class="bp-n" id="bp-n-botoes" hidden></span></button>
+        </div>
+        <div class="caixa caixa-tabela" id="bp-precos" role="tabpanel">
+          <div class="bp-topo"><div>
+            <h2>Preços e sabores</h2>
+            <p class="mini suave">O que você muda aqui já vai nas mensagens dos botões (o açaí com o preço do 99Food; os picolés com o preço da loja).</p>
+          </div></div>
+          <details class="ajuda"><summary>ℹ️ Como funciona</summary><ul>
+            <li><b>Tem hoje</b> desligado = em falta: o item some das mensagens até você ligar de novo (ex.: sabor que acabou).</li>
+            <li><b>Complemento</b>: sai na mensagem sem preço (ou com "+R$" se tiver preço). Sem complemento, sai com o preço (ex.: "— R$ 24,90").</li>
+            <li>Para um botão mandar a lista de uma categoria, escreva o nome dela entre [ ] no texto do botão (ex.: [Complementos]).</li>
+            <li>A ordem aqui é a ordem na mensagem: arraste pela alça ⠿ ou use 🔤 A–Z.</li>
+            <li>Nada muda até você tocar em 💾 Salvar preços.</li></ul></details>
+          <div class="bp-ferramentas">
+            <input type="search" id="tb-busca" placeholder="🔎 Procurar item (ex.: uva)" aria-label="Procurar item na tabela" autocomplete="off">
+            <button type="button" class="btn" id="tb-falta" aria-pressed="false" title="Mostrar só o que está em falta (tem hoje desligado)">⛔ Em falta: <b id="tb-n-falta">0</b></button>
+            <button type="button" class="btn" id="tb-abrir">Abrir todas</button>
+            <button class="btn" type="button" id="b-nova-cat">+ Categoria</button>
           </div>
-          <div class="caixa caixa-botoes">
+          <div id="tabela"></div>
+          <div id="tb-nada" class="vazio" hidden>Nenhum item encontrado.</div>
+          <div class="barra-salvar">
+            <button class="btn prim" type="button" id="b-salvar-tabela"><span>💾 Salvar<span class="some-estreito"> preços</span></span></button>
+            <span id="tabela-mudou" class="mini n-aviso" hidden>⚠️ <span class="bp-longo">Tem mudança </span>sem salvar</span>
+            <button class="btn" type="button" id="b-desfazer-tabela" hidden>Desfazer</button>
+          </div>
+        </div>
+        <div class="caixa caixa-botoes" id="bp-botoes" role="tabpanel" hidden>
+          <div class="bp-topo"><div>
             <h2>Botões da central</h2>
-            <p class="mini suave" style="margin-top:0">Um clique na conversa manda o texto e as fotos do botão para o cliente.
-              Para o 📖 cardápio: crie um botão "Cardápio" e escolha as fotos das páginas (vão todas, na ordem).</p>
-            <div id="lista-botoes"></div>
-            <button class="btn" type="button" id="b-novo-botao" style="margin-top:10px">+ Novo botão</button>
-          </div>
+            <p class="mini suave">O que cada botão manda na conversa. Toque num botão para mudar o texto e as fotos.</p>
+          </div><button class="btn prim" type="button" id="b-novo-botao">+ Novo botão</button></div>
+          <details class="ajuda"><summary>ℹ️ Como funciona</summary><ul>
+            <li>Um clique no botão, na conversa, manda o texto e as fotos para o cliente.</li>
+            <li>📖 Cardápio: crie um botão "Cardápio" e escolha as fotos das páginas (vão todas, na ordem).</li>
+            <li>Para cada foto ir com o seu texto embaixo, ponha [foto] numa linha antes do texto dela.</li>
+            <li>Um botão pode ficar dentro de outro: na conversa ele aparece como "+ Nome" no cartão do de fora.</li>
+            <li>↑ ↓ mudam a ordem em que os botões aparecem na conversa.</li></ul></details>
+          <div id="lista-botoes"></div>
         </div>
       </div>
     </section>
@@ -535,14 +686,14 @@ $('#b-instalar').onclick = async () => {
 
 // ------------------------------------------------------------------ abas
 document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => irPara(b.dataset.aba));
-function irPara(aba) {
+function irPara(aba, parte = 'precos') {
   if (S.aba === 'botoes' && S.tabelaMudou && !confirm('A tabela de preços tem mudança que não foi salva. Sair sem salvar?')) return;
   marcarMudou(false);
   S.aba = aba;
   document.querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
   document.querySelectorAll('.aba').forEach(s => { s.hidden = s.id !== 'aba-' + aba; });
   if (aba === 'conversas') { desenharBotoes(); atualizar(); }
-  if (aba === 'botoes') carregarCardapio();
+  if (aba === 'botoes') { mostrarBP(parte); carregarCardapio(); }     // [TELA BP] o menu abre nos preços
   if (aba === 'visao') { carregarVisao(); carregarHorario(); }
   if (aba === 'atendentes') carregarAtendentes();
 }
@@ -887,7 +1038,7 @@ function desenharBotoes() {
   }).join('') + (S.eu && S.eu.editar ? '<button type="button" class="btn peq" id="b-editar-botoes" style="margin-left:auto" title="Editar botões e preços">✏️ Editar botões</button>' : '');
   if (hb !== S.htmlBotoes) { S.htmlBotoes = hb; $('#botoes').innerHTML = hb; }
   const ed = $('#b-editar-botoes');
-  if (ed) ed.onclick = () => irPara('botoes');
+  if (ed) ed.onclick = () => irPara('botoes', 'botoes');      // [TELA BP] abre direto na parte dos botões
   desenharSugestao(S.aberta && S.conversa && S.conversa.conversa.id === S.aberta ? S.conversa : null);
 }
 $('#produtos').addEventListener('click', e => mandarBotao(e));
@@ -957,34 +1108,168 @@ async function carregarCardapio() {
   try { S.cardapio = await api('GET', '/api/atendimento/cardapio'); desenharTabela(); desenharListaBotoes(); }
   catch (e) { falhou(e); }
 }
-function linhaItem(p) {
-  return `<div class="item" data-id="${p.id || ''}">
-    <button type="button" class="i-arrastar" title="Arraste para mudar a ordem (ou clique e use as setas ↑ ↓)" aria-label="Mudar a ordem de ${esc(p.nome || 'item novo')}">⠿</button>
-    <input type="text" class="i-nome" value="${esc(p.nome)}" aria-label="Nome do item" maxlength="120">
-    <input type="text" class="i-preco" value="${esc(p.preco)}" aria-label="Preço de ${esc(p.nome)}" inputmode="decimal">
-    <label><input type="checkbox" class="i-adic" ${p.adicional ? 'checked' : ''}> complemento</label>
-    <label><input type="checkbox" class="i-hoje" ${p.tem_hoje ? 'checked' : ''}> tem hoje</label>
-    <button type="button" class="btn perigo i-tirar" aria-label="Tirar ${esc(p.nome)}" style="padding:4px 9px">×</button></div>`;
+// [TELA BP] duas partes: 🧾 Preços e sabores | 🔘 Botões da central (a mudança sem salvar continua lá ao trocar de parte)
+function mostrarBP(qual) {
+  S.bp = qual;
+  document.querySelectorAll('[data-bp]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.bp === qual)));
+  $('#bp-precos').hidden = qual !== 'precos';
+  $('#bp-botoes').hidden = qual !== 'botoes';
+  avisoAbaPrecos();
 }
-function blocoCategoria(nome, itens) {
-  return `<div class="cat"><div class="cat-topo"><input type="text" class="c-nome" value="${esc(nome)}" aria-label="Nome da categoria" maxlength="60">
-    <span class="mini suave">no texto: <span class="marcador">[${esc(nome)}]</span></span>
-    <button type="button" class="btn c-az" title="Põe os itens desta categoria em ordem alfabética" style="padding:4px 10px">🔤 A–Z</button></div>
-    <div class="c-itens">${itens.map(linhaItem).join('')}</div>
-    <button type="button" class="btn c-mais" style="margin-top:6px">+ Item</button></div>`;
+document.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => mostrarBP(b.dataset.bp));
+function avisoAbaPrecos() {
+  const n = $('#bp-n-precos'); n.textContent = 'não salvo'; n.hidden = !(S.tabelaMudou && S.bp === 'botoes');
+  document.body.classList.toggle('com-barra', !!(S.tabelaMudou && S.bp !== 'botoes' && S.aba === 'botoes'));   // celular: o aviso sobe acima do 💾
+}
+
+// '26,09' / 'R$ 1.200,50' / '' -> número (só para o resumo da categoria; quem confere de verdade é o servidor)
+function precoNum(t) {
+  let b = String(t || '').replace(/R\$|\s/g, '');
+  if (!b) return 0;
+  if (b.includes(',')) b = b.replace(/\./g, '').replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(b) ? +b : NaN;
+}
+const reais = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const chaveCat = t => semAcento(t).split(/\s+/).filter(Boolean).join(' ');     // igual ao servidor: sem acento, maiúscula ou espaço
+function linhaItem(p) {
+  const nome = p.nome || 'item novo';
+  // sem preço (0): a mensagem mostra só o nome, nunca "R$ 0,00"; aqui fica em branco em vez de 18 "0,00"
+  return `<div class="item${p.tem_hoje ? '' : ' falta'}" data-id="${p.id || ''}">
+    <button type="button" class="i-arrastar" title="Arraste para mudar a ordem (ou clique e use as setas ↑ ↓)" aria-label="Mudar a ordem de ${esc(nome)}">⠿</button>
+    <input type="text" class="i-nome" value="${esc(p.nome)}" aria-label="Nome do item" maxlength="120" placeholder="Nome do item">
+    <input type="text" class="i-preco" value="${precoNum(p.preco) === 0 ? '' : esc(p.preco)}" aria-label="Preço de ${esc(nome)}" inputmode="decimal" placeholder="sem preço">
+    <div class="i-opcoes">
+      <label title="Complemento: na mensagem sai sem preço (ou com +R$ se tiver preço)"><input type="checkbox" class="i-adic" ${p.adicional ? 'checked' : ''}><span class="rot">complemento</span></label>
+      <label title="Desligado = em falta: o item some das mensagens"><span class="chave-caixa"><input type="checkbox" role="switch" class="i-hoje" ${p.tem_hoje ? 'checked' : ''}><span class="chave" aria-hidden="true"></span></span><span class="rot">tem hoje</span></label>
+      <button type="button" class="i-tirar" title="Tirar da tabela" aria-label="Tirar ${esc(nome)}">🗑️</button></div></div>`;
+}
+function blocoCategoria(nome, itens, aberta) {
+  return `<div class="cat${aberta ? ' aberta' : ''}" data-aberta="${aberta ? 1 : 0}" data-nome0="${esc(nome)}">
+    <button type="button" class="cat-abrir" aria-expanded="${aberta}"><span class="seta" aria-hidden="true">▸</span>
+      <span class="cat-nome">${esc(nome)}</span><span class="cat-resumo"></span><span class="chip falta" hidden></span></button>
+    <div class="cat-corpo">
+      <div class="cab-colunas" aria-hidden="true"><span></span><span>Item</span><span>Preço</span><span>Complemento</span><span>Tem hoje</span><span></span></div>
+      <div class="c-itens">${itens.map(linhaItem).join('')}</div>
+      <div class="cat-rodape">
+        <button type="button" class="btn c-mais">+ Item</button>
+        <button type="button" class="btn c-az" title="Põe os itens desta categoria em ordem alfabética">🔤 A–Z</button>
+        <div class="c-dados">
+          <label class="mini suave c-renomear">Nome da categoria <input type="text" class="c-nome" value="${esc(nome)}" aria-label="Nome da categoria" maxlength="60"></label>
+          <span class="mini suave">no texto do botão: <span class="marcador c-marcador">[${esc(nome)}]</span></span>
+        </div>
+      </div>
+      <div class="c-aviso mini n-aviso" hidden></div>
+    </div></div>`;
 }
 function desenharTabela() {
   S.tabelaVistos = S.cardapio.produtos.map(p => p.id);       // [PICOLÉS] o que a tabela mostra: ao salvar, só estes podem ser apagados
+  // [TELA BP] a categoria que estava aberta continua aberta (depois de salvar ou ao voltar para a aba)
+  const abertas = new Set();
+  document.querySelectorAll('#tabela .cat').forEach(c => {
+    if (c.dataset.aberta === '1') { abertas.add(chaveCat(c.querySelector('.c-nome').value)); abertas.add(chaveCat(c.dataset.nome0 || '')); }
+  });
   const cats = {};
   S.cardapio.produtos.forEach(p => { (cats[p.categoria] = cats[p.categoria] || []).push(p); });
-  $('#tabela').innerHTML = S.cardapio.categorias.map(c => blocoCategoria(c, cats[c] || [])).join('')
+  $('#tabela').innerHTML = S.cardapio.categorias.map(c => blocoCategoria(c, cats[c] || [], abertas.has(chaveCat(c)))).join('')
     || '<div class="vazio">Nenhum item. Toque em + Categoria.</div>';
+  atualizarResumos(); aplicarFiltro();
   marcarMudou(false);
 }
 // [ORDEM] aviso de "não salvo": mudar a ordem (ou um preço) só vale depois do 💾 Salvar preços
-function marcarMudou(sim = true) { S.tabelaMudou = sim; $('#tabela-mudou').hidden = !sim; }
-$('#tabela').addEventListener('input', () => marcarMudou());
-$('#tabela').addEventListener('change', () => marcarMudou());
+function marcarMudou(sim = true) {
+  S.tabelaMudou = sim;
+  $('#tabela-mudou').hidden = !sim; $('#b-desfazer-tabela').hidden = !sim;
+  $('#bp-precos .barra-salvar').classList.toggle('mudou', sim); $('#bp-precos').classList.toggle('mudou', sim);
+  avisoAbaPrecos();
+}
+// [TELA BP] o resumo de cada categoria ("27 itens · R$ 3,00 a R$ 4,00", "2 em falta") acompanha o que se digita
+function usaMarcador(texto, cat) {
+  const k = chaveCat(cat);
+  return [...String(texto || '').matchAll(/\[([^\[\]\n]{1,60})\]/g)].some(m => chaveCat(m[1]) === k);
+}
+function atualizarResumos() {
+  let falta = 0;
+  document.querySelectorAll('#tabela .cat').forEach(cat => {
+    const itens = [...cat.querySelectorAll('.item')].filter(it => nomeItem(it) || it.dataset.id);   // linha nova em branco não conta
+    const comPreco = itens.filter(it => precoNum(it.querySelector('.i-preco').value) > 0);
+    const precos = comPreco.map(it => precoNum(it.querySelector('.i-preco').value));
+    const mais = comPreco.length && comPreco.every(it => it.querySelector('.i-adic').checked) ? '+' : '';   // complemento pago: "+R$ 2,00"
+    const f = itens.filter(it => !it.querySelector('.i-hoje').checked).length;
+    falta += f;
+    let r = `${itens.length} ${itens.length === 1 ? 'item' : 'itens'}`;
+    if (precos.length) {
+      const a = Math.min(...precos), b = Math.max(...precos), faixa = `${mais}${reais(a)}${b > a ? ' a ' + mais + reais(b) : ''}`;
+      // só alguns com preço (ex.: 2 complementos pagos de 24): não parece que todos custam isso
+      r += comPreco.length === itens.length ? ` · ${faixa}`
+        : ` · ${comPreco.length} ${mais ? (comPreco.length === 1 ? 'pago' : 'pagos') : 'com preço'} (${faixa})`;
+    }
+    cat.querySelector('.cat-resumo').textContent = r;
+    const chip = cat.querySelector('.cat-abrir .chip.falta');
+    chip.hidden = !f; chip.textContent = `${f} em falta`;
+    const nome = cat.querySelector('.c-nome').value.trim(), antigo = cat.dataset.nome0;
+    cat.querySelector('.cat-nome').textContent = nome || '(sem nome)';
+    cat.querySelector('.c-marcador').textContent = `[${nome}]`;
+    // trocou o nome (ou ficou sem itens): o servidor não muda o texto dos botões; o [nome antigo] iria escrito para o cliente
+    const usam = antigo ? S.cardapio.botoes.filter(b => usaMarcador(b.texto, antigo)).map(b => b.nome) : [];
+    const quem = usam.length > 1 ? 'Os botões ' + usam.join(', ') + ' usam' : 'O botão ' + usam[0] + ' usa';
+    let txt = '';
+    if (usam.length && !itens.length) txt = `⚠️ Sem itens, a categoria some ao salvar. ${quem} [${antigo}] no texto: o cliente receberia "[${antigo}]" escrito.`;
+    else if (usam.length && chaveCat(antigo) !== chaveCat(nome)) txt = `⚠️ ${quem} [${antigo}] no texto. `
+      + `Depois de salvar, troque para [${nome}] em 🔘 Botões da central (senão o cliente recebe "[${antigo}]" escrito).`;
+    const aviso = cat.querySelector('.c-aviso');
+    aviso.hidden = !txt; aviso.textContent = txt;
+  });
+  $('#tb-n-falta').textContent = falta; $('#tb-falta').classList.toggle('tem', falta > 0);
+}
+function abrirCat(cat, abrir, lembrar = true) {
+  cat.classList.toggle('aberta', abrir);
+  cat.querySelector('.cat-abrir').setAttribute('aria-expanded', String(abrir));
+  if (lembrar) cat.dataset.aberta = abrir ? '1' : '0';
+}
+function textoAbrirTodas() {
+  const cats = [...document.querySelectorAll('#tabela .cat')];
+  $('#tb-abrir').textContent = cats.length && cats.every(c => c.dataset.aberta === '1') ? 'Fechar todas' : 'Abrir todas';
+}
+// procurar e "só o que está em falta": mostra só os itens que batem, com a categoria deles aberta
+function aplicarFiltro() {
+  const q = semAcento($('#tb-busca').value.trim()), soFalta = $('#tb-falta').getAttribute('aria-pressed') === 'true';
+  const filtrando = !!q || soFalta;
+  $('#tabela').classList.toggle('filtrando', filtrando);
+  let algum = false;
+  document.querySelectorAll('#tabela .cat').forEach(cat => {
+    const catBate = q && semAcento(cat.querySelector('.c-nome').value).includes(q);
+    let n = 0;
+    cat.querySelectorAll('.item').forEach(it => {
+      const mostra = !filtrando || ((!q || catBate || semAcento(nomeItem(it)).includes(q)) && (!soFalta || !it.querySelector('.i-hoje').checked));
+      it.classList.toggle('escondido', !mostra);
+      if (mostra) n++;
+    });
+    cat.classList.toggle('escondida', filtrando && !n);
+    abrirCat(cat, filtrando ? n > 0 : cat.dataset.aberta === '1', false);
+    if (!filtrando || n) algum = true;
+  });
+  const nada = $('#tb-nada');
+  nada.hidden = !filtrando || algum;
+  nada.textContent = soFalta && !q ? 'Nada em falta: tudo está com "tem hoje" ligado. 👍' : 'Nenhum item encontrado.';
+  $('#tb-abrir').hidden = filtrando;
+  textoAbrirTodas();
+}
+function limparFiltro() {
+  if (!$('#tabela').classList.contains('filtrando')) return;
+  $('#tb-busca').value = ''; $('#tb-falta').setAttribute('aria-pressed', 'false'); aplicarFiltro();
+}
+$('#tb-busca').addEventListener('input', aplicarFiltro);
+$('#tb-busca').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#tb-busca').value = ''; aplicarFiltro(); } });
+$('#tb-falta').onclick = () => { const b = $('#tb-falta'); b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); aplicarFiltro(); };
+$('#tb-abrir').onclick = () => {
+  const cats = [...document.querySelectorAll('#tabela .cat')], abrir = !cats.every(c => c.dataset.aberta === '1');
+  cats.forEach(c => abrirCat(c, abrir)); textoAbrirTodas();
+};
+$('#tabela').addEventListener('input', e => { e.target.classList.remove('erro'); marcarMudou(); atualizarResumos(); });
+$('#tabela').addEventListener('change', e => {
+  if (e.target.classList.contains('i-hoje')) e.target.closest('.item').classList.toggle('falta', !e.target.checked);
+  marcarMudou(); atualizarResumos();
+});
 window.addEventListener('beforeunload', e => { if (S.tabelaMudou && S.aba === 'botoes') { e.preventDefault(); e.returnValue = ''; } });
 const nomeItem = it => it.querySelector('.i-nome').value.trim();
 function ordenarAZ(cat) {
@@ -1029,25 +1314,64 @@ $('#tabela').addEventListener('keydown', e => {             // pelo teclado: al�
   h.focus(); marcarMudou();
 });
 $('#tabela').addEventListener('click', e => {
-  if (e.target.closest('.i-tirar')) { e.target.closest('.item').remove(); marcarMudou(); return; }
+  const cab = e.target.closest('.cat-abrir');
+  if (cab) { const cat = cab.closest('.cat'); abrirCat(cat, !cat.classList.contains('aberta')); textoAbrirTodas(); return; }
+  if (e.target.closest('.i-tirar')) { e.target.closest('.item').remove(); marcarMudou(); atualizarResumos(); return; }
   const az = e.target.closest('.c-az');
   if (az) { ordenarAZ(az.closest('.cat')); return; }
   const mais = e.target.closest('.c-mais');
   if (mais) {
     const cat = mais.closest('.cat'), ultimo = cat.querySelector('.item:last-child .i-adic');
+    limparFiltro(); abrirCat(cat, true); textoAbrirTodas();          // procurando, a linha nova (em branco) ficaria escondida
     cat.querySelector('.c-itens').insertAdjacentHTML('beforeend', linhaItem({nome: '', preco: '', adicional: ultimo ? ultimo.checked : false, tem_hoje: true}));
-    cat.querySelector('.item:last-child .i-nome').focus(); marcarMudou();
+    cat.querySelector('.item:last-child .i-nome').focus(); marcarMudou(); atualizarResumos();
   }
 });
 $('#b-nova-cat').onclick = () => {
   const nome = (prompt('Nome da categoria (ex.: Picolés, Potes):') || '').trim();
   if (!nome) return;
   if (/[\[\]]/.test(nome)) { alert('A categoria não pode ter [ ].'); return; }
+  limparFiltro();
   if ($('#tabela .vazio')) $('#tabela').innerHTML = '';
-  $('#tabela').insertAdjacentHTML('beforeend', blocoCategoria(nome, [{nome: '', preco: '', adicional: false, tem_hoje: true}]));
-  marcarMudou();
+  $('#tabela').insertAdjacentHTML('beforeend', blocoCategoria(nome, [{nome: '', preco: '', adicional: false, tem_hoje: true}], true));
+  const nova = $('#tabela').lastElementChild;
+  nova.dataset.nome0 = '';                                      // nova: nenhum botão usa o nome dela ainda
+  marcarMudou(); atualizarResumos(); textoAbrirTodas();
+  nova.scrollIntoView({block: 'nearest'}); nova.querySelector('.i-nome').focus();
 };
+$('#b-desfazer-tabela').onclick = () => { if (confirm('Desfazer as mudanças que ainda não foram salvas?')) desenharTabela(); };
+// [TELA BP] com as categorias fechadas, o erro "Tem item sem nome" não mostrava onde: abre a categoria e põe o cursor no campo
+function mostrarProblema(el, msg) {
+  const cat = el.closest('.cat');
+  limparFiltro(); abrirCat(cat, true); textoAbrirTodas();
+  el.classList.add('erro'); el.focus(); el.scrollIntoView({block: 'center'});
+  if (msg) status(msg, 'erro');
+}
+function conferirTabela() {
+  for (const cat of document.querySelectorAll('#tabela .cat')) {
+    const cn = cat.querySelector('.c-nome'), nomeCat = cn.value.trim();
+    const linhas = [...cat.querySelectorAll('.item')].filter(it => nomeItem(it) || it.dataset.id || it.querySelector('.i-preco').value.trim());
+    if (linhas.length && !nomeCat) return [cn, 'Escreva o nome da categoria.'];
+    if (/[\[\]]/.test(nomeCat)) return [cn, `${nomeCat}: a categoria não pode ter [ ].`];
+    const semNome = linhas.find(it => !nomeItem(it));
+    if (semNome) return [semNome.querySelector('.i-nome'), `Tem item sem nome em ${nomeCat}: escreva o nome (ou tire a linha com 🗑️).`];
+  }
+  return null;
+}
+// erro do servidor que fala de um item ("o preço de Uva…", "Uva: preço alto demais"): abre a categoria dele
+function localizarErro(msg) {
+  const m = String(msg || ''), achados = [];
+  for (const it of document.querySelectorAll('#tabela .item')) {
+    const n = nomeItem(it).split(/\s+/).join(' ');          // o servidor junta os espaços do nome
+    if (n && (m.startsWith(n + ':') || m.includes(`preço de ${n} (`) || m.includes(`preço de ${n} não`))) achados.push(it);
+  }
+  // o mesmo nome em duas categorias (ex.: Morango): fica com a linha cujo preço aparece na mensagem
+  const it = achados.find(x => { const v = x.querySelector('.i-preco').value.trim(); return v && m.includes(`'${v}'`); }) || achados[0];
+  if (it) mostrarProblema(it.querySelector(m.includes('preço') ? '.i-preco' : '.i-nome'));
+}
 $('#b-salvar-tabela').onclick = async () => {
+  const problema = conferirTabela();
+  if (problema) { mostrarProblema(...problema); return; }
   const produtos = [];
   document.querySelectorAll('#tabela .cat').forEach(cat => {
     const categoria = cat.querySelector('.c-nome').value.trim();
@@ -1061,35 +1385,69 @@ $('#b-salvar-tabela').onclick = async () => {
   const b = $('#b-salvar-tabela'); b.disabled = true;
   try {
     S.cardapio = await api('POST', '/api/atendimento/produtos', {produtos, vistos: S.tabelaVistos || []});
-    desenharTabela(); desenharListaBotoes(); desenharBotoes(); status(S.cardapio.mensagem);
-  } catch (e) { falhou(e); }
+    desenharTabela(); desenharListaBotoes(); desenharBotoes();
+    const soltos = S.cardapio.botoes.filter(x => marcasSoltas(x).length);      // [TELA BP] o [nome antigo] iria escrito para o cliente
+    const aviso = !soltos.length ? '' : (soltos.length === 1
+        ? `\n⚠️ O botão ${soltos[0].nome} usa [${marcasSoltas(soltos[0]).join('], [')}], que não existe mais na tabela`
+        : `\n⚠️ Os botões ${soltos.map(x => x.nome).join(', ')} usam [categoria] que não existe mais na tabela`)
+      + ' (vai escrito assim para o cliente). Arrume em 🔘 Botões da central.';
+    status(S.cardapio.mensagem + aviso, soltos.length ? 'aviso' : '');
+  } catch (e) { falhou(e); localizarErro(e.message); }
   b.disabled = false;
 };
+// [TELA BP] botões da central: um cartão por botão, com a foto, o começo do texto e os botões de dentro embaixo
+const ICONE_GRUPO = {produtos: '🍨', entrega: '📍', andamento: '🛵'};
+const previaBotao = t => String(t || '').split('\n').map(l => l.trim()).filter(l => l && !/^\[\s*foto\s*\]$/i.test(l)).join('  ');
+// [Categoria] no texto do botão que não existe na tabela (trocou o nome ou ficou sem itens): vai escrito assim para o cliente
+function marcasSoltas(b) {
+  const cats = new Set((S.cardapio.categorias || []).map(chaveCat));
+  return [...new Set([...String(b.texto || '').matchAll(/\[([^\[\]\n]{1,60})\]/g)].map(m => m[1].trim())
+    .filter(x => chaveCat(x) !== 'foto' && !cats.has(chaveCat(x))))];
+}
 function desenharListaBotoes() {
   const ids = new Set(S.cardapio.botoes.map(b => b.id));
-  const linha = (b, i, n, dentro) => `
-      <div class="linha-b"${dentro ? ' style="padding-left:22px"' : ''}><span class="n">${dentro ? '↳ + ' : ''}${b.foto ? '📷 ' : ''}${esc(b.nome)}${nFotos(b) > 1 ? ` <span class="mini suave">(${nFotos(b)} fotos)</span>` : ''}${b.ativo ? '' : ' <span class="chip enc">desligado</span>'}</span>
-        <button class="btn" type="button" data-mover="${b.id}" data-dir="cima" ${i ? '' : 'disabled'} aria-label="Subir ${esc(b.nome)}" style="padding:4px 9px">↑</button>
-        <button class="btn" type="button" data-mover="${b.id}" data-dir="baixo" ${i < n - 1 ? '' : 'disabled'} aria-label="Descer ${esc(b.nome)}" style="padding:4px 9px">↓</button>
-        <button class="btn" type="button" data-editar="${b.id}">Editar</button></div>`;
-  $('#lista-botoes').innerHTML = GRUPOS.map(([g, tit]) => {
-    const bs = S.cardapio.botoes.filter(b => b.grupo === g && !(b.pai_id && ids.has(b.pai_id)));
-    return `<div style="margin-bottom:10px"><div class="mini" style="font-weight:700;color:var(--suave)">${tit}</div>${bs.map((b, i) => {
+  const linha = (b, i, n, dentro) => {
+    const nf = nFotos(b), url = (b.fotos_url || [])[0] || b.foto_url, previa = previaBotao(b.texto), soltas = marcasSoltas(b);
+    return `<div class="linha-b${dentro ? ' filho' : ''}${b.ativo ? '' : ' desligado'}" data-id="${b.id}" data-nome="${esc(b.nome)}">
+      <span class="mini-foto" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : (ICONE_GRUPO[b.grupo] || '💬')}</span>
+      <div class="b-info" title="Toque para editar"><span class="n">${dentro ? '+ ' : ''}${esc(b.nome)}${nf > 1 ? ` <span class="chip fotos">${nf} fotos</span>` : ''}${b.ativo ? '' : ' <span class="chip enc">desligado</span>'}</span>
+        <span class="b-previa">${previa ? esc(previa) : '<i>sem texto</i>'}</span>
+        ${soltas.length ? `<span class="b-aviso">⚠️ ${soltas.map(x => '[' + esc(x) + ']').join(', ')} não ${soltas.length > 1 ? 'existem' : 'existe'} na tabela de preços: vai escrito assim para o cliente.</span>` : ''}</div>
+      <div class="b-acoes">
+        <button class="btn seta-b" type="button" data-mover="${b.id}" data-dir="cima" ${i ? '' : 'disabled'} aria-label="Subir ${esc(b.nome)}" title="Subir">↑</button>
+        <button class="btn seta-b" type="button" data-mover="${b.id}" data-dir="baixo" ${i < n - 1 ? '' : 'disabled'} aria-label="Descer ${esc(b.nome)}" title="Descer">↓</button>
+        <button class="btn" type="button" data-editar="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️<span class="rot-ed"> Editar</span></button></div></div>`;
+  };
+  const grupos = S.cardapio.grupos && S.cardapio.grupos.length ? S.cardapio.grupos : GRUPOS.map(([chave, nome]) => ({chave, nome}));
+  const comAviso = S.cardapio.botoes.filter(b => marcasSoltas(b).length).length;
+  const nb = $('#bp-n-botoes'); nb.hidden = !comAviso; nb.textContent = `⚠️ ${comAviso}`;
+  $('#lista-botoes').innerHTML = (comAviso ? `<div class="aviso-topo">⚠️ ${comAviso === 1 ? '1 botão usa' : comAviso + ' botões usam'} [categoria] que não existe na tabela `
+      + `de preços (o cliente recebe escrito assim). Toque no botão e troque pelo nome certo, ou volte o nome da categoria em 🧾 Preços.</div>` : '')
+    + grupos.map(g => {
+    const bs = S.cardapio.botoes.filter(b => b.grupo === g.chave && !(b.pai_id && ids.has(b.pai_id)));
+    return `<div class="grupo-b"><h3 class="grupo-tit">${ICONE_GRUPO[g.chave] || ''} ${esc(g.nome)}</h3>${bs.map((b, i) => {
       const filhos = S.cardapio.botoes.filter(x => x.pai_id === b.id);
-      return linha(b, i, bs.length, false) + filhos.map((x, j) => linha(x, j, filhos.length, true)).join('');
+      return `<div class="cartao-b">${linha(b, i, bs.length, false)}${filhos.map((x, j) => linha(x, j, filhos.length, true)).join('')}</div>`;
     }).join('') || '<div class="mini suave">nenhum</div>'}</div>`;
   }).join('');
 }
 $('#lista-botoes').addEventListener('click', async e => {
   const m = e.target.closest('[data-mover]');
-  if (m && !m.disabled) {
-    try { S.cardapio = await api('POST', `/api/atendimento/botoes/${m.dataset.mover}/mover`, {direcao: m.dataset.dir}); desenharListaBotoes(); desenharBotoes(); }
-    catch (err) { falhou(err); }
+  if (m) {
+    if (m.disabled) return;
+    try {
+      S.cardapio = await api('POST', `/api/atendimento/botoes/${m.dataset.mover}/mover`, {direcao: m.dataset.dir}); desenharListaBotoes(); desenharBotoes();
+      const de_novo = $(`#lista-botoes [data-mover="${m.dataset.mover}"][data-dir="${m.dataset.dir}"]`);
+      if (de_novo && !de_novo.disabled) de_novo.focus();          // pode tocar de novo para subir (ou descer) mais um
+    } catch (err) { falhou(err); }
     return;
   }
-  const ed = e.target.closest('[data-editar]');
-  if (ed) editarBotao(S.cardapio.botoes.find(b => b.id === +ed.dataset.editar));
+  const ed = e.target.closest('[data-editar], .b-info, .mini-foto');
+  if (ed) editarBotao(S.cardapio.botoes.find(b => b.id === +(ed.dataset.editar || ed.closest('.linha-b').dataset.id)));
 });
+$('#lista-botoes').addEventListener('error', e => {          // foto que não abriu: fica o 📷 (sem ícone quebrado)
+  if (e.target.tagName === 'IMG' && e.target.closest('.mini-foto')) e.target.closest('.mini-foto').textContent = '📷';
+}, true);
 $('#b-novo-botao').onclick = () => editarBotao(null);
 function editarBotao(b) {
   const atual = b || {nome: '', grupo: 'produtos', texto: '', foto: '', foto_url: '', fotos: [], fotos_url: [], ativo: true, pai_id: null};
