@@ -15,6 +15,7 @@
     --fundo: #F3F6F5; --cartao: #FFFFFF; --texto: #16201F; --suave: #55625F; --linha: #DCE3E1; --linha2: #E6ECEA;
     --verde: #0E6B63; --verde-esc: #0B564F; --verde-claro: #DDEFEC; --laranja: #9A3A07; --laranja-claro: #FDEBD8;
     --roxo: #4A1C5E; --roxo-claro: #F6EEF9; --roxo-linha: #D7C2E0; --ambar: #6E2F05; --ambar-claro: #FDF3E7; --ambar-linha: #F1CFA8;
+    --rosa: #8A1454; --rosa-claro: #FCEEF5; --rosa-linha: #EEC2D9;
     --erro: #c62828; --aviso: #b26a00; --ok: #1b7a2f; color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -81,6 +82,12 @@
   .prod > .bt { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; min-height: 44px; font-size: 14.5px; }
   .prod > .bt img { width: 34px; height: 34px; object-fit: cover; border-radius: 7px; flex: none; }
   .prod .dentro { display: flex; flex-wrap: wrap; gap: 5px; }
+  /* [SERVIÇOS] 🎉 embaixo dos produtos, no mesmo cartão, com a cor de festa (rosa) */
+  #servicos { padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #servicos:empty, #produtos:empty { display: none; }
+  #produtos:empty + #servicos { border-top: 1px solid var(--linha2); }   /* sem produtos: a linha fica em cima dos serviços */
+  #servicos .tit { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--rosa); }
+  .prod.serv { border-color: var(--rosa-linha); background: var(--rosa-claro); }
   .bt.mais { min-height: 30px; font-size: 12.5px; padding: 0 10px; }
   .col h2 { margin: 0; font-size: 17px; }
   .topo-lista { padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -174,6 +181,7 @@
   .grupo .lista-b { display: flex; flex-wrap: wrap; gap: 5px; }
   .bt { min-height: 34px; padding: 0 12px; border-radius: 9px; font-weight: 600; font-size: 13.5px; }
   .bt.produtos { border: 1px solid var(--roxo-linha); background: var(--roxo-claro); color: var(--roxo); }
+  .bt.servicos { border: 1px solid var(--rosa-linha); background: var(--rosa-claro); color: var(--rosa); }
   .bt.entrega { border: 1px solid #BFE5DC; background: #EAF6F3; color: #0B4A44; }
   .bt.andamento { border: 1px solid var(--ambar-linha); background: var(--ambar-claro); color: var(--ambar); }
   .bt[disabled] { opacity: .45; cursor: default; }
@@ -447,6 +455,7 @@
         <aside class="col col-cliente" aria-label="Cliente e produtos">
           <div id="cliente"><div class="vazio">O cliente aparece aqui.</div></div>
           <div id="produtos" aria-label="Produtos"></div>
+          <div id="servicos" aria-label="Serviços"></div>
         </aside>
       </div>
       <footer id="botoes" aria-label="Botões prontos"></footer>
@@ -579,7 +588,9 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const S = {eu: null, aba: 'conversas', filtro: 'todas', busca: '', painel: null, aberta: null, conversa: null, chaveMsgs: '', chaveCli: '',
            cardapio: null, foto: null, enviando: false, ultimoSinal: null, periodo: 'hoje', timer: null, audio: null};
-const GRUPOS = [['produtos', 'PRODUTOS (FOTO + PREÇOS)'], ['entrega', 'ENTREGA E PAGAMENTO'], ['andamento', 'ANDAMENTO DO PEDIDO']];
+const GRUPOS = [['produtos', 'PRODUTOS (FOTO + PREÇOS)'], ['servicos', 'SERVIÇOS (FESTAS E EVENTOS)'], ['entrega', 'ENTREGA E PAGAMENTO'],
+  ['andamento', 'ANDAMENTO DO PEDIDO']];
+const NA_LATERAL = ['produtos', 'servicos'];        // [SERVIÇOS] os dois na lateral (cartões); os outros na barra de baixo
 
 let idStatus = null;
 function status(msg, tipo) {
@@ -1019,16 +1030,23 @@ function desenharBotoes() {
   const existe = id => S.cardapio.botoes.some(x => x.id === id);
   const principais = g => S.cardapio.botoes.filter(b => b.ativo && b.grupo === g && !(b.pai_id && existe(b.pai_id)));
   // [CENTRAL v2] 🍧 produtos na lateral direita: cartão com a foto e os "+" de dentro (ex.: + Complementos no Açaí)
-  const prods = principais('produtos');
+  // [SERVIÇOS] 🎉 os serviços (carrinho para festas, aniversário na loja) do mesmo jeito, embaixo dos produtos
+  const lateral = (g, tit, extra) => {
+    const bs = principais(g);
+    return bs.length ? `<span class="tit">${tit}</span>${bs.map(b => `<div class="prod${extra}">
+      <button type="button" class="bt ${g}" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto_url
+        ? `<img src="${esc(b.foto_url)}" alt="">` : ''}<span>${esc(b.nome)}</span>${nFotos(b) > 1 ? `<span class="qtd-fotos">${nFotos(b)} fotos</span>` : ''}</button>
+      ${dentroDe(b).length ? `<div class="dentro">${dentroDe(b).map(x => mais(x, g)).join('')}</div>` : ''}</div>`).join('')}` : '';
+  };
+  const abra = sem ? '<div class="mini suave">Abra uma conversa para mandar.</div>' : '';
+  const hp0 = lateral('produtos', '🍧 PRODUTOS', ''), hs0 = lateral('servicos', '🎉 SERVIÇOS', ' serv');
   // [FOTO] a página pergunta a cada 3 s e chama esta função: só troca os botões quando muda alguma coisa. Trocar sempre
   // fazia perder o clique que caía bem na hora (apertou num botão, soltou no novo: o navegador não conta como clique)
-  const hp = prods.length ? `<span class="tit">🍧 PRODUTOS</span>${prods.map(b => `<div class="prod">
-      <button type="button" class="bt produtos" data-botao="${b.id}" ${sem} title="${dica(b)}">${b.foto_url
-        ? `<img src="${esc(b.foto_url)}" alt="">` : ''}<span>${esc(b.nome)}</span>${nFotos(b) > 1 ? `<span class="qtd-fotos">${nFotos(b)} fotos</span>` : ''}</button>
-      ${dentroDe(b).length ? `<div class="dentro">${dentroDe(b).map(x => mais(x, 'produtos')).join('')}</div>` : ''}</div>`).join('')}
-    ${sem ? '<div class="mini suave">Abra uma conversa para mandar.</div>' : ''}` : '';
+  const hp = hp0 ? hp0 + (hs0 ? '' : abra) : '';      // o "Abra uma conversa" uma vez só, no fim da lateral
+  const hs = hs0 ? hs0 + abra : '';
   if (hp !== S.htmlProdutos) { S.htmlProdutos = hp; $('#produtos').innerHTML = hp; }
-  const hb = GRUPOS.filter(([g]) => g !== 'produtos').map(([g, tit]) => {
+  if (hs !== S.htmlServicos) { S.htmlServicos = hs; $('#servicos').innerHTML = hs; }
+  const hb = GRUPOS.filter(([g]) => !NA_LATERAL.includes(g)).map(([g, tit]) => {
     const bs = principais(g);
     if (!bs.length) return '';
     const cor = {entrega: '#0B5A52', andamento: 'var(--ambar)'}[g];
@@ -1042,11 +1060,12 @@ function desenharBotoes() {
   desenharSugestao(S.aberta && S.conversa && S.conversa.conversa.id === S.aberta ? S.conversa : null);
 }
 $('#produtos').addEventListener('click', e => mandarBotao(e));
+$('#servicos').addEventListener('click', e => mandarBotao(e));
 $('#botoes').addEventListener('click', e => mandarBotao(e));
 // [FOTO] foto da lateral que não carregou (internet caiu, servidor reiniciando): a próxima busca (3 s) refaz os botões e ela
 // tenta de novo (antes a lateral era refeita sempre; agora só quando muda)
-['#produtos', '#botoes'].forEach(s => $(s).addEventListener('error', e => {
-  if (e.target.tagName === 'IMG') S.htmlProdutos = S.htmlBotoes = null;
+['#produtos', '#servicos', '#botoes'].forEach(s => $(s).addEventListener('error', e => {
+  if (e.target.tagName === 'IMG') S.htmlProdutos = S.htmlServicos = S.htmlBotoes = null;
 }, true));
 async function mandarBotao(e) {
   const b = e.target.closest('[data-botao]');
@@ -1396,7 +1415,7 @@ $('#b-salvar-tabela').onclick = async () => {
   b.disabled = false;
 };
 // [TELA BP] botões da central: um cartão por botão, com a foto, o começo do texto e os botões de dentro embaixo
-const ICONE_GRUPO = {produtos: '🍨', entrega: '📍', andamento: '🛵'};
+const ICONE_GRUPO = {produtos: '🍨', servicos: '🎉', entrega: '📍', andamento: '🛵'};
 const previaBotao = t => String(t || '').split('\n').map(l => l.trim()).filter(l => l && !/^\[\s*foto\s*\]$/i.test(l)).join('  ');
 // [Categoria] no texto do botão que não existe na tabela (trocou o nome ou ficou sem itens): vai escrito assim para o cliente
 function marcasSoltas(b) {

@@ -572,9 +572,9 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
 - **Atender:** abrir uma conversa esperando = assumir (fica registrado); responder a de outro = assumir; ➡️ passar para
   outra pessoa; encerrar. Tudo o que vai fica com o nome de quem mandou. Texto, foto (o computador diminui), Enter manda.
   ⚠️ não foi → "Mandar de novo". Plim e contador no título quando chega mensagem (a página pergunta a cada 3 s).
-- **Botões prontos** em 3 grupos (🍧 Produtos com foto + preços · Entrega e pagamento · Andamento do pedido): um clique
-  manda para o cliente. Os **produtos ficam na lateral direita** (cartão com a foto), embaixo do cliente; entrega e
-  andamento no rodapé. Um botão pode ficar **dentro de outro** (coluna `PaiID`, um nível só, mesmo grupo do de fora):
+- **Botões prontos** em 4 grupos (🍧 Produtos com foto + preços · 🎉 Serviços · Entrega e pagamento · Andamento do
+  pedido): um clique manda para o cliente. Os **produtos ficam na lateral direita** (cartão com a foto), embaixo do
+  cliente, e os serviços embaixo deles; entrega e andamento no rodapé. Um botão pode ficar **dentro de outro** (coluna `PaiID`, um nível só, mesmo grupo do de fora):
   aparece como "+ nome" no cartão (ex.: "+ Complementos" dentro do Açaí). Apagar o de fora solta os de dentro.
   Ajuste único (`botoes_v2`): Complementos entrou no Açaí e o "Em preparo" (texto original) saiu. No texto, `{nome}` = primeiro nome do cliente e `[Categoria]` = a lista dos itens da tabela
   dessa categoria que **tem hoje**, com o preço (complemento grátis sem preço, pago com "+R$").
@@ -706,6 +706,23 @@ computador. Módulo `atendimento.py`, página `templates/atendimento.html`; tabe
   mudado); texto mudado à mão ou botão apagado fica como está e o log diz ("+ POP, … agora mandam os acompanhamentos
   também" / "ficou como está (mudado à mão ou apagado): …"). Marca primeiro; erro = desfaz e tenta ao reiniciar;
   cadastro novo já marca `potes_v1` e `potes_v2` juntos.
+- **🎉 Serviços (12/2026):** grupo novo **`servicos`** ("Serviços (festas e eventos)", em `GRUPOS` logo depois de
+  Produtos). Na Central fica na lateral, embaixo dos produtos (`#servicos`, título "🎉 SERVIÇOS", cartões rosa
+  `.prod.serv` / `.bt.servicos`, os "+" de dentro como nos produtos), e não na barra de baixo (`NA_LATERAL`); parte
+  sem botão ligado some (`:empty`); sem produto, a linha de cima passa para os serviços; o "Abra uma conversa para
+  mandar." sai uma vez só, no fim da lateral. Na 🍧 Botões e preços: grupo "🎉 Serviços (festas e eventos)" na lista e
+  no editor (dá para criar outros serviços). Está em `GRUPOS_PERGUNTA`: o "Ok, obrigada" / 👍 depois de um botão de
+  serviço é resposta (data, quantidade…) e espera, mesmo sem "?" no texto. Cadastro único por serviço
+  (`SERVICOS_BOTOES`, uma marca cada: `servicos_carrinho_v1` e `servicos_aniversario_v1`, com o mesmo
+  `_cadastrar_uma_vez`, agora com `grupo=` e sem tabela de preços — o log não conta itens): **Carrinho para festas**
+  (a foto `static/atendimento/servicos/carrinho.jpg`, o story do carrinho do Rodrigo, 1080×1920 regravada em 300 KB,
+  com o texto dele na legenda: R$ 2,75 o picolé de fruta ou ao leite acima de 10, carrinho de graça acima de 100,
+  retirada e devolução na loja, pede data, horário, quantidade e sabores) e **Aniversário na loja** (só o texto, com o
+  link do reel do Instagram, o que pode trazer, o que tem na loja, consumo mínimo de R$ 300, pede data, horário e
+  convidados). O "口味" que veio no texto do Rodrigo no lugar do emoji virou 🍓. Os preços dos serviços ficam no texto
+  (mudou? muda no editor do botão), não na tabela. Botão ligado feito à mão com nome parecido ("Carrinho",
+  "Aniversário", "Festa na loja"… sem acento, emoji e sinal) = não cria outro e o log diz. Sem a foto do carrinho: o
+  aniversário entra e o carrinho espera a foto (aviso no log), como nos potes.
 - **[foto] no texto do botão (12/2026):** uma linha só com `[foto]` (maiúscula ou não, espaço em volta pode) =
   a vez da próxima foto, com o texto de baixo como legenda (`_partes_foto` / `_envios_botao`): o texto antes da 1ª
   `[foto]` vai sozinho; `[foto]` a mais que fotos → o texto vai sem foto; foto a mais que `[foto]` → no fim, sem

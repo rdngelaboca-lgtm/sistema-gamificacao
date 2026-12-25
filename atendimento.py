@@ -42,7 +42,8 @@ M_AGRADECEU = 'agradeceu'          # [AGRADECEU] mensagem do CLIENTE que só agr
 POR_AGENDA = '📅 Agenda'          # [AGENDA] confirmação, lembrete e pós-venda que a agenda mandou pelo número dos clientes
 POR_HORARIO = '🕐 Horário'        # [HORÁRIO] a resposta automática com o horário de atendimento e o link do delivery
 AUTOMATICAS_LOJA = (POR_AGENDA, POR_HORARIO)       # mandadas pelo sistema: não são "alguém respondeu"
-GRUPOS = [('produtos', 'Produtos (foto + preços)'), ('entrega', 'Entrega e pagamento'), ('andamento', 'Andamento do pedido')]
+GRUPOS = [('produtos', 'Produtos (foto + preços)'), ('servicos', 'Serviços (festas e eventos)'), ('entrega', 'Entrega e pagamento'),
+          ('andamento', 'Andamento do pedido')]                  # [SERVIÇOS] na lateral, embaixo dos produtos
 MAX_TEXTO = 1500                  # o que o atendente digita
 MAX_TEXTO_BOTAO = 4000            # o botão já com a lista de itens
 MAX_CONVERSAS = 300
@@ -181,6 +182,36 @@ POTES_V1_TEXTOS = {
     'Pote de Açaí': "💜 Potes de Açaí\n[Potes de Açaí]\n\nQual você quer? 😋",
 }
 PASTA_POTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'potes')
+
+# [SERVIÇOS] cadastrados uma vez só ao reiniciar (como os potes), cada um com a sua marca (um não espera o outro): um botão
+# no grupo 🎉 Serviços (na lateral, embaixo dos produtos). O texto é o do Rodrigo; o preço do carrinho está no texto (mudou?
+# muda no editor do botão). (marca, nome, fotos de static/atendimento/servicos, texto, nomes de botão feito à mão)
+SERVICOS_BOTOES = [
+    ('servicos_carrinho_v1', 'Carrinho para festas', ['carrinho.jpg'],
+     "Que legal que você quer levar a Gela Boca para o seu evento! 🎉 Temos condições super especiais para deixar sua festa "
+     "inesquecível. Olha só:\n\n"
+     "✨ Preço Especial: Picolés de fruta e ao leite saem por apenas R$ 2,75 a unidade (em pedidos acima de 10).\n"
+     "✨ Carrinho Grátis: Em pedidos acima de 100 picolés, o aluguel do nosso charmoso carrinho é CORTESIA!\n\n"
+     "Uma informação importante: a retirada e a devolução do carrinho são feitas diretamente em nossa loja, combinado? 😉\n\n"
+     "Para garantir sua reserva, é só me confirmar aqui:\n"
+     "📅 Data do evento:\n⏰ Horário que gostaria de retirar:\n🍦 Quantidade total de picolés:\n"
+     "🍓 Sabores e suas quantidades: (Ex: 20 de morango, 15 de uva...)\n\n"
+     "Se preferir, pode me passar os sabores depois que acertarmos os detalhes da data e horário. Fico no aguardo para "
+     "deixarmos seu evento ainda mais delicioso! 😊",
+     ('carrinho para festas', 'carrinho', 'carrinho de picole', 'carrinho de picoles', 'carrinho para festa',
+      'carrinho para eventos', 'carrinho de festa', 'carrinho para festas e eventos')),
+    ('servicos_aniversario_v1', 'Aniversário na loja', [],
+     "Vamos adorar comemorar o seu dia com você! 🥳🎂\n\n"
+     "Veja como é uma festa aqui na Gela Boca:\n🎥 https://www.instagram.com/reel/DMjNenOio_4/\n\n"
+     "✅ Você pode trazer: decoração, bolo e vela.\n\n"
+     "🍦 Aqui você encontra: buffet de sorvete, picolés, tortas de sorvete, docinhos, crepes, caldos, palitos de queijo e "
+     "bebidas. E os brinquedos são gratuitos para a criançada!\n\n"
+     "💰 Para reservar, o consumo mínimo na loja é de R$ 300.\n\n"
+     "Para eu ver a disponibilidade, me conta:\n📅 Data:\n⏰ Horário:\n👥 Número de convidados:",
+     ('aniversario na loja', 'aniversario', 'aniversarios', 'festa de aniversario', 'festa na loja',
+      'aniversario na gela boca')),
+]
+PASTA_SERVICOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'atendimento', 'servicos')
 
 _tabelas_ok = False
 _trava = threading.Lock()
@@ -349,6 +380,11 @@ def garantir_tabelas():
             cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = 'potes_v2'")
             if not cur.fetchone():
                 _atualizar_potes_v2(conn, cur)            # [POTES v2] os de dentro mandam os acompanhamentos também
+        for marca, nome, fotos, texto, ja_tem in SERVICOS_BOTOES:     # [SERVIÇOS] cada um com a sua marca
+            cur.execute("SELECT Valor FROM ParametrosAtendimento WHERE Chave = ?", marca)
+            if not cur.fetchone():
+                _cadastrar_uma_vez(conn, cur, marca, 'Serviços', PASTA_SERVICOS, 'static/atendimento/servicos', [],
+                                   [(nome, fotos, texto)], ja_tem, grupo='servicos')
         _tabelas_ok = True
     finally:
         conn.close()
@@ -484,11 +520,12 @@ def _atualizar_potes_v2(conn, cur):
         logger.warning(f"[ATENDIMENTO] Potes (2ª versão) não atualizados agora (tenta de novo ao reiniciar): {type(e).__name__}")
 
 
-def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, botoes, ja_tem_botao, outras_marcas=()):
-    """[PICOLÉS] [POTES] Uma vez só (a marca): os itens da tabela e o botão com os de dentro, com as fotos que vieram na
-    instalação. O que já existe não é repetido (categoria com item / botão ligado com esse nome criado à mão) e o log diz o
-    que ficou como estava. Foto faltando ou com defeito: nada é cadastrado (aviso no log) e tenta de novo quando reiniciar.
-    Se der errado no meio, desfaz tudo e a Central continua."""
+def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, botoes, ja_tem_botao, outras_marcas=(),
+                       grupo='produtos'):
+    """[PICOLÉS] [POTES] [SERVIÇOS] Uma vez só (a marca): os itens da tabela e o botão com os de dentro (no grupo), com as
+    fotos que vieram na instalação. O que já existe não é repetido (categoria com item / botão ligado com esse nome criado à
+    mão) e o log diz o que ficou como estava. Foto faltando ou com defeito: nada é cadastrado (aviso no log) e tenta de novo
+    quando reiniciar. Se der errado no meio, desfaz tudo e a Central continua."""
     import clientes
     import shutil
     import uuid
@@ -536,15 +573,16 @@ def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, boto
                 foto, todas = (fs[0] if fs else None), (','.join(fs) or None)   # [POTES] + Acompanhamentos: sem foto
                 if pai_id is None:                            # o de fora (o cartão): o número dele vai nos de dentro
                     cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
-                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, NULL); SELECT SCOPE_IDENTITY();",
-                                nome, texto, foto, todas, int((r[0] if r else 0) or 0) + 1)
+                                "VALUES (?, ?, ?, ?, ?, ?, 1, NULL); SELECT SCOPE_IDENTITY();",
+                                nome, grupo, texto, foto, todas, int((r[0] if r else 0) or 0) + 1)
                     cur.nextset()
                     pai_id = int(cur.fetchone()[0])
                 else:
                     cur.execute("INSERT INTO AtendimentoBotoes (Nome, Grupo, Texto, Foto, Fotos, Ordem, Ativo, PaiID) "
-                                "VALUES (?, 'produtos', ?, ?, ?, ?, 1, ?)", nome, texto, foto, todas, k - 1, pai_id)
+                                "VALUES (?, ?, ?, ?, ?, ?, 1, ?)", nome, grupo, texto, foto, todas, k - 1, pai_id)
             dentro = ', '.join(f"+ {nome}" for nome, _, _ in botoes[1:])
-            avisos.append(f"[ATENDIMENTO] {titulo}: botão {botoes[0][0]} ({dentro}) criado com {len(fotos)} foto(s).")
+            avisos.append(f"[ATENDIMENTO] {titulo}: botão {botoes[0][0]}" + (f" ({dentro})" if dentro else '')
+                          + (f" criado com {len(fotos)} foto(s)." if fotos else " criado (só o texto)."))
         else:
             avisos.append(f'[ATENDIMENTO] {titulo}: já tinha o botão "{existente}" (feito à mão): ficou como está, não criei outro.')
         if puladas:
@@ -557,7 +595,8 @@ def _cadastrar_uma_vez(conn, cur, marca, titulo, pasta, nome_pasta, tabela, boto
         conn.commit()
         for a in avisos:                                  # só depois de gravar: o log não diz "criado" se não gravou
             logger.info(a)
-        logger.info(f"[ATENDIMENTO] {titulo}: {novos} item(ns) na tabela de preços.")
+        if tabela:                                        # [SERVIÇOS] sem tabela: só o botão
+            logger.info(f"[ATENDIMENTO] {titulo}: {novos} item(ns) na tabela de preços.")
     except Exception as e:
         try:
             conn.rollback()
@@ -1445,13 +1484,13 @@ _URL = re.compile(r'https?://\S+|www\.\S+', re.I)
 # Em qualquer lugar da frase: se pegar demais, a conversa só espera, como antes.
 _JEITO_DE_PERGUNTA = re.compile(r'\b(posso|podemos|pode(?! deixar)|quer|qual|quais|prefere|confirma|vai ser|vai querer|'
                                 r'me (manda|mande|passa|passe|envia|envie|fala|diz))\b')
-GRUPOS_PERGUNTA = ('produtos', 'entrega')         # botões "Escolha o tamanho", "Me mande o endereço", "Como prefere pagar"
+GRUPOS_PERGUNTA = ('produtos', 'servicos', 'entrega')   # "Escolha o tamanho", "Me conta a data", "Me mande o endereço"…
 
 
 def _loja_perguntou(cur, cid):
     """[AGRADECEU] Alguma fala da loja desde a última mensagem do cliente pede resposta? Então o "Ok, obrigada" /
     "👍" é resposta (confirmação de pedido), não agradecimento: espera, como antes. Conta: "?" (fora de link), jeito de
-    pergunta sem "?", áudio/vídeo (não dá para ler) e os botões de produtos e de entrega/pagamento. Não conta a 🕐
+    pergunta sem "?", áudio/vídeo (não dá para ler) e os botões de produtos, de serviços e de entrega/pagamento. Não conta a 🕐
     resposta automática do horário ("Quer pedir agora?"): ela só sai quando o cliente já esperava."""
     cur.execute("SELECT TOP 15 m.De, m.Texto, m.Tipo, m.PorNome, b.Grupo FROM AtendimentoMensagens m "
                 "LEFT JOIN AtendimentoBotoes b ON b.BotaoID = m.BotaoID WHERE m.ConversaID = ? ORDER BY m.MensagemID DESC", cid)
