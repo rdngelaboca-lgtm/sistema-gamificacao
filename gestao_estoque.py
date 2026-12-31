@@ -1,8 +1,9 @@
 # ==============================================================================
-# == gestao_estoque.py - [GESTÃO WEB] 📦 Estoque: Catálogo e Fornecedores =======
+# == gestao_estoque.py - [GESTÃO WEB] 📦 Estoque: Catálogo, Fornecedores e Vínculos
 # ==============================================================================
-# As abas "1. Catálogo Mestre" e "2. Fornecedores" do programa do PC (gestao_estoque_main.py) no
-# navegador (Gestão › 📦 Estoque, só gestor, mesmo login do app de compras).
+# As abas "1. Catálogo Mestre" e "2. Fornecedores" do programa do PC (gestao_estoque_main.py) e a janela
+# "Vínculos e Auditoria de Cadastros" (🛠️ Gerenciar / Corrigir Vínculos) no navegador (Gestão › 📦 Estoque,
+# só gestor, mesmo login do app de compras).
 #
 # As REGRAS e as GRAVAÇÕES são as mesmas do programa: este arquivo chama as funções do database.py que o
 # programa usa (criar/editar/excluir produto, inativar, editar vários, renomear, juntar duplicados,
@@ -176,11 +177,20 @@ def _qtd(valor):
     return texto.replace('.', ',') if texto else '0'
 
 
+def _fator_txt(valor):
+    """Qtd/Cx com até 4 casas, a escala da coluna (FatorConversao e FatorConversaoUsado são DECIMAL(18,4)): 0,0833 não
+    vira 0,083, e o texto que a tela manda de volta é o valor exato."""
+    v = _dec(valor).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
+    texto = f"{v:.4f}".rstrip('0').rstrip('.')
+    return texto.replace('.', ',') if texto else '0'
+
+
 def _amigavel(msg, padrao):
     """As funções do database.py às vezes devolvem o erro cru do banco ('Erro ao gravar: [ODBC...]'): esse texto vai só
     para o log; a tela recebe uma frase clara."""
     msg = str(msg or '')
-    if not msg or msg.startswith(('Erro ao', 'Erro de banco')) or 'ODBC' in msg or 'SQL Server' in msg:
+    if (not msg or msg.startswith(('Erro ao', 'Erro de banco', 'Não foi possível preparar o banco')) or 'ODBC' in msg
+            or 'SQL Server' in msg):
         logger.error(f"[ESTOQUE WEB] {padrao} | {msg}")
         return padrao
     return msg
@@ -330,7 +340,7 @@ def produto(produto_id):
             FROM ProdutosFornecedor PF LEFT JOIN Fornecedores F ON PF.FornecedorID = F.FornecedorID
             WHERE PF.ProdutoID = ?
         """, (produto_id,))
-        vinculos = {v[0]: {'fornecedor': (v[1] or '(fornecedor apagado)').strip(), 'interno': database.e_fornecedor_interno(v[2]),
+        vinculos = {v[0]: {'id': v[0], 'fornecedor': (v[1] or '(fornecedor apagado)').strip(), 'interno': database.e_fornecedor_interno(v[2]),
                            'descricao': (v[3] or '').strip(), 'ean': database.ean_valido(v[4]),
                            'fator': _num(v[5] if v[5] is not None and _dec(v[5]) > 0 else 1, 3),
                            'compras': 0, 'ultima': None, 'custo_un': None, '_ordem': None}
@@ -933,3 +943,912 @@ def excluir_fornecedor(fornecedor_id, usuario):
         raise ErroEstoque("Não foi possível excluir o fornecedor (veja o log).", 500)
     logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: excluiu o fornecedor {fornecedor_id} '{r[0]}'.")
     return {'ok': True, 'mensagem': f"Fornecedor '{(r[0] or '').strip()}' excluído."}
+
+
+# ==============================================================================
+# 🔗 VÍNCULOS (etapa 3): a janela "Vínculos e Auditoria de Cadastros" do programa do PC
+# ==============================================================================
+# Vínculo = como um item vem na nota de um fornecedor ("LEITE COND 395G CX 27") e para qual produto do estoque ele vai,
+# com quantas unidades vêm em cada embalagem (Qtd/Cx). A lista, os filtros de problema, a troca de produto, o Qtd/Cx
+# (com a correção das compras antigas), "Corrigir quantidade / preço" das compras e "Juntar duplicados" seguem o
+# programa (database.listar_vinculos_com_resumo, atualizar_vinculo_existente, corrigir_compra, juntar_vinculos...).
+# A Web confere antes de gravar o que a janela do programa não conferia:
+#   - o vínculo / a compra / o produto ainda existem e não mudaram enquanto a pessoa editava (senão: "atualize");
+#   - a compra corrigida é mesmo deste vínculo e a quantidade não vira zero no arredondamento;
+#   - "Criar produto novo" cria o produto e liga o vínculo numa gravação só (sem produto solto se der erro no meio);
+#   - EAN/NCM digitados têm o formato certo; avisa se o EAN já está no vínculo de OUTRO produto;
+#   - o vínculo do custo manual (fornecedor interno) não muda de produto: o custo manual iria junto para o outro produto.
+FILTROS_VINCULO = [
+    ('todos', 'Todos os vínculos'),
+    ('qualquer', 'Precisa de atenção (duplicado, fator/custo suspeito, sem produto)'),
+    ('duplicado', 'Duplicados'),
+    ('suspeito', 'Fator suspeito'),
+    ('custo_errado', 'Custo maior que a nota inteira'),
+    ('sem_ean', 'Sem EAN'),
+    ('sem_compras', 'Sem compras'),
+    ('orfao', 'Sem produto / produto excluído'),
+]
+# Só estes contam como "precisa de atenção". Sem EAN / sem compras são informativos (frutas e frios vendidos por KG
+# não têm código de barras).
+PROBLEMAS_GRAVES = ('duplicado', 'suspeito', 'custo_errado', 'orfao')
+MAX_FATOR = Decimal('100000')
+TEXTO_FECHADO = "Contagens com o valor do estoque já FECHADO não mudam."
+AVISO_RECALCULAR = "Se houver contagem em aberto no '💰 Valor do Estoque', clique em '🔄 Recalcular' para ver o efeito."
+MAX_GRUPOS = 500
+MSG_MUDOU = ("Este vínculo foi mudado (em outra tela ou no programa do PC) enquanto você editava. "
+             "Abra de novo para ver como ficou.")
+MSG_INTERNO = ("Este vínculo guarda o CUSTO MANUAL do produto (o do Catálogo) e não muda de produto: o custo iria junto para "
+               "o outro produto. Para mudar o custo manual, abra o produto no Catálogo.")
+
+
+def _fmt_preco(valor):
+    """Preço para um campo de digitação: 2 casas (4 se tiver centavos quebrados), com vírgula (o _fmt_preco do programa)."""
+    v = _dec(valor)
+    casas = Decimal('0.01') if v == v.quantize(Decimal('0.01')) else Decimal('0.0001')
+    return f"{v.quantize(casas, rounding=ROUND_HALF_UP):f}".replace('.', ',')
+
+
+def _data_br(d):
+    d = _data(d)
+    return d.strftime('%d/%m/%Y') if d else None
+
+
+def _problemas(v):
+    """As chaves de problema de um vínculo (filtro 'Mostrar' e coluna 'Problemas'), na ordem do programa."""
+    lista = []
+    if v.get('Duplicado'):
+        lista.append('duplicado')
+    if v.get('Suspeito'):
+        lista.append('suspeito')
+    if v.get('CustoErrado'):
+        lista.append('custo_errado')
+    if v.get('SemEAN'):
+        lista.append('sem_ean')
+    if v.get('SemCompras'):
+        lista.append('sem_compras')
+    if v.get('Orfao') or v.get('SemProduto'):
+        lista.append('orfao')
+    return lista
+
+
+def _lotes(lista, tamanho=500):
+    for i in range(0, len(lista), tamanho):
+        yield lista[i:i + tamanho]
+
+
+def vinculos():
+    """A lista da janela de vínculos (todos, com o resumo das compras e os problemas) + produtos para trocar."""
+    _colunas_novas()
+    try:
+        lista = database.listar_vinculos_com_resumo(levantar_erro=True)
+        produtos = database.listar_produtos_estoque(levantar_erro=True) or []
+    except Exception as e:
+        logger.error(f"[ESTOQUE WEB] lista de vínculos: {e}", exc_info=True)
+        raise ErroEstoque("Sem conexão com o banco de dados. Tente de novo em alguns segundos.", 503)
+    unidade = {p.ProdutoID: (p.UnidadeMedida or 'UN').strip() or 'UN' for p in produtos}
+
+    # Grupos de duplicados com número que não muda a cada leitura (o do database.py segue a ordem do banco)
+    por_grupo = {}
+    for v in lista:
+        if v.get('Grupo'):
+            por_grupo.setdefault(v['Grupo'], []).append(v)
+    ordenados = sorted(por_grupo.values(), key=lambda g: (_sem_acento(g[0]['Fornecedor']), _sem_acento(g[0]['NomeMestre']),
+                                                          min(x['ID'] for x in g)))
+    grupos, numero = [], {}
+    for n, g in enumerate(ordenados, start=1):
+        g.sort(key=lambda x: x['ID'])
+        manter = max(g, key=lambda x: (x['UltimaData'] or date.min, x['QtdCompras'], x['ID']))   # o do programa
+        for x in g:
+            numero[x['ID']] = n
+        grupos.append({'n': n, 'ids': [x['ID'] for x in g], 'manter': manter['ID'],
+                       'fatores_iguais': len({x['Fator'] for x in g}) == 1,
+                       'fornecedor': str(g[0]['Fornecedor']).strip(), 'produto': str(g[0]['NomeMestre'])})
+
+    saida = []
+    for v in lista:
+        tem_produto = bool(v['ProdutoID']) and not v['Orfao']
+        saida.append({
+            'id': v['ID'], 'fornecedor': str(v['Fornecedor']).strip(), 'fornecedor_id': v['FornecedorID'],
+            'descricao': str(v['DescricaoXML']), 'nome_limpo': sugerir_nome_limpo(v['DescricaoXML'] or ''),
+            'produto_id': v['ProdutoID'], 'produto': str(v['NomeMestre']), 'tem_produto': tem_produto,
+            'unidade': unidade.get(v['ProdutoID'], 'UN'),
+            'ean': str(v['EAN'] or ''), 'ncm': str(v['NCM'] or ''), 'codigo': str(v['Codigo'] or ''),
+            'fator': _num(v['Fator']), 'fator_txt': _fator_txt(v['Fator']), 'interno': bool(v['Interno']),
+            'compras': v['QtdCompras'], 'ultima': _iso(v['UltimaData']),
+            'ultima_qtd': _num(v['UltimaQtd']), 'custo_un': _num(v['UltimoCustoUnid'], 6),
+            'fator_ultima': _num(v['UltimoFator']), 'so_bonificacao': bool(v['SoBonificacao']),
+            'outro_fator': v['ComprasOutroFator'], 'custo_ref': _num(v.get('CustoReferencia'), 6),
+            'custo_errado': bool(v['CustoErrado']), 'motivo': v.get('MotivoSuspeito') or '',
+            'problemas': _problemas(v), 'grupo': numero.get(v['ID']),
+        })
+    return {'vinculos': saida, 'grupos': grupos,
+            'filtros': [{'chave': k, 'rotulo': r} for k, r in FILTROS_VINCULO], 'graves': list(PROBLEMAS_GRAVES),
+            'produtos': [{'id': p.ProdutoID, 'nome': p.NomeProduto or f"Produto {p.ProdutoID}",
+                          'unidade': unidade[p.ProdutoID], 'categoria': p.Categoria or 'Geral', 'ativo': not _inativo(p)}
+                         for p in produtos],
+            'categorias': _categorias()}
+
+
+def _vinculo_linha(cur, vinculo_id):
+    """O vínculo como está no banco agora (ou 409 se não existe mais)."""
+    cur.execute("""
+        SELECT PF.ProdutoFornecedorID, PF.ProdutoID, PF.FornecedorID, PF.DescricaoXML, PF.EAN, PF.NCM, PF.FatorConversao,
+               PF.CodigoFornecedor, F.NomeFantasia, F.CNPJ, P.NomeProduto, P.UnidadeMedida
+        FROM ProdutosFornecedor PF
+        LEFT JOIN Fornecedores F ON PF.FornecedorID = F.FornecedorID
+        LEFT JOIN ProdutosEstoque P ON PF.ProdutoID = P.ProdutoID
+        WHERE PF.ProdutoFornecedorID = ?
+    """, (int(vinculo_id),))
+    r = cur.fetchone()
+    if not r:
+        raise ErroEstoque("Vínculo não encontrado (pode ter sido juntado com outro ou excluído). Atualize a lista.", 409)
+    existe = r[1] is not None and r[10] is not None
+    return {'id': r[0], 'produto_id': r[1], 'fornecedor_id': r[2], 'descricao': r[3] or 'Sem Descrição',
+            'ean': (r[4] or '').strip(), 'ncm': (r[5] or '').strip(), 'fator': database._fator_item(None, r[6]),
+            'codigo': (r[7] or '').strip(), 'fornecedor': (r[8] or 'FORNECEDOR DELETADO').strip(),
+            'interno': database.e_fornecedor_interno(r[9]), 'produto_existe': existe,
+            'produto': r[10] if existe else ('PRODUTO DELETADO (ÓRFÃO)' if r[1] else 'SEM PRODUTO'),
+            'unidade': ((r[11] or 'UN').strip() or 'UN') if existe else 'UN'}
+
+
+def _conferir_antes(v, dados):
+    """A página manda como o vínculo estava quando ela abriu: se mudou no meio tempo, não grava por cima."""
+    antes = dados.get('antes')
+    if not isinstance(antes, dict):
+        return
+    produto_antes = antes.get('produto_id')
+    if (str(produto_antes) if produto_antes not in (None, '') else '') != (str(v['produto_id']) if v['produto_id'] else '') \
+            or ('fator' in antes and str(antes.get('fator') or '').strip() != _fator_txt(v['fator'])):
+        raise ErroEstoque(MSG_MUDOU, 409)
+
+
+def _previa_fator(cur, vinculo_id, fator_novo):
+    """As compras que mudam se o Qtd/Cx virar fator_novo (a previa_recalculo_vinculo do programa, mas sem esconder erro).
+    Cada compra é lida com o Qtd/Cx com que FOI importada."""
+    cur.execute("SELECT FatorConversao FROM ProdutosFornecedor WHERE ProdutoFornecedorID = ?", (int(vinculo_id),))
+    linha = cur.fetchone()
+    fator_vinculo = database._fator_item(None, linha[0] if linha else None)
+    cur.execute("""
+        SELECT NF.NumeroNF, NF.DataEmissao, INI.Quantidade, INI.PrecoCustoUnitario, INI.FatorConversaoUsado
+        FROM ItensNotaFiscalEntrada INI
+        JOIN NotasFiscaisEntrada NF ON INI.NotaID = NF.NotaID
+        WHERE INI.ProdutoFornecedorID = ? AND INI.Quantidade > 0
+        ORDER BY NF.DataEmissao DESC
+    """, (int(vinculo_id),))
+    itens = []
+    for nf, dt, qtd, custo, usado in cur.fetchall():
+        q, c = _dec(qtd), _dec(custo)
+        antigo = database._fator_item(usado, fator_vinculo)
+        if fator_novo <= 0 or antigo == fator_novo:
+            continue
+        itens.append({'nf': nf, 'data': _data(dt), 'qtd': q, 'custo': c, 'antigo': antigo,
+                      'qtd_nova': (q * fator_novo / antigo).quantize(Decimal('0.001')),
+                      'custo_novo': (c * antigo / fator_novo).quantize(Decimal('0.0001'))})
+    return itens
+
+
+def _frase_total(previa, padrao):
+    """'O total não muda' só é verdade se o arredondamento do banco (quantidade 3 casas, custo 4) não mexer nos centavos;
+    com Qtd/Cx quebrado (ex: 0,0833) pode mexer: aí a frase diz quanto."""
+    dif = max((abs(p['qtd'] * p['custo'] - p['qtd_nova'] * p['custo_novo']) for p in previa), default=Decimal('0'))
+    return padrao if dif < Decimal('0.02') else f"O total de cada compra muda no máximo {_reais(dif)} (arredondamento da quantidade)."
+
+
+def _ler_fator(texto, atual, nome="Qtd/Cx (fator)"):
+    """Qtd/Cx digitado. O texto igual ao que a tela mostrou vale o valor EXATO gravado."""
+    if atual is not None and str(texto if texto is not None else '').strip() == _fator_txt(atual):
+        return atual
+    try:
+        fator = _decimal(texto, nome, permitir_zero=False)
+    except ErroEstoque:
+        raise ErroEstoque(f"{nome} inválido. Use um número maior que 0.")
+    fator = fator.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)      # a coluna guarda 4 casas
+    if fator <= 0:
+        raise ErroEstoque(f"{nome} inválido. Use um número maior que 0.")
+    if fator > MAX_FATOR:
+        raise ErroEstoque(f"{nome} grande demais (no máximo 100.000 unidades por embalagem). Confira o número.")
+    return fator
+
+
+def _ler_ean(texto):
+    t = ' '.join(str(texto or '').split())
+    if not t:
+        return ''
+    if t.upper() == 'SEM GTIN':
+        return 'SEM GTIN'
+    if not re.fullmatch(r'\d{8,14}', t) or set(t) == {'0'}:
+        raise ErroEstoque("EAN inválido: use só os números do código de barras (8 a 14 números) ou deixe vazio.")
+    return t
+
+
+def _ler_ncm(texto):
+    t = str(texto or '').strip()
+    if not t:
+        return ''
+    digitos = _so_digitos(t)
+    if len(digitos) != 8 or re.sub(r'[\d.\s]', '', t):
+        raise ErroEstoque("NCM inválido: são 8 números (ex: 2105.00.10) ou deixe vazio.")
+    return digitos
+
+
+def salvar_vinculo(vinculo_id, dados, usuario):
+    """'Salvar alterações' da janela de vínculos: produto do estoque, Qtd/Cx, EAN e NCM. Se o Qtd/Cx muda e já há compras
+    com outro Qtd/Cx, a página escolhe: corrigir também essas compras ou mudar só para as próximas notas."""
+    dados = dados or {}
+    vid = _id(vinculo_id, "o vínculo")
+    _colunas_novas()
+    perguntas = []
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        _conferir_antes(v, dados)
+        if dados.get('produto_id') not in (None, ''):
+            produto_id = _id(dados.get('produto_id'), "o produto")
+            p = _produto_basico(cur, produto_id)
+            nome_novo = p[1] or f"Produto {produto_id}"
+        elif v['produto_existe'] or dados.get('manter_produto') is True:
+            # manter_produto: o 'Próximas notas' da correção de compra só muda o Qtd/Cx e regrava o mesmo produto, mesmo
+            # se ele foi apagado (como o programa faz); no 'Salvar alterações' o vínculo sem produto precisa escolher um
+            produto_id, nome_novo = v['produto_id'], v['produto']
+        else:
+            raise ErroEstoque("Escolha o produto do estoque: digite o nome na busca e escolha na lista.")
+        fator = _ler_fator(dados.get('fator'), v['fator']) if 'fator' in dados else v['fator']
+        # EAN e NCM só são gravados se a pessoa MUDOU o campo (comparando com o que a tela mostrou ao abrir): a importação
+        # das notas regrava o NCM, e uma tela aberta há tempo não pode voltar o valor antigo
+        antes = dados.get('antes') if isinstance(dados.get('antes'), dict) else {}
+        norm = lambda x: ' '.join(str(x or '').split()).upper()
+        ean = ncm = None                                         # None = não mexe
+        if 'ean' in dados:
+            base = norm(antes['ean']) if 'ean' in antes else norm(v['ean'])
+            if norm(dados.get('ean')) != base:
+                if 'ean' in antes and base != norm(v['ean']):
+                    raise ErroEstoque(MSG_MUDOU, 409)
+                ean = _ler_ean(dados.get('ean'))
+                if ean == v['ean']:
+                    ean = None
+        if 'ncm' in dados:
+            base = norm(antes['ncm']) if 'ncm' in antes else norm(v['ncm'])
+            if norm(dados.get('ncm')) != base:
+                if 'ncm' in antes and base != norm(v['ncm']):
+                    raise ErroEstoque(MSG_MUDOU, 409)
+                ncm = _ler_ncm(dados.get('ncm'))
+                if ncm == v['ncm']:
+                    ncm = None
+        cur.execute("SELECT COUNT(*) FROM ItensNotaFiscalEntrada WHERE ProdutoFornecedorID = ? AND Quantidade > 0", (vid,))
+        compras = int(cur.fetchone()[0] or 0)
+        outro_ean = None
+        if ean and database.ean_valido(ean):
+            cur.execute("""
+                SELECT TOP 1 P.NomeProduto, F.NomeFantasia
+                FROM ProdutosFornecedor PF
+                JOIN ProdutosEstoque P ON PF.ProdutoID = P.ProdutoID
+                LEFT JOIN Fornecedores F ON PF.FornecedorID = F.FornecedorID
+                WHERE PF.EAN = ? AND PF.ProdutoFornecedorID <> ? AND PF.ProdutoID <> ?
+            """, (ean, vid, produto_id))
+            outro_ean = cur.fetchone()
+        previa = _previa_fator(cur, vid, fator) if compras and fator != v['fator'] else []
+    finally:
+        conn.close()
+
+    desc = v['descricao']
+    muda_produto = produto_id != v['produto_id']
+    if muda_produto and v['interno']:
+        raise ErroEstoque(MSG_INTERNO)
+    if muda_produto and compras and not _confirmou(dados, 'trocar_produto'):
+        perguntas.append({'chave': 'trocar_produto', 'titulo': "Trocar o produto do estoque",
+                          'texto': f"'{desc}' vai passar de\n  {v['produto'] if v['produto_existe'] else '(sem produto)'}\npara\n"
+                                   f"  {nome_novo}\n\nAs {compras} compra(s) deste vínculo vão junto. Confirmar?"})
+    if outro_ean and not _confirmou(dados, 'ean_outro'):
+        perguntas.append({'chave': 'ean_outro', 'titulo': "EAN de outro produto",
+                          'texto': f"O EAN {ean} já está no vínculo de OUTRO produto: {outro_ean[0]}"
+                                   f"{' (' + outro_ean[1].strip() + ')' if outro_ean[1] else ''}.\n\n"
+                                   "Dois produtos com o mesmo código de barras confundem a importação das notas.\n\n"
+                                   "Usar este EAN aqui mesmo assim?"})
+    if perguntas:
+        return {'perguntas': perguntas}
+    recalcular = False
+    if previa:
+        escolha = dados.get('compras_antigas')
+        if escolha not in ('corrigir', 'manter'):
+            exemplos = [f"NF {p['nf']} ({_data_br(p['data']) or '?'}): {_qtd(p['qtd'])} a {_reais(p['custo'])}  →  "
+                        f"{_qtd(p['qtd_nova'])} a {_reais(p['custo_novo'])}" for p in previa[:5]]
+            return {'escolha': {
+                'chave': 'compras_antigas', 'titulo': "Corrigir também as compras já importadas?",
+                'texto': f"O Qtd/Cx vai mudar de {_fator_txt(v['fator'])} para {_fator_txt(fator)}. Existem {len(previa)} "
+                         "compra(s) já importada(s) com outro Qtd/Cx:",
+                'exemplos': exemplos, 'mais': max(0, len(previa) - 5), 'obs': "Obs.: " + TEXTO_FECHADO,
+                'opcoes': [{'valor': 'corrigir', 'rotulo': "✅ Corrigir também essas compras",
+                            'detalhe': "Recomendado se o Qtd/Cx estava ERRADO. " +
+                                       _frase_total(previa, "O valor total de cada nota não muda.")},
+                           {'valor': 'manter', 'rotulo': "➡️ Mudar só para as PRÓXIMAS notas",
+                            'detalhe': "As compras já importadas ficam como estão."}]}}
+        recalcular = escolha == 'corrigir'
+
+    if not database.atualizar_vinculo_existente(vid, produto_id, fator, recalcular_compras=recalcular, novo_ean=ean, novo_ncm=ncm):
+        raise ErroEstoque("Não consegui salvar o vínculo (nada foi mudado). Tente de novo; se continuar, veja o log.", 500)
+    outras, sumiu = 0, False
+    try:          # o vínculo foi juntado/excluído entre a conferência e a gravação? (a gravação não acha a linha e não avisa)
+        conn = _conexao()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) FROM ProdutosFornecedor WHERE ProdutoFornecedorID = ?", (vid,))
+            sumiu = not int(cur.fetchone()[0] or 0)
+            if not sumiu and compras and not recalcular:
+                outras = len(_previa_fator(cur, vid, fator))
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] conferir o vínculo {vid} depois de salvar: {e}")
+    if sumiu:
+        raise ErroEstoque("Vínculo não encontrado (foi juntado com outro ou excluído enquanto você editava): nada foi salvo. "
+                          "Atualize a lista.", 409)
+    mudancas = []
+    if muda_produto:
+        mudancas.append(f"produto {v['produto_id']} -> {produto_id}")
+    if fator != v['fator']:
+        mudancas.append(f"Qtd/Cx {v['fator']} -> {fator}" + (f" (+{len(previa)} compra(s) antigas corrigidas)" if recalcular else ""))
+    if ean is not None:
+        mudancas.append(f"EAN '{v['ean']}' -> '{ean}'")
+    if ncm is not None:
+        mudancas.append(f"NCM '{v['ncm']}' -> '{ncm}'")
+    logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: salvou o vínculo {vid} '{desc}' ({v['fornecedor']}): "
+                f"{', '.join(mudancas) or 'sem mudanças'}.")
+    return {'ok': True, 'outras': outras,
+            'mensagem': f"Vínculo '{desc}' salvo (Qtd/Cx {_fator_txt(fator)}{' e compras antigas corrigidas' if recalcular else ''})."}
+
+
+def criar_produto_do_vinculo(vinculo_id, dados, usuario):
+    """'Criar produto novo' da janela de vínculos: cria o produto (nome sugerido do XML) e liga o vínculo a ele."""
+    dados = dados or {}
+    vid = _id(vinculo_id, "o vínculo")
+    nome = _texto(dados.get('nome'), MAX_NOME, "Nome do produto")
+    unidade = _texto(dados.get('unidade') or 'UN', MAX_UNIDADE, "Unidade").upper()
+    if not nome:
+        raise ErroEstoque("Digite o nome do produto novo.")
+    if not unidade:
+        raise ErroEstoque("Digite a unidade (UN, KG, CX...).")
+    pedida = str(dados.get('categoria') or 'Geral')
+    _colunas_novas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        _conferir_antes(v, dados)
+        if v['interno']:
+            raise ErroEstoque(MSG_INTERNO)
+        cur.execute("SELECT COUNT(*) FROM ItensNotaFiscalEntrada WHERE ProdutoFornecedorID = ? AND Quantidade > 0", (vid,))
+        compras = int(cur.fetchone()[0] or 0)
+        cat_atual = None
+        if v['produto_existe']:
+            cur.execute("SELECT Categoria FROM ProdutosEstoque WHERE ProdutoID = ?", (v['produto_id'],))
+            r = cur.fetchone()
+            cat_atual = (r[0] or 'Geral') if r else None
+    finally:
+        conn.close()
+    # a tela já vem com a categoria do produto atual: ela vale mesmo se não está mais na lista (como no Catálogo)
+    if cat_atual is not None and ' '.join(pedida.split()) == ' '.join(str(cat_atual).split()):
+        categoria = cat_atual
+    else:
+        try:
+            categoria = _categoria_valida(pedida)
+        except ErroEstoque as e:
+            if e.status == 409:
+                raise ErroEstoque(f"A categoria '{' '.join(pedida.split())}' não está na lista de categorias. Escolha outra.")
+            raise
+    try:
+        iguais = _parecidos(nome)
+    except Exception as e:
+        logger.error(f"[ESTOQUE WEB] conferir nome repetido: {e}")
+        raise ErroEstoque("Sem conexão com o banco de dados. Tente de novo em alguns segundos.", 503)
+    if iguais:
+        outro = iguais[0]
+        raise ErroEstoque(f"Já existe um produto chamado '{outro[1]}' (ID {outro[0]}{', 💤 inativo' if outro[2] else ''}). "
+                          "Procure por ele na busca e escolha-o na lista.")
+    desc = v['descricao']
+    if not _confirmou(dados, 'criar_produto'):
+        aviso = (f"\n\nAs {compras} compra(s) deste vínculo passam para o produto novo (as contagens antigas continuam "
+                 "no produto atual)." if compras else "")
+        return {'perguntas': [{'chave': 'criar_produto', 'titulo': "Criar produto novo",
+                               'texto': f"Criar '{nome}' ({unidade} · {categoria}) e ligar este vínculo a ele?{aviso}"}]}
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        # numa gravação só: se der erro no meio, não fica produto solto (no programa eram duas)
+        cur.execute("INSERT INTO ProdutosEstoque (NomeProduto, UnidadeMedida, EstoqueMinimo, Categoria) VALUES (?, ?, ?, ?); "
+                    "SELECT SCOPE_IDENTITY();", (nome, unidade, Decimal('0'), categoria))
+        cur.nextset()
+        linha = cur.fetchone()
+        if not linha or linha[0] is None:
+            raise RuntimeError("o banco não devolveu o ID do produto")
+        novo_id = int(linha[0])
+        # só se o vínculo ainda está com o mesmo produto (mudou ou sumiu no meio tempo: não cria nada)
+        if v['produto_id'] is None:
+            cur.execute("UPDATE ProdutosFornecedor SET ProdutoID = ? WHERE ProdutoFornecedorID = ? AND ProdutoID IS NULL",
+                        (novo_id, vid))
+        else:
+            cur.execute("UPDATE ProdutosFornecedor SET ProdutoID = ? WHERE ProdutoFornecedorID = ? AND ProdutoID = ?",
+                        (novo_id, vid, v['produto_id']))
+        if cur.rowcount == 0:
+            conn.rollback()
+            raise ErroEstoque("Este vínculo foi mudado ou excluído (em outra tela ou no programa do PC) enquanto você editava: "
+                              "nada foi criado. Abra de novo para ver como ficou.", 409)
+        conn.commit()
+    except ErroEstoque:
+        raise
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        logger.error(f"[ESTOQUE WEB] criar produto para o vínculo {vid}: {e}", exc_info=True)
+        raise ErroEstoque("Não consegui criar o produto (nada foi gravado). Tente de novo; se continuar, veja o log.", 500)
+    finally:
+        conn.close()
+    logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: criou o produto {novo_id} '{nome}' ({unidade}, {categoria}) e ligou o vínculo "
+                f"{vid} '{desc}' ({v['fornecedor']}) a ele (antes: produto {v['produto_id']}; {compras} compra(s) foram junto).")
+    return {'ok': True, 'produto_id': novo_id, 'mensagem': f"Produto '{nome}' criado e ligado ao vínculo '{desc}'."}
+
+
+def _em_grupo_de_duplicados(cur, v):
+    """O vínculo tem um repetido (mesmo fornecedor e produto, mesmo código ou EAN)? É a regra do 'Juntar duplicados'."""
+    if not v['produto_id'] or v['interno']:
+        return False
+    cur.execute("SELECT ProdutoFornecedorID, CodigoFornecedor, EAN FROM ProdutosFornecedor WHERE FornecedorID = ? AND ProdutoID = ?",
+                (v['fornecedor_id'], v['produto_id']))
+    lista = [{'ID': r[0], 'Codigo': r[1], 'EAN': r[2], 'FornecedorID': v['fornecedor_id'], 'ProdutoID': v['produto_id'],
+              'Interno': False} for r in cur.fetchall()]
+    return any(v['id'] in {x['ID'] for x in g} for g in database._agrupar_duplicados(lista))
+
+
+def excluir_vinculo(vinculo_id, dados, usuario):
+    """'Excluir vínculo': só o que não tem compra nem custo manual (na próxima nota o item pede vínculo de novo)."""
+    dados = dados or {}
+    vid = _id(vinculo_id, "o vínculo")
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        cur.execute("SELECT COUNT(*) FROM ItensNotaFiscalEntrada WHERE ProdutoFornecedorID = ?", (vid,))
+        itens = int(cur.fetchone()[0] or 0)
+        cur.execute("SELECT COUNT(*) FROM ItensNotaFiscalEntrada WHERE ProdutoFornecedorID = ? AND Quantidade > 0", (vid,))
+        compras = int(cur.fetchone()[0] or 0)
+        duplicado = _em_grupo_de_duplicados(cur, v) if compras else False
+    finally:
+        conn.close()
+    desc = v['descricao']
+    if not compras and itens:
+        raise ErroEstoque(f"'{desc}' guarda o CUSTO MANUAL do produto (cadastrado no Catálogo).\n\nExcluir apagaria esse custo.")
+    if compras:
+        dica = ("Se for um DUPLICADO, use '🧹 Juntar duplicados'." if duplicado else
+                "Se o produto está errado, escolha outro na busca (ou '➕ Criar produto novo') e clique em '💾 Salvar alterações'.")
+        raise ErroEstoque(f"'{desc}' já tem {compras} compra(s) registrada(s).\n\nExcluir apagaria a ligação dessas compras "
+                          f"com o estoque.\n{dica}")
+    if not _confirmou(dados, 'excluir'):
+        return {'perguntas': [{'chave': 'excluir', 'titulo': "Excluir",
+                               'texto': f"Deseja excluir o vínculo para '{desc}'?\n\n"
+                                        "Na próxima importação, o sistema pedirá para vincular novamente."}]}
+    if not database.excluir_vinculo_existente(vid):
+        raise ErroEstoque("Não consegui excluir o vínculo (ele pode ter recebido uma compra agora). Atualize a lista e "
+                          "tente de novo; se continuar, veja o log.", 500)
+    logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: excluiu o vínculo {vid} '{desc}' ({v['fornecedor']}, produto {v['produto_id']}, "
+                f"Qtd/Cx {v['fator']}, EAN '{v['ean']}').")
+    return {'ok': True, 'mensagem': f"Vínculo '{desc}' excluído."}
+
+
+# ---------------------------------------------------------------- ✏️ Corrigir quantidade / preço das compras
+def _compras_linhas(cur, vid, item_id=None):
+    sql = """
+        SELECT INI.ItemNotaID, NF.NotaID, NF.NumeroNF, NF.DataEmissao, INI.Quantidade, INI.PrecoCustoUnitario,
+               NF.ValorTotalNF, INI.FatorConversaoUsado, NF.ChaveAcesso
+        FROM ItensNotaFiscalEntrada INI
+        JOIN NotasFiscaisEntrada NF ON INI.NotaID = NF.NotaID
+        WHERE INI.ProdutoFornecedorID = ? AND INI.Quantidade > 0"""
+    params = [int(vid)]
+    if item_id is not None:
+        sql += " AND INI.ItemNotaID = ?"
+        params.append(int(item_id))
+    cur.execute(sql, tuple(params))
+    return cur.fetchall()
+
+
+def _monta_compras(cur, v, linhas):
+    """O listar_compras_do_vinculo do programa (mesmos campos e regras), lendo os outros itens das notas de uma vez."""
+    notas = sorted({r[1] for r in linhas})
+    soma_nota = {}
+    for parte in _lotes(notas):
+        cur.execute(f"SELECT NotaID, Quantidade, PrecoCustoUnitario FROM ItensNotaFiscalEntrada WHERE NotaID IN "
+                    f"({','.join('?' * len(parte))})", tuple(parte))
+        for nota_id, q, c in cur.fetchall():
+            soma_nota[nota_id] = soma_nota.get(nota_id, Decimal('0')) + _dec(q) * _dec(c)
+    referencia = database._custo_referencia_produto(cur, v['produto_id']) if linhas and v['produto_id'] else None
+    compras = []
+    for item_id, nota_id, nf, dt, qtd, custo, total_nf, usado, chave in linhas:
+        q, c = _dec(qtd), _dec(custo)
+        total_nota = _dec(total_nf) if total_nf is not None else Decimal('0')
+        compras.append({'ItemNotaID': item_id, 'NotaID': nota_id, 'NF': nf, 'Data': _data(dt), 'Quantidade': q, 'Custo': c,
+                        'TotalItem': q * c, 'TotalNota': total_nota, 'SomaOutrosItens': soma_nota.get(nota_id, q * c) - q * c,
+                        'MaiorQueNota': database._item_maior_que_nota(q * c, total_nota),
+                        'Fator': database._fator_item(usado, v['fator']), 'ChaveAcesso': (chave or '').strip(),
+                        'Bonificacao': c <= 0, 'Referencia': referencia,
+                        'ForaDoNormal': bool(referencia) and database._fora_do_normal(c, referencia),
+                        'Multiplicador': database.sugestao_qtd_cx(c, referencia) if referencia else None})
+    compras.sort(key=lambda r: (r['Data'] or date.min, r['ItemNotaID'] or 0), reverse=True)
+    return compras, referencia
+
+
+def _textos_compra(c):
+    """O que a tela preenche: embalagens, Qtd/Cx e preço de 1 embalagem (como na nota)."""
+    f = c['Fator']
+    return {'emb': _qtd(c['Quantidade'] / f), 'qtd_cx': _fator_txt(f), 'preco': _fmt_preco(c['Custo'] * f)}
+
+
+def _alerta_compra(c, fator_vinculo):
+    if c['MaiorQueNota']:
+        return "💸 Mais caro que a nota inteira!", 'errado'
+    if c['Bonificacao']:
+        return "bonificação (custo zero)", ''
+    if c['ForaDoNormal'] and c.get('Referencia'):
+        razao = c['Custo'] / c['Referencia']
+        vezes = (f"{_qtd(razao.quantize(Decimal('0.1')))}x o normal" if razao >= 1 else
+                 f"{_qtd((1 / razao).quantize(Decimal('0.1')))}x menor que o normal")
+        return f"⚠️ custo {vezes}: Qtd/Cx errado?", 'errado'
+    if c['Fator'] != fator_vinculo:
+        return f"entrou com Qtd/Cx {_fator_txt(c['Fator'])} (o vínculo usa {_fator_txt(fator_vinculo)})", 'diferente'
+    return "", ''
+
+
+def _dica_compra(c, fator_vinculo, unidade):
+    """💡 A ajuda do programa: pelo total da nota (item mais caro que a nota) ou pelo custo ~N vezes o normal (Qtd/Cx)."""
+    f = c['Fator']
+    emb = c['Quantidade'] / f
+    if c['MaiorQueNota'] and c['TotalNota'] > 0 and emb > 0:
+        sobra = c['TotalNota'] - c['SomaOutrosItens']
+        if sobra > 0:
+            preco = (sobra / emb).quantize(Decimal('0.01'))
+            return {'texto': f"💡 Pelo total da nota ({_reais(c['TotalNota'])}) menos os outros itens "
+                             f"({_reais(c['SomaOutrosItens'])}), sobram {_reais(sobra)} para este item = ~{_reais(preco)} por "
+                             "embalagem. Confira no DANFE.",
+                    'preco': _fmt_preco(preco)}
+    elif c.get('Multiplicador'):
+        k = c['Multiplicador']
+        nova_qtd, novo_custo = c['Quantidade'] * k, c['Custo'] / k
+        emb_b, f_b = emb, f * k                                    # mantém as embalagens (Qtd/Cx x k)
+        emb_a, f_a = nova_qtd / fator_vinculo, fator_vinculo       # ou usa o Qtd/Cx do vínculo
+
+        def inteiro(x):
+            return abs(x - x.to_integral_value()) < Decimal('0.001')
+        emb_s, f_s = (emb_b, f_b) if inteiro(emb_b) and inteiro(f_b) else (emb_a, f_a)
+        return {'texto': f"💡 O custo desta compra ({_reais(c['Custo'])} por {unidade}) está "
+                         f"~{_qtd((c['Custo'] / c['Referencia']).quantize(Decimal('0.1')))}x o normal deste produto "
+                         f"({_reais(c['Referencia'])}): parece que entrou com o Qtd/Cx errado. Sugestão: {_qtd(emb_s)} "
+                         f"embalagem(ns) × {_fator_txt(f_s)} = {_qtd(nova_qtd)} {unidade} a {_reais(novo_custo)} cada (o total não muda).",
+                'emb': _qtd(emb_s), 'qtd_cx': _fator_txt(f_s), 'preco': _fmt_preco(novo_custo * f_s)}
+    return None
+
+
+def compras_do_vinculo(vinculo_id):
+    """A janela 'Corrigir quantidade e preço': todas as compras do vínculo, da mais nova para a mais antiga."""
+    vid = _id(vinculo_id, "o vínculo")
+    _colunas_novas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        compras, referencia = _monta_compras(cur, v, _compras_linhas(cur, vid))
+    finally:
+        conn.close()
+    un, fv = v['unidade'], v['fator']
+    saida = []
+    for c in compras:
+        f = c['Fator']
+        alerta, nivel = _alerta_compra(c, fv)
+        emb = c['Quantidade'] / f
+        saida.append({
+            'item_id': c['ItemNotaID'], 'nf': c['NF'], 'data': _iso(c['Data']), 'qtd': _num(c['Quantidade'], 3),
+            'custo': _num(c['Custo'], 6), 'fator': _num(f), 'emb': _num(emb, 3), 'preco_emb': _num(c['Custo'] * f, 4),
+            'total_item': _num(c['TotalItem'], 2), 'total_nota': _num(c['TotalNota'], 2),
+            'maior': c['MaiorQueNota'], 'bonificacao': c['Bonificacao'], 'fora': c['ForaDoNormal'],
+            'alerta': alerta, 'nivel': nivel, 'textos': _textos_compra(c), 'dica': _dica_compra(c, fv, un),
+            'tem_chave': len(_so_digitos(c['ChaveAcesso'])) == 44,
+            'como_esta': f"Como está:  NF {c['NF']} de {_data_br(c['Data']) or '?'}  —  {_qtd(emb)} embalagem(ns) × {_fator_txt(f)} = "
+                         f"{_qtd(c['Quantidade'])} {un} a {_reais(c['Custo'])} cada  (total do item {_reais(c['TotalItem'])})",
+        })
+    return {'vinculo': {'id': v['id'], 'descricao': v['descricao'], 'fornecedor': v['fornecedor'], 'produto': v['produto'],
+                        'produto_id': v['produto_id'], 'unidade': un, 'fator': _num(fv), 'fator_txt': _fator_txt(fv)},
+            'referencia': _num(referencia, 6), 'compras': saida,
+            'diferentes': sum(1 for c in compras if c['Fator'] != fv)}
+
+
+def _pasta_xml_sefaz():
+    """A pasta dos XMLs baixados da SEFAZ (a mesma do programa e do app de compras)."""
+    try:
+        import nfe_distribuicao
+        return nfe_distribuicao.pasta_xml()
+    except Exception as e:
+        logger.info(f"[ESTOQUE WEB] nfe_distribuicao indisponível ({e}); usando a pasta configurada.")
+        import config
+        pasta = getattr(config, 'NFE_PASTA_XML', None) or 'notas_xml_sefaz'
+        return pasta if os.path.isabs(pasta) else os.path.join(PASTA, pasta)
+
+
+def _item_no_xml(v, compra):
+    """O _item_da_compra_no_xml do programa: acha, no XML da nota (pasta da SEFAZ), o item desta compra.
+    Devolve {'Quantidade' (a da conferência do app, se houver), 'QuantidadeNota', 'Preco', 'Bonificacao', 'Conferida'},
+    None (XML não está na pasta / não achou o item) ou 'sem_conferencia' (o banco não respondeu)."""
+    chave = _so_digitos(compra.get('ChaveAcesso'))
+    if len(chave) != 44:
+        return None
+    pasta = _pasta_xml_sefaz()
+    caminho = next((c for c in (os.path.join(pasta, f"{chave}.xml"), os.path.join(pasta, 'importadas', f"{chave}.xml"))
+                    if os.path.isfile(c)), None)
+    if not caminho:
+        return None
+    import nota_xml
+    try:
+        _cab, itens = nota_xml.ler_xml_nota_fiscal(caminho)
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] XML {chave} ilegível: {e}")
+        return None
+    desc = v['descricao'].strip() if v['descricao'] != 'Sem Descrição' else ''
+    cod, ean = v['codigo'], v['ean']
+
+    def pontos(it):
+        p = 0
+        if desc and (it.get('DescricaoXML') or '').strip() == desc:
+            p += 4
+        if cod and str(it.get('cProd') or '').strip() == cod:
+            p += 2
+        if ean and (it.get('cEAN') or '').strip() == ean:
+            p += 1
+        return p
+    candidatos = [it for it in itens if pontos(it) > 0]
+    if not candidatos:
+        return None
+    bonif = bool(compra.get('Bonificacao'))
+    total = compra['Quantidade'] * compra['Custo']
+    it = min(candidatos, key=lambda it: (
+        -pontos(it), (nota_xml.tipo_item_por_cfop(it.get('CFOP')) == 'bonificacao') != bonif,
+        abs(Decimal(str(it['Quantidade'])) * Decimal(str(it['PrecoCustoUnitario'])) - total)))
+    qtd_nota = Decimal(str(it['Quantidade']))
+    try:
+        conf = database.conferencias_recebimento([chave], levantar_erro=True).get(chave)
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] conferência da nota {chave}: {e}")
+        return 'sem_conferencia'
+    chegou = conf['itens'].get(it.get('NItem')) if conf else None
+    return {'Quantidade': chegou if chegou is not None else qtd_nota, 'QuantidadeNota': qtd_nota,
+            'Preco': Decimal(str(it['PrecoCustoUnitario'])),
+            'Bonificacao': nota_xml.tipo_item_por_cfop(it.get('CFOP')) == 'bonificacao', 'Conferida': chegou is not None}
+
+
+def xml_da_compra(vinculo_id, item_id):
+    """📄 'No XML da nota: ...' e os valores para o botão 'Usar valores do XML'."""
+    vid, iid = _id(vinculo_id, "o vínculo"), _id(item_id, "a compra")
+    _colunas_novas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        linhas = _compras_linhas(cur, vid, iid)
+        if not linhas:
+            raise ErroEstoque("Compra não encontrada (pode ter sido apagada ou mudada de vínculo). Atualize a lista.", 409)
+        compra = _monta_compras(cur, v, linhas)[0][0]
+    finally:
+        conn.close()
+    try:
+        x = _item_no_xml(v, compra)
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] XML da compra {iid}: {e}", exc_info=True)
+        x = None
+    if x == 'sem_conferencia':
+        return {'achou': False, 'texto': "📄 Não consegui ler a conferência desta nota no app agora: confira no DANFE (papel da nota)."}
+    if not x:
+        return {'achou': False, 'texto': "📄 O XML desta nota não está na pasta da SEFAZ: confira no DANFE (papel da nota)."}
+    extra = (f"  (na conferência do app chegaram {_qtd(x['Quantidade'])} de {_qtd(x['QuantidadeNota'])})"
+             if x['Conferida'] and x['Quantidade'] != x['QuantidadeNota'] else "")
+    return {'achou': True,
+            'texto': f"📄 No XML da nota: {_qtd(x['QuantidadeNota'])} embalagem(ns) × {_reais(x['Preco'])} = "
+                     f"{_reais(x['QuantidadeNota'] * x['Preco'])}{' (bonificação)' if x['Bonificacao'] else ''}{extra}",
+            'emb': _qtd(x['Quantidade']), 'preco': _fmt_preco(Decimal('0') if compra['Bonificacao'] else x['Preco'])}
+
+
+def _valor_campo(texto, mostrado, exato, nome, permitir_zero):
+    """Número digitado; o campo que ficou como a tela preencheu vale o valor EXATO gravado (sem o arredondamento da tela)."""
+    if str(texto if texto is not None else '').strip() == mostrado:
+        return exato
+    return _decimal(texto, nome, permitir_zero=permitir_zero)
+
+
+def corrigir_compra(vinculo_id, item_id, dados, usuario):
+    """'💾 Salvar esta compra': digita como está na NOTA (embalagens × Qtd/Cx × preço de 1 embalagem)."""
+    dados = dados or {}
+    vid, iid = _id(vinculo_id, "o vínculo"), _id(item_id, "a compra")
+    _colunas_novas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        linhas = _compras_linhas(cur, vid, iid)
+        if not linhas:
+            raise ErroEstoque("Compra não encontrada (pode ter sido apagada ou mudada de vínculo). Atualize a lista.", 409)
+        c = _monta_compras(cur, v, linhas)[0][0]
+    finally:
+        conn.close()
+    textos = _textos_compra(c)
+    antes = dados.get('antes')
+    if isinstance(antes, dict) and any(str(antes.get(k) or '') != textos[k] for k in ('emb', 'qtd_cx', 'preco')):
+        raise ErroEstoque("Esta compra foi mudada (em outra tela ou no programa do PC) enquanto você editava. "
+                          "Atualize a lista para ver como ficou.", 409)
+    f0, un, fv = c['Fator'], v['unidade'], v['fator']
+    emb = _valor_campo(dados.get('emb'), textos['emb'], c['Quantidade'] / f0, "Embalagens", False)
+    f = _valor_campo(dados.get('qtd_cx'), textos['qtd_cx'], f0, "Unidades por embalagem", False)
+    preco = _valor_campo(dados.get('preco'), textos['preco'], c['Custo'] * f0, "Preço de 1 embalagem", True)
+    if f != f0:
+        f = f.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)       # a coluna guarda 4 casas
+        if f <= 0:
+            raise ErroEstoque("O campo 'Unidades por embalagem' deve ser maior que zero.")
+        if f > MAX_FATOR:
+            raise ErroEstoque("Unidades por embalagem: número grande demais (no máximo 100.000). Confira o número.")
+    qtd, custo = emb * f, preco / f
+    if abs(qtd - c['Quantidade']) < Decimal('0.0005') and abs(custo - c['Custo']) < Decimal('0.00005') and f == f0:
+        raise ErroEstoque("Nada mudou: os valores são os mesmos que já estão gravados.")
+    qtd_g, custo_g = qtd.quantize(Decimal('0.001')), custo.quantize(Decimal('0.0001'))   # como o corrigir_compra grava
+    if qtd_g <= 0:
+        raise ErroEstoque("A quantidade fica zero (menos de 0,001) depois de arredondar. Confira os números.")
+    total = qtd_g * custo_g                 # o total do item como vai ficar gravado (o TotalItem é quantidade × custo)
+    if not _confirmou(dados, 'corrigir_compra'):
+        aviso = (f"\n\n⚠️ O TOTAL do item muda de {_reais(c['TotalItem'])} para {_reais(total)}. Confira no DANFE."
+                 if abs(total - c['TotalItem']) >= Decimal('0.02') else "")
+        return {'perguntas': [{'chave': 'corrigir_compra', 'titulo': "Corrigir esta compra",
+                               'texto': f"NF {c['NF']} — {v['descricao']}\n\nComo está:  {_qtd(c['Quantidade'])} {un} a "
+                                        f"{_reais(c['Custo'])}\nVai ficar:  {_qtd(emb)} × {_fator_txt(f)} = {_qtd(qtd_g)} {un} a "
+                                        f"{_reais(custo_g)}{aviso}\n\n{TEXTO_FECHADO}\n\nConfirmar?"}]}
+    ok, msg = database.corrigir_compra(iid, qtd, custo, f)
+    if not ok:
+        status = (409 if 'não encontrada' in msg else 503 if 'conexão' in msg else
+                  400 if msg.startswith(('A quantidade', 'O custo', 'O Qtd/Cx', 'Este item')) else 500)
+        raise ErroEstoque(_amigavel(msg, "Não consegui gravar a correção (nada foi mudado). Tente de novo; se continuar, veja o log."),
+                          status)
+    logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: corrigiu a compra {iid} da NF {c['NF']} (vínculo {vid} '{v['descricao']}'): "
+                f"qtd {c['Quantidade']} -> {qtd_g}, custo {c['Custo']} -> {custo_g}, Qtd/Cx {f0} -> {f}.")
+    return {'ok': True, 'mensagem': f"Compra corrigida: NF {c['NF']} • {v['descricao']} → {_qtd(qtd_g)} {un} a {_reais(custo_g)}.",
+            'aviso': AVISO_RECALCULAR, 'fator_diferente': f != fv, 'fator_compra': _fator_txt(f), 'fator_vinculo': _fator_txt(fv),
+            'unidade': un}
+
+
+def fator_em_todas(vinculo_id, dados, usuario):
+    """'Usar o Qtd/Cx do vínculo em todas as compras': as compras que entraram com outro Qtd/Cx passam para o do vínculo
+    (quantidade × novo/antigo e custo × antigo/novo: o total de cada compra não muda)."""
+    dados = dados or {}
+    vid = _id(vinculo_id, "o vínculo")
+    _colunas_novas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        v = _vinculo_linha(cur, vid)
+        if 'fator' in dados and str(dados.get('fator') or '').strip() != _fator_txt(v['fator']):
+            raise ErroEstoque("O Qtd/Cx deste vínculo mudou (em outra tela ou no programa do PC) enquanto você editava. "
+                              "Atualize a lista.", 409)
+        previa = _previa_fator(cur, vid, v['fator'])
+    finally:
+        conn.close()
+    fator, un = v['fator'], v['unidade']
+    if not previa:
+        raise ErroEstoque(f"Nada a mudar: todas as compras já estão com Qtd/Cx {_fator_txt(fator)}.")
+    if not _confirmou(dados, 'usar_em_todas'):
+        exemplos = "\n".join(f"  • NF {p['nf']}: {_qtd(p['qtd'])} a {_reais(p['custo'])}  →  {_qtd(p['qtd_nova'])} a "
+                             f"{_reais(p['custo_novo'])}" for p in previa[:6])
+        mais = f"\n  ... e mais {len(previa) - 6}" if len(previa) > 6 else ""
+        return {'perguntas': [{'chave': 'usar_em_todas', 'titulo': "Usar o Qtd/Cx em todas as compras",
+                               'texto': f"{len(previa)} compra(s) entraram com outro Qtd/Cx e vão passar para {_fator_txt(fator)} "
+                                        f"{un} por embalagem:\n{exemplos}{mais}\n\n"
+                                        f"{_frase_total(previa, 'O total de cada compra não muda.')} Confirmar?"}]}
+    if not database.atualizar_vinculo_existente(vid, v['produto_id'], fator, recalcular_compras=True):
+        raise ErroEstoque("Não consegui corrigir as compras (nada foi mudado). Tente de novo; se continuar, veja o log.", 500)
+    logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: passou {len(previa)} compra(s) do vínculo {vid} '{v['descricao']}' para o "
+                f"Qtd/Cx {fator}.")
+    return {'ok': True, 'aviso': AVISO_RECALCULAR,
+            'mensagem': f"{len(previa)} compra(s) de '{v['descricao']}' passaram para Qtd/Cx {_fator_txt(fator)}."}
+
+
+# ---------------------------------------------------------------- 🧹 Juntar vínculos duplicados
+def juntar_vinculos(dados, usuario):
+    """Junta grupos de vínculos repetidos: as compras dos outros passam para o que FICA e os outros são apagados.
+    dados = {'grupos': [{'manter': id, 'juntar': [ids], 'numero': n}], 'confirmar': [...]}. Vários grupos = 'Juntar os
+    grupos com o mesmo Qtd/Cx' (um de cada vez no banco: se um falhar, os outros continuam juntados)."""
+    dados = dados or {}
+    pedidos_brutos = dados.get('grupos')
+    if not isinstance(pedidos_brutos, list) or not pedidos_brutos:
+        raise ErroEstoque("Escolha o grupo que quer juntar.")
+    if len(pedidos_brutos) > MAX_GRUPOS:
+        raise ErroEstoque(f"São grupos demais de uma vez (no máximo {MAX_GRUPOS}).")
+    pedidos, vistos = [], set()
+    for g in pedidos_brutos:
+        if not isinstance(g, dict):
+            raise ErroEstoque("Lista inválida. Atualize a página.")
+        manter = _id(g.get('manter'), "o vínculo que fica")
+        lista = g.get('juntar')
+        if not isinstance(lista, list):
+            raise ErroEstoque("Lista inválida. Atualize a página.")
+        juntar = []
+        for x in lista:
+            n = _id(x, "o vínculo")
+            if n != manter and n not in juntar:
+                juntar.append(n)
+        if not juntar:
+            raise ErroEstoque("Nada para juntar: o grupo precisa de pelo menos um cadastro repetido.")
+        if vistos & ({manter} | set(juntar)):
+            raise ErroEstoque("O mesmo vínculo apareceu em dois grupos. Atualize a página.")
+        vistos |= {manter} | set(juntar)
+        try:
+            numero = int(g.get('numero')) if g.get('numero') not in (None, '') else None
+        except (TypeError, ValueError):
+            numero = None
+        pedidos.append((manter, juntar, numero))
+    _colunas_novas()          # antes: o juntar_vinculos do programa prepara a coluna no meio da gravação
+    info = {}
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        for parte in _lotes(sorted(vistos)):
+            cur.execute(f"""
+                SELECT PF.ProdutoFornecedorID, PF.FornecedorID, PF.ProdutoID, PF.DescricaoXML, PF.FatorConversao, F.CNPJ
+                FROM ProdutosFornecedor PF LEFT JOIN Fornecedores F ON PF.FornecedorID = F.FornecedorID
+                WHERE PF.ProdutoFornecedorID IN ({','.join('?' * len(parte))})""", tuple(parte))
+            for r in cur.fetchall():
+                info[r[0]] = {'forn': r[1], 'prod': r[2], 'desc': r[3] or 'Sem Descrição',
+                              'fator': database._fator_item(None, r[4]), 'interno': database.e_fornecedor_interno(r[5])}
+    finally:
+        conn.close()
+    for manter, juntar, numero in pedidos:
+        ids = [manter] + juntar
+        if any(i not in info for i in ids):
+            raise ErroEstoque("Algum vínculo não foi encontrado (a lista pode estar desatualizada). Atualize a página.", 409)
+        if any(info[i]['interno'] for i in ids):
+            raise ErroEstoque("O vínculo do custo manual (fornecedor interno) não é juntado.")
+        if info[manter]['prod'] is None or len({(info[i]['forn'], info[i]['prod']) for i in ids}) != 1:
+            raise ErroEstoque("Só é possível juntar vínculos do MESMO fornecedor e do MESMO produto.")
+
+    def fatores(manter, juntar):
+        return sorted({info[i]['fator'] for i in [manter] + juntar})
+    if len(pedidos) > 1:
+        revisar = [p for p in pedidos if len(fatores(p[0], p[1])) > 1]
+        if revisar:
+            raise ErroEstoque("Grupos com Qtd/Cx DIFERENTES precisam ser revistos e juntados um por um "
+                              f"({', '.join('Grupo ' + str(p[2]) for p in revisar if p[2]) or 'confira a lista'}).")
+    if not _confirmou(dados, 'juntar'):
+        if len(pedidos) == 1:
+            manter, juntar, numero = pedidos[0]
+            fs = fatores(manter, juntar)
+            aviso = (f"\n\n⚠️ Os Qtd/Cx são diferentes ({', '.join(_fator_txt(f) for f in fs)}). Depois de juntar, as PRÓXIMAS "
+                     f"notas usarão o Qtd/Cx {_fator_txt(info[manter]['fator'])} do vínculo mantido. As compras já gravadas não mudam."
+                     if len(fs) > 1 else "")
+            texto = (f"Juntar os {len(juntar) + 1} cadastros do {'Grupo ' + str(numero) if numero else 'grupo'} no ID {manter} "
+                     f"('{info[manter]['desc']}')?{aviso}")
+            titulo = "Juntar grupo"
+        else:
+            texto = (f"Juntar {len(pedidos)} grupo(s)? {sum(len(p[1]) for p in pedidos)} cadastro(s) repetido(s) serão unidos ao "
+                     "cadastro marcado como MANTER de cada grupo.\n\nNenhuma compra é perdida e nenhuma quantidade ou custo muda.")
+            titulo = "Juntar duplicados"
+        return {'perguntas': [{'chave': 'juntar', 'titulo': titulo, 'texto': texto}]}
+
+    feitos, erros, ultima = 0, [], ''
+    for manter, juntar, numero in pedidos:
+        ok, msg = database.juntar_vinculos(manter, juntar)
+        nome = f"Grupo {numero}" if numero else f"ID {manter}"
+        if ok:
+            feitos += 1
+            ultima = msg
+            logger.info(f"[ESTOQUE WEB] {_quem(usuario)}: juntou os vínculos {juntar} no vínculo {manter} '{info[manter]['desc']}'.")
+        else:
+            erros.append((nome, msg))
+            logger.warning(f"[ESTOQUE WEB] juntar vínculos {juntar} em {manter}: {msg}")
+    if len(pedidos) == 1:
+        if not feitos:
+            msg = erros[0][1]
+            status = 409 if 'não foi encontrado' in msg else 503 if 'conexão' in msg else 400 if msg.startswith('Só é possível') else 500
+            raise ErroEstoque(_amigavel(msg, "Não consegui juntar (nada foi mudado; veja o log). Tente de novo."), status)
+        return {'ok': True, 'mensagem': ultima}
+    return {'ok': True, 'mensagem': f"{feitos} grupo(s) de duplicados juntado(s).",
+            'erros': [f"{n}: {_amigavel(m, 'erro no banco de dados (veja o log).')}" for n, m in erros[:10]]}

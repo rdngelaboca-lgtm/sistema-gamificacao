@@ -2664,7 +2664,7 @@ def api_gestao_frente_config(usuario):
     return _resposta_frente('salvar_config', ler_json() or {}, usuario)
 
 
-# [ESTOQUE WEB] 📦 Gestão › Estoque: as abas Catálogo e Fornecedores do programa do PC (gestao_estoque_main.py).
+# [ESTOQUE WEB] 📦 Gestão › Estoque: as abas Catálogo e Fornecedores e a janela de Vínculos do programa do PC (gestao_estoque_main.py).
 # Só gestor. As regras e as gravações são as do database.py (as mesmas do programa); a leitura da página está no gestao_estoque.py.
 try:
     import gestao_estoque
@@ -2766,6 +2766,52 @@ def api_gestao_estoque_fornecedor(usuario, fornecedor_id):
 @compras_login(somente_gestor=True)
 def api_gestao_estoque_fornecedor_excluir(usuario, fornecedor_id):
     return _resposta_estoque('excluir_fornecedor', fornecedor_id, usuario)
+
+
+# [ESTOQUE WEB] 🔗 Vínculos (etapa 3): a janela "Vínculos e Auditoria de Cadastros" do programa do PC
+@app.route('/api/gestao/estoque/vinculos', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculos(usuario):
+    return _resposta_estoque('vinculos')
+
+
+@app.route('/api/gestao/estoque/vinculos/juntar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculos_juntar(usuario):
+    return _resposta_estoque('juntar_vinculos', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/vinculos/<int:vinculo_id>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculo(usuario, vinculo_id):
+    return _resposta_estoque('salvar_vinculo', vinculo_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/vinculos/<int:vinculo_id>/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculo_acao(usuario, vinculo_id, acao):
+    funcoes = {'produto-novo': 'criar_produto_do_vinculo', 'excluir': 'excluir_vinculo', 'fator-em-todas': 'fator_em_todas'}
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_estoque(funcoes[acao], vinculo_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/vinculos/<int:vinculo_id>/compras', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculo_compras(usuario, vinculo_id):
+    return _resposta_estoque('compras_do_vinculo', vinculo_id)
+
+
+@app.route('/api/gestao/estoque/vinculos/<int:vinculo_id>/compras/<int:item_id>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculo_compra(usuario, vinculo_id, item_id):
+    return _resposta_estoque('corrigir_compra', vinculo_id, item_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/vinculos/<int:vinculo_id>/compras/<int:item_id>/xml', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_vinculo_compra_xml(usuario, vinculo_id, item_id):
+    return _resposta_estoque('xml_da_compra', vinculo_id, item_id)
 
 
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.

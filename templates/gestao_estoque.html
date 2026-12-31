@@ -1,7 +1,7 @@
 {% extends 'gestao_base.html' %}
 {% block titulo %}Estoque{% endblock %}
 {% block estilo %}
-  /* [ESTOQUE WEB] 📦 as abas "Catálogo Mestre" e "Fornecedores" do programa do PC (gestao_estoque_main.py) */
+  /* [ESTOQUE WEB] 📦 as abas "Catálogo Mestre" e "Fornecedores" e a janela de Vínculos do programa do PC (gestao_estoque_main.py) */
   .area { padding: 10px 16px 40px; display: grid; gap: 10px; max-width: 1500px; }
   .area > * { min-width: 0; }
   .abas { display: inline-flex; gap: 4px; background: var(--linha2); padding: 3px; border-radius: 11px; }
@@ -117,6 +117,70 @@
   .viz-vazio { font-size: 13px; color: var(--suave); padding: 14px 0 6px; }
   .tabelas-graf { display: grid; gap: 10px; margin-top: 10px; }
 
+  /* 🔗 vínculos: as cores da janela do programa (vermelho = fator/custo errado, laranja = sem produto, lilás = duplicado) */
+  .grade-cat tbody tr.v-suspeito td, .cartao.v-suspeito { background: #ffd6d6; }
+  .grade-cat tbody tr.v-orfao td, .cartao.v-orfao { background: #ffe3b3; }
+  .grade-cat tbody tr.v-duplicado td, .cartao.v-duplicado { background: #ece4ff; }
+  .grade-cat tbody tr.v-suspeito:hover td { background: #ffc6c6; }
+  .grade-cat tbody tr.v-orfao:hover td { background: #ffd89a; }
+  .grade-cat tbody tr.v-duplicado:hover td { background: #e0d5ff; }
+  .cartao.v-suspeito { border-left: 5px solid #d9534f; } .cartao.v-orfao { border-left: 5px solid #e08a1e; }
+  .cartao.v-duplicado { border-left: 5px solid #8a6fd6; }
+  .cartao.sem-ck { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
+  #grade-vinc tr[data-vid]:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .grade-cat .desc { min-width: 200px; overflow-wrap: anywhere; }
+  .grade-cat .prod { min-width: 170px; overflow-wrap: anywhere; }
+  .grade-cat .ean { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .falta { color: #a84300; font-weight: 700; }
+  .legenda-vinc { font-size: 12px; color: var(--suave); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  .legenda-vinc i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid #0001; }
+  .restrito { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #E8F1FB; color: #0b3d75; border-radius: 10px;
+    padding: 7px 12px; font-weight: 700; }
+  .restrito .btn { padding: 4px 10px; }
+  .vinc-cab { font-weight: 700; overflow-wrap: anywhere; margin-bottom: 8px; }
+  .prod-atual { font-weight: 700; border-radius: 8px; padding: 7px 10px; overflow-wrap: anywhere; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; }
+  .prod-atual.ok { background: #E3F2E1; color: #1b5e20; }
+  .prod-atual.muda { background: #FFF0E0; color: #a84300; }
+  .prod-atual.falta { background: #FDE3E3; color: #b71c1c; }
+  .prod-atual button { border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
+  .form input[type=search] { border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
+  #f-vinc input, #f-compra input, .escolha .form input, .escolha .form select { font-weight: 400; color: var(--texto); }
+  .lista-prod { border: 1px solid var(--linha); border-radius: 8px; max-height: 214px; overflow: auto; background: #fff; }
+  .lista-prod button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--linha2); background: #fff;
+    padding: 7px 9px; font-size: 14px; overflow-wrap: anywhere; }
+  .lista-prod button:last-child { border-bottom: 0; }
+  .lista-prod button:hover, .lista-prod button:focus-visible { background: var(--verde-claro); outline: none; }
+  .lista-prod .msg { padding: 8px 10px; color: var(--suave); font-size: 13px; }
+  .lista-prod .sug { color: var(--suave); font-size: 12px; font-weight: 700; }
+  .form .tripla { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; align-items: end; }   /* rótulo de 2 linhas não desalinha as caixas */
+  .previa, .vai-ficar { font-size: 13px; white-space: pre-line; border-radius: 8px; padding: 7px 10px; background: #EEF4FB; color: #0b3d75; }
+  .vai-ficar { font-size: 14px; font-weight: 700; }
+  .previa.erro, .vai-ficar.erro { background: #FDE3E3; color: #b71c1c; }
+  .previa.cinza, .vai-ficar.cinza { background: #F6F8F7; color: var(--suave); font-weight: 400; }
+  .ajuda { background: #FFF8E6; color: #5B4A00; border-radius: 8px; padding: 7px 10px; font-size: 13px; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; }
+  .ajuda > span { flex: 1 1 300px; }
+  .ajuda.cinza { background: #F6F8F7; color: var(--suave); }
+  .ajuda .btn { padding: 4px 10px; }
+  .ok-box { background: #E3F2E1; color: #1b5e20; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; white-space: pre-line; font-weight: 700; }
+  .compra-form { border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; margin-top: 10px; }
+  .cp-tab tbody tr { cursor: pointer; }
+  .cp-tab tbody tr.c-errado td { background: #ffd6d6; }
+  .cp-tab tbody tr.c-diferente td { background: #fff4c2; }
+  .cp-tab tbody tr.sel td { background: var(--verde-claro); box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+  .cp-tab tbody tr:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cp-cartoes { display: grid; gap: 6px; }
+  .cp-cartoes .cartao { grid-template-columns: minmax(0, 1fr); padding-left: 12px; cursor: pointer; }
+  .cp-cartoes .cartao.c-errado { background: #ffd6d6; } .cp-cartoes .cartao.c-diferente { background: #fff4c2; }
+  .cp-cartoes .cartao.sel { border: 2px solid var(--verde); }
+  .vdup { grid-template-columns: 110px 64px minmax(0, 1fr); }
+  #jv-todos { white-space: normal; max-width: 100%; text-align: left; }   /* no celular o texto quebra em vez de vazar */
+  .lista-grupos { display: grid; gap: 10px; margin-top: 10px; }
+  .clicavel { cursor: pointer; }
+  table.grade tr.clicavel:hover td { background: #f6faf9; }
+  .vinc-cel > div.clicavel:hover { background: #f6faf9; }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
   }
@@ -132,14 +196,20 @@
     .dup-lin { grid-template-columns: 1fr 1fr; }
     .dup-lin .n { grid-column: 1 / -1; }
     .acoes-ficha .dir { margin-left: 0; }
+    .form .tripla { grid-template-columns: 1fr; }
+    .form .tripla.ean-meio { grid-template-columns: 1fr 1fr; } .form .tripla.ean-meio > :nth-child(2) { grid-column: 1 / -1; order: 3; }
+    .abas .longo { display: none; }
+    .vdup { grid-template-columns: 1fr 1fr; }
   }
+  @media (min-width: 701px) { .abas .curto { display: none; } }
 {% endblock %}
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo ou fornecedores">
+      <span class="abas" role="tablist" aria-label="Catálogo, vínculos ou fornecedores">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
-        <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 Fornecedores</button>
+        <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
+        <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
       </span>
       <span class="nota-pc">Notas fiscais, contagens e sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
     </div>
@@ -153,6 +223,16 @@
         <button class="btn" id="btn-cats" title="Criar, renomear e apagar categorias; % de royalties">⚙️ Categorias</button>
         <button class="btn" id="btn-dup" title="Acha produtos cadastrados duas vezes (mesmo nome ou mesmo EAN) e junta">🔗 Duplicados</button>
         <button class="btn" id="btn-nomes" title="Sugere nomes limpos (sem códigos e pontos) para os produtos da lista">🧹 <span class="txt">Nomes limpos</span><span class="curto">Nomes</span></button>
+      </span>
+    </div>
+    <div class="linha" id="barra-vinc" hidden>
+      <input type="search" id="busca-vinc" placeholder="🔎 Buscar: como vem na nota, produto, fornecedor, EAN, código ou ID" aria-label="Buscar vínculo">
+      <select id="f-vforn" aria-label="Fornecedor"></select>
+      <select id="f-vmostrar" aria-label="Mostrar"></select>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn" id="btn-vlimpar" title="Volta a mostrar todos os vínculos">↺ <span class="txt">Limpar filtros</span><span class="curto">Limpar</span></button>
+        <button class="btn" id="btn-vjuntar" title="Junta os vínculos repetidos (o mesmo item do mesmo fornecedor cadastrado várias vezes)">🧹 Juntar duplicados</button>
       </span>
     </div>
     <div class="linha" id="barra-forn" hidden>
@@ -175,6 +255,17 @@
     <div class="cartoes" id="cartoes"></div>
   </main>
 
+  <main class="area" id="area-vinc" hidden>
+    <div class="restrito" id="vinc-restrito" hidden>Mostrando só os vínculos de: <span id="vinc-restrito-nome"></span>
+      <button class="btn" type="button" id="vinc-todos">Mostrar todos os vínculos</button></div>
+    <div class="total" id="total-vinc">Carregando…</div>
+    <div class="legenda-vinc"><span><i style="background:#ffd6d6"></i>vermelho = fator ou custo provavelmente errado</span>
+      <span><i style="background:#ece4ff"></i>lilás = duplicado</span><span><i style="background:#ffe3b3"></i>laranja = sem produto</span>
+      <span>Custo/unid. = por unidade do SEU estoque; Custo emb. = como veio na nota (Custo/unid. × Qtd/Cx).</span></div>
+    <div class="grade-cat" id="grade-vinc"></div>
+    <div class="cartoes" id="cartoes-vinc"></div>
+  </main>
+
   <main class="area" id="area-forn" hidden>
     <div class="total" id="total-forn"></div>
     <div class="grade-cat" id="grade-forn"></div>
@@ -188,6 +279,9 @@ const E = {
   aba: 'catalogo', dados: null, porId: new Map(), sel: new Set(), ultimoMarcado: null,
   ordem: {col: 'nome', dir: 1}, busca: '', cat: '', mostrar: 'todos',
   forn: null, buscaForn: '', carga: null, cargaDeNovo: false,
+  // 🔗 vínculos
+  vinc: null, vincPorId: new Map(), prodPorId: new Map(), vBusca: '', vForn: '', vMostrar: 'todos', vProduto: null,
+  vOrdem: {col: 'fornecedor', dir: 1}, vCarga: null, vCargaDeNovo: false, vEd: null, vComp: null,
 };
 const CELULAR = window.matchMedia('(max-width: 899px)');
 const ROTULO_SIT = {sem_custo: ['⚠️ sem custo', 'forte'], custo_manual: ['✍️ manual', ''], sem_compra_90: ['💤 +90 dias', '']};
@@ -196,6 +290,9 @@ const UNIDADES = ['UN', 'KG', 'G', 'L', 'ML', 'CX', 'PCT', 'FD', 'DZ', 'GL', 'RL
 // ------------------------------------------------------------------ formatos
 const semAcento = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function qtd(n) { return n == null ? '—' : Number(n).toLocaleString('pt-BR', {maximumFractionDigits: 3, useGrouping: false}); }
+// Qtd/Cx com até 4 casas, como o banco guarda (0,0833 não aparece 0,083)
+function fatorTxt(n) { return n == null ? '—' : Number(n).toLocaleString('pt-BR', {maximumFractionDigits: 4, useGrouping: false}); }
+const r4 = n => n == null ? n : Math.round(n * 10000) / 10000;
 function rs(v) { return v == null ? '—' : reais(Math.round(Number(v) * 100)); }
 function dataCurta(iso) { if (!iso) return '—'; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a.slice(2)}`; }
 function diaMes(iso) { const [, m, d] = iso.split('-'); return `${d}/${m}`; }
@@ -221,13 +318,15 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
+const ABAS = ['catalogo', 'vinculos', 'fornecedores'];
 function trocarAba(aba, semGravar) {
-  E.aba = aba === 'fornecedores' ? 'fornecedores' : 'catalogo';
+  E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
     const s = b.dataset.aba === E.aba;
     b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false');
   });
   $('#barra-cat').hidden = $('#area-cat').hidden = E.aba !== 'catalogo';
+  $('#barra-vinc').hidden = $('#area-vinc').hidden = E.aba !== 'vinculos';
   $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
@@ -235,6 +334,8 @@ function trocarAba(aba, semGravar) {
   }
   if (E.aba === 'fornecedores' && !E.forn) carregarFornecedores();
   if (E.aba === 'catalogo' && !E.dados) carregarCatalogo();
+  if (E.aba === 'vinculos' && !E.vinc) carregarVinculos();
+  ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
 
@@ -331,7 +432,7 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-forn')]) {
+  for (const el of [$('#grade-cat'), $('#grade-vinc'), $('#grade-forn')]) {
     if (!el.offsetParent) continue;
     el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
   }
@@ -347,7 +448,7 @@ function desenharTabela(lista, vazio) {
     <td class="num id">${p.id}</td><td class="nome">${esc(p.nome)}</td><td>${esc(p.unidade)}</td><td>${esc(p.categoria)}</td>
     <td class="num">${qtd(p.minimo)}</td><td class="num" title="${esc(p.origem || '')}">${p.custo ? rs(p.custo) : '—'}</td>
     <td>${dataBR2(p.ultima_compra)}</td><td>${esc(baratoTxt(p))}</td><td>${esc(contagemTxt(p))}</td><td>${situacaoHtml(p)}</td>
-    <td class="bts"><button type="button" data-graf="${p.id}" title="Gráfico de preço, estoque e consumo">📈</button></td></tr>`).join('');
+    <td class="bts"><button type="button" data-vinc="${p.id}" title="Vínculos: como este produto vem na nota de cada fornecedor (Qtd/Cx)">🔗</button><button type="button" data-graf="${p.id}" title="Gráfico de preço, estoque e consumo">📈</button></td></tr>`).join('');
   $('#grade-cat').innerHTML = `<table><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? '' : vazio}`;
 }
 function dataBR2(iso) { return iso ? dataBR(iso) : '—'; }
@@ -359,7 +460,10 @@ function desenharCartoes(lista, vazio) {
       <div class="l">${p.custo ? rs(p.custo) : 'sem custo'} · ${p.ultima_compra ? 'comprado ' + dataCurta(p.ultima_compra) : 'nunca comprado'}${p.contagem ? ' · contado ' + esc(contagemTxt(p)) : ''}</div>
       ${situacaoHtml(p) ? `<div class="l">${situacaoHtml(p)}</div>` : ''}</div></div>`).join('') : vazio;
 }
-CELULAR.addEventListener('change', () => { desenharLista(); if (E.forn) desenharFornecedores(); });
+CELULAR.addEventListener('change', () => {
+  desenharLista(); if (E.forn) desenharFornecedores(); if (E.vinc) desenharVinculos();
+  if (E.vComp && $('#cp-lista')) desenharListaCompras();
+});
 
 // cliques na lista (tabela e cartões)
 function cliqueLista(ev) {
@@ -386,6 +490,8 @@ function cliqueLista(ev) {
   }
   const graf = ev.target.closest('[data-graf]');
   if (graf) return abrirGrafico(+graf.dataset.graf);
+  const vb = ev.target.closest('[data-vinc]');
+  if (vb) return verVinculosDoProduto(+vb.dataset.vinc);
   if (ev.target.closest('label.ck, td.ck')) return;
   const lin = ev.target.closest('[data-id]');
   if (lin) abrirProduto(+lin.dataset.id);
@@ -401,7 +507,7 @@ $('#grade-cat').addEventListener('keydown', teclaLista);
 $('#cartoes').addEventListener('keydown', teclaLista);
 // depois de redesenhar, o foco volta para o mesmo controle (quem usa o teclado não perde o lugar)
 function focar(seletor) {
-  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #modal ${seletor}`);
+  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #modal ${seletor}`);
   if (el) el.focus({preventScroll: true});
 }
 
@@ -431,7 +537,7 @@ $('#btn-cats').onclick = () => abrirCategorias();
 
 // ------------------------------------------------------------------ ficha do produto (editar)
 function opcoesCategoria(atual) {
-  const cats = (E.dados && E.dados.categorias) || ['Geral'];
+  const cats = (E.dados && E.dados.categorias) || (E.vinc && E.vinc.categorias) || ['Geral'];
   const lista = cats.includes(atual) || !atual ? cats : [atual, ...cats];
   return lista.map(c => `<option value="${esc(c)}"${c === atual ? ' selected' : ''}>${esc(c)}</option>`).join('');
 }
@@ -439,16 +545,18 @@ async function abrirProduto(id) {
   let p;
   try { p = await api('GET', `${API_E}/produtos/${id}`); } catch (e) { if (e.status === 409) carregarCatalogo(); return falhou(e); }
   const c = p.custo;
-  const vinc = !p.vinculos.length ? '' : CELULAR.matches ? `<div class="vinc-cel">${p.vinculos.map(v => `<div><b>${esc(v.fornecedor)}</b>${v.interno ? ' <span class="chip">custo manual</span>' : ''}
-      <div class="sm">${esc(v.descricao)}${v.ean ? ' · EAN ' + esc(v.ean) : ''} · Qtd/Cx ${qtd(v.fator)}</div>
+  const dicaVinc = `<div class="acoes-ficha" style="margin-top:6px;align-items:center"><span class="sm" style="flex:1 1 260px">Clique num fornecedor para mudar o Qtd/Cx, trocar o produto ou corrigir a quantidade e o preço de uma compra.</span>
+      <button class="btn" type="button" id="fp-vinc">🔗 Ver na aba Vínculos</button></div>`;
+  const vinc = !p.vinculos.length ? '' : CELULAR.matches ? `<div class="vinc-cel">${p.vinculos.map(v => `<div${v.interno ? '' : ` class="clicavel" data-abrir-vinc="${v.id}" tabindex="0" title="Abrir o vínculo"`}><b>${esc(v.fornecedor)}</b>${v.interno ? ' <span class="chip">custo manual</span>' : ' ›'}
+      <div class="sm">${esc(v.descricao)}${v.ean ? ' · EAN ' + esc(v.ean) : ''} · Qtd/Cx ${fatorTxt(v.fator)}</div>
       ${v.interno ? '' : `<div class="sm">${v.compras} compra(s)${v.ultima ? ' · última ' + dataBR(v.ultima) + (v.custo_un == null ? '' : v.custo_un > 0 ? ' a ' + rs(v.custo_un) + '/' + esc(p.unidade) : ' (bonificação)') : ''}</div>`}</div>`).join('')}</div>
-      <div class="sm" style="margin-top:4px">Para mudar o Qtd/Cx ou desfazer um vínculo, use por enquanto o programa do PC (Catálogo › 🔗 Vínculos).</div>`
+      ${dicaVinc}`
     : `<div class="tabela-rolagem"><table class="grade"><thead><tr><th>Fornecedor</th><th>Como vem na nota</th><th>EAN</th>
       <th class="num">Qtd/Cx</th><th class="num">Compras</th><th>Última compra</th><th class="num">R$ por ${esc(p.unidade)} (nota)</th></tr></thead><tbody>` +
-      p.vinculos.map(v => `<tr><td>${esc(v.fornecedor)}${v.interno ? ' <span class="chip">custo manual</span>' : ''}</td><td>${esc(v.descricao)}</td>
-        <td>${esc(v.ean || '—')}</td><td class="num">${qtd(v.fator)}</td><td class="num">${v.interno ? '—' : v.compras}</td>
+      p.vinculos.map(v => `<tr${v.interno ? '' : ` class="clicavel" data-abrir-vinc="${v.id}" tabindex="0" title="Abrir o vínculo (Qtd/Cx, produto, compras)"`}><td>${esc(v.fornecedor)}${v.interno ? ' <span class="chip">custo manual</span>' : ''}</td><td>${esc(v.descricao)}</td>
+        <td>${esc(v.ean || '—')}</td><td class="num">${fatorTxt(v.fator)}</td><td class="num">${v.interno ? '—' : v.compras}</td>
         <td>${v.ultima && !v.interno ? dataBR(v.ultima) : '—'}</td><td class="num">${v.interno ? '—' : v.custo_un == null ? '—' : v.custo_un > 0 ? rs(v.custo_un) : 'bonificação'}</td></tr>`).join('') +
-      '</tbody></table></div><div class="sm" style="margin-top:4px">Para mudar o Qtd/Cx ou desfazer um vínculo, use por enquanto o programa do PC (Catálogo › 🔗 Vínculos).</div>';
+      '</tbody></table></div>' + dicaVinc;
   const vincHtml = vinc || '<div class="sm">Nenhum fornecedor ligado a este produto ainda (ele entra aqui quando chegar uma nota dele).</div>';
   janela(`<h3>✏️ Produto <span class="suave">#${p.id}</span></h3>
     ${p.ativo ? '' : `<div class="aviso-inativo">💤 Inativo${p.inativado_em ? ' desde ' + dataBR(p.inativado_em) : ''}: não aparece na contagem, na sugestão de compra nem no app de compras. O histórico continua.</div>`}
@@ -490,6 +598,13 @@ async function abrirProduto(id) {
     finally { const b = $('#fp-salvar'); if (b) b.disabled = false; }
   };
   $('#fp-graf').onclick = () => abrirGrafico(p.id);
+  const fv = $('#fp-vinc');
+  if (fv) fv.onclick = () => { fecharModal(); verVinculosDoProduto(p.id); };
+  $('#modal').querySelectorAll('[data-abrir-vinc]').forEach(el => {
+    const abrir = () => abrirVinculo(+el.dataset.abrirVinc, () => abrirProduto(p.id));
+    el.onclick = abrir;
+    el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); abrir(); } };
+  });
   $('#fp-ativo').onclick = () => {
     const daLista = E.porId.get(p.id) || {id: p.id, nome: p.nome, unidade: p.unidade, ativo: p.ativo, contagem: null};
     inativarOuReativar([daLista]);
@@ -1164,5 +1279,704 @@ function abrirFornecedor(f) {
     try { const r = await api('POST', `${API_E}/fornecedores/${f.id}/excluir`); status(r.mensagem); fecharModal(); carregarFornecedores(); }
     catch (e) { falhou(e); if (e.status === 409) { fecharModal(); carregarFornecedores(); } }
   };
+}
+
+// ------------------------------------------------------------------ 🔗 vínculos (a janela "Vínculos e Auditoria" do programa)
+// Vínculo = como um item vem na nota de um fornecedor e para qual produto do estoque ele vai, com o Qtd/Cx.
+const PROB_TXT = {duplicado: 'duplicado', suspeito: 'fator?', custo_errado: 'CUSTO ERRADO', sem_ean: 'sem EAN', sem_compras: 'sem compras', orfao: 'SEM PRODUTO'};
+const PROB_FORTE = new Set(['suspeito', 'custo_errado', 'orfao']);
+const MSG_SEM_COMPRAS = "Este vínculo ainda não tem compras registradas: não há quantidade nem preço para corrigir. " +
+  "As 'Unidades por embalagem' valem para as próximas notas.";
+
+// o _decimal do servidor (10 / 10,5 / 10.5 / R$ 1.234,56 / 1,234.56); null = não é número
+function lerNum(t) {
+  let b = String(t == null ? '' : t).replace(/R\$/g, '').replace(/\s/g, '');
+  if (!b) return null;
+  if (b.includes(',') && b.includes('.')) b = b.lastIndexOf(',') > b.lastIndexOf('.') ? b.replace(/\./g, '').replace(/,/g, '.') : b.replace(/,/g, '');
+  else b = b.replace(/,/g, '.');
+  if (!/^\+?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(b)) return null;
+  const n = Number(b);
+  return Number.isFinite(n) ? n : null;
+}
+function eanOk(e) { const d = String(e || '').replace(/\D/g, ''); return d.length >= 8 && d.length <= 14 && !/^0+$/.test(d) ? d : null; }
+function porNome(a, b) { const x = semAcento(a), y = semAcento(b); return x < y ? -1 : x > y ? 1 : 0; }
+
+function carregarVinculos() {
+  if (E.vCarga) { E.vCargaDeNovo = true; return E.vCarga; }
+  E.vCarga = (async () => {
+    try {
+      do { E.vCargaDeNovo = false; await carregarVinculosUmaVez(); } while (E.vCargaDeNovo);
+    } finally { E.vCarga = null; }
+  })();
+  return E.vCarga;
+}
+async function carregarVinculosUmaVez() {
+  try {
+    const d = await api('GET', `${API_E}/vinculos`);
+    E.vinc = d;
+    E.vincPorId = new Map(d.vinculos.map(v => [v.id, v]));
+    E.prodPorId = new Map(d.produtos.map(p => [p.id, p]));
+    montarFiltrosVinc();
+    desenharVinculos();
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) {
+      $('#total-vinc').textContent = '';
+      $('#grade-vinc').innerHTML = $('#cartoes-vinc').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" onclick="carregarVinculos()">🔄 Tentar de novo</button></div>`;
+    }
+  }
+}
+// depois de mudar um vínculo: a lista, os custos do Catálogo e a contagem dos fornecedores mudam
+function recarregarDepoisDoVinculo() {
+  const ps = [carregarVinculos()];
+  if (E.dados) ps.push(carregarCatalogo());
+  if (E.forn) ps.push(carregarFornecedores());
+  return Promise.all(ps);
+}
+function problemasGraves(v) { return v.problemas.some(p => E.vinc.graves.includes(p)); }
+function montarFiltrosVinc() {
+  const d = E.vinc;
+  const nomes = [...new Set(d.vinculos.map(v => v.fornecedor).filter(Boolean))].sort(porNome);
+  if (E.vForn && !nomes.includes(E.vForn)) E.vForn = '';
+  $('#f-vforn').innerHTML = '<option value="">Fornecedor: todos</option>' +
+    nomes.map(n => `<option value="${esc(n)}"${n === E.vForn ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const cont = {todos: d.vinculos.length, qualquer: d.vinculos.filter(problemasGraves).length};
+  d.vinculos.forEach(v => v.problemas.forEach(p => { cont[p] = (cont[p] || 0) + 1; }));
+  if (!d.filtros.some(f => f.chave === E.vMostrar)) E.vMostrar = 'todos';
+  $('#f-vmostrar').innerHTML = d.filtros.map(f => `<option value="${f.chave}"${f.chave === E.vMostrar ? ' selected' : ''}>Mostrar: ${esc(f.rotulo)} (${cont[f.chave] || 0})</option>`).join('');
+  const g = d.grupos.length, b = $('#btn-vjuntar');
+  b.disabled = !g;
+  b.innerHTML = `🧹 <span class="txt">Juntar duplicados</span><span class="curto">Juntar</span> (${g})`;
+  b.title = g ? `${g} grupo(s) de vínculos repetidos: o mesmo item do mesmo fornecedor cadastrado várias vezes` : 'Nenhum vínculo repetido 👍';
+  const uns = new Set(UNIDADES);
+  d.produtos.forEach(p => uns.add(p.unidade));
+  if (E.dados) E.dados.produtos.forEach(p => uns.add(p.unidade));
+  $('#lista-unidades').innerHTML = [...uns].sort().map(u => `<option value="${esc(u)}">`).join('');
+}
+$('#busca-vinc').addEventListener('input', () => { clearTimeout(E._tvBusca); E._tvBusca = setTimeout(() => { E.vBusca = $('#busca-vinc').value; desenharVinculos(); }, 120); });
+$('#f-vforn').onchange = () => { E.vForn = $('#f-vforn').value; desenharVinculos(); };
+$('#f-vmostrar').onchange = () => { E.vMostrar = $('#f-vmostrar').value; desenharVinculos(); };
+$('#btn-vlimpar').onclick = () => {
+  clearTimeout(E._tvBusca);
+  E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos'; E.vProduto = null;
+  $('#busca-vinc').value = ''; $('#f-vforn').value = ''; $('#f-vmostrar').value = 'todos';
+  desenharVinculos(); $('#busca-vinc').focus();
+};
+$('#vinc-todos').onclick = () => { E.vProduto = null; desenharVinculos(); };
+$('#btn-vjuntar').onclick = () => abrirJuntarVinc();
+
+// Catálogo › 🔗 (ou a ficha): a aba Vínculos só com os deste produto
+function verVinculosDoProduto(pid) {
+  clearTimeout(E._tvBusca);
+  E.vProduto = pid; E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos';
+  $('#busca-vinc').value = '';
+  trocarAba('vinculos');
+  if (E.vinc) { montarFiltrosVinc(); desenharVinculos(); }
+}
+
+function custoPago(v) { return v.custo_un != null && !v.so_bonificacao ? v.custo_un : null; }
+function custoEmb(v) { const c = custoPago(v); return c == null ? null : c * (v.fator_ultima || v.fator); }
+function custoTxt(v) { const c = custoPago(v); return c != null ? rs(c) : v.so_bonificacao ? 'bonificação' : '—'; }
+function classeVinc(v) {
+  const p = v.problemas;
+  return p.includes('suspeito') || p.includes('custo_errado') ? 'v-suspeito' : p.includes('orfao') ? 'v-orfao' : p.includes('duplicado') ? 'v-duplicado' : '';
+}
+function problemaTxt(v, p) { return p === 'duplicado' && v.grupo ? `duplicado (grupo ${v.grupo})` : PROB_TXT[p] || p; }
+function vincVisiveis() {
+  if (!E.vinc) return [];
+  const palavras = semAcento(E.vBusca).split(/\s+/).filter(Boolean);
+  const lista = E.vinc.vinculos.filter(v => {
+    if (E.vProduto != null && v.produto_id !== E.vProduto) return false;
+    if (E.vForn && v.fornecedor !== E.vForn) return false;
+    if (E.vMostrar === 'qualquer' ? !problemasGraves(v) : E.vMostrar !== 'todos' && !v.problemas.includes(E.vMostrar)) return false;
+    if (palavras.length) {
+      const alvo = semAcento(`${v.fornecedor} ${v.descricao} ${v.produto} ${v.ean} ${v.codigo} ${v.id}`);
+      if (!palavras.every(w => alvo.includes(w))) return false;
+    }
+    return true;
+  });
+  const {col, dir} = E.vOrdem;
+  const chave = {
+    id: v => v.id, fornecedor: v => semAcento(v.fornecedor) + '\u0001' + semAcento(v.descricao), descricao: v => semAcento(v.descricao),
+    produto: v => semAcento(v.produto), ean: v => v.ean, fator: v => v.fator, custo: v => custoPago(v) ?? -1, emb: v => custoEmb(v) ?? -1,
+    compras: v => v.compras, ultima: v => v.ultima || '', problemas: v => v.problemas.length ? v.problemas.map(p => PROB_TXT[p]).join(' ') : '\uffff',
+  }[col] || (v => v.id);
+  return lista.sort((a, b) => { const x = chave(a), y = chave(b); return (x < y ? -1 : x > y ? 1 : a.id - b.id) * dir; });
+}
+const COLS_V = [['id', 'ID', 'num'], ['fornecedor', 'Fornecedor', ''], ['descricao', 'Descrição no XML', ''], ['produto', 'Produto do estoque', ''],
+  ['ean', 'EAN', ''], ['fator', 'Qtd/Cx', 'num'], ['custo', 'Custo/unid.', 'num'], ['emb', 'Custo emb.', 'num'], ['compras', 'Compras', 'num'],
+  ['ultima', 'Últ. compra', ''], ['problemas', 'Problemas', '']];
+function desenharVinculos() {
+  if (!E.vinc) return;
+  const lista = vincVisiveis();
+  E.vincVisiveis = lista;
+  const total = E.vinc.vinculos.length;
+  $('#vinc-restrito').hidden = E.vProduto == null;
+  if (E.vProduto != null) {
+    const p = E.prodPorId.get(E.vProduto);
+    $('#vinc-restrito-nome').textContent = p ? `${p.nome} (ID ${p.id})` : `Produto ${E.vProduto}`;
+  }
+  $('#total-vinc').innerHTML = `<b>${lista.length}</b> de ${total} vínculo(s) na lista`;
+  const vazio = `<div class="vazio">${!total ? 'Nenhum vínculo ainda: eles são criados quando uma nota fiscal é importada.' :
+    E.vProduto != null && !E.vinc.vinculos.some(v => v.produto_id === E.vProduto) ? 'Este produto ainda não tem vínculo: ele ganha um quando chegar uma nota dele.' :
+    'Nenhum vínculo com estes filtros.'}</div>`;
+  if (CELULAR.matches) {
+    $('#grade-vinc').innerHTML = '';
+    $('#cartoes-vinc').innerHTML = lista.length ? lista.map(v => {
+      const c = custoPago(v);
+      return `<div class="cartao sem-ck ${classeVinc(v)}" data-vid="${v.id}" tabindex="0">
+      <div class="corpo"><div class="t"><b>${esc(v.descricao)}</b><span class="sm">#${v.id}</span></div>
+      <div class="l">${esc(v.fornecedor)} → ${v.tem_produto ? esc(v.produto) : `<span class="falta">${esc(v.produto)}</span>`}${v.interno ? ' <span class="chip">custo manual</span>' : ''}</div>
+      <div class="l">Qtd/Cx ${esc(v.fator_txt)}${v.ean ? ' · EAN ' + esc(v.ean) : ''} · ${v.compras} compra(s)${v.ultima ? ' · última ' + dataCurta(v.ultima) : ''}${c != null ? ' · ' + rs(c) + '/' + esc(v.unidade) : v.so_bonificacao ? ' · bonificação' : ''}</div>
+      ${v.problemas.length ? `<div class="l">${v.problemas.map(p => `<span class="chip${PROB_FORTE.has(p) ? ' forte' : ''}">${esc(problemaTxt(v, p))}</span>`).join('')}</div>` : ''}</div></div>`;
+    }).join('') : vazio;
+  } else {
+    $('#cartoes-vinc').innerHTML = '';
+    const cab = '<tr>' + COLS_V.map(([c, t, cls]) => `<th class="${cls}"><button type="button" data-vord="${c}" class="${E.vOrdem.col === c ? 'ord' : ''}">${t}${E.vOrdem.col === c ? (E.vOrdem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr>';
+    const linhas = lista.map(v => {
+      const ce = custoEmb(v);
+      return `<tr data-vid="${v.id}" tabindex="0" class="${classeVinc(v)}">
+      <td class="num id">${v.id}</td><td>${esc(v.fornecedor)}${v.interno ? ' <span class="chip">custo manual</span>' : ''}</td><td class="desc">${esc(v.descricao)}</td>
+      <td class="prod${v.tem_produto ? '' : ' falta'}">${esc(v.produto)}</td><td class="ean">${esc(v.ean || '—')}</td><td class="num">${esc(v.fator_txt)}</td>
+      <td class="num">${custoTxt(v)}</td><td class="num">${ce == null ? '—' : rs(ce)}</td><td class="num">${v.compras}</td>
+      <td>${v.ultima ? dataBR(v.ultima) : '—'}</td><td>${esc(v.problemas.map(p => problemaTxt(v, p)).join(', '))}</td></tr>`;
+    }).join('');
+    $('#grade-vinc').innerHTML = `<table><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? '' : vazio}`;
+  }
+  ajustarAltura();
+}
+function cliqueVinc(ev) {
+  const ord = ev.target.closest('[data-vord]');
+  if (ord) {
+    const c = ord.dataset.vord; E.vOrdem = {col: c, dir: E.vOrdem.col === c ? -E.vOrdem.dir : 1};
+    desenharVinculos(); return focar(`[data-vord="${c}"]`);
+  }
+  const l = ev.target.closest('[data-vid]');
+  if (l) abrirVinculo(+l.dataset.vid);
+}
+$('#grade-vinc').addEventListener('click', cliqueVinc);
+$('#cartoes-vinc').addEventListener('click', cliqueVinc);
+function teclaVinc(ev) {
+  if (ev.key !== 'Enter' || !ev.target.matches('[data-vid]')) return;
+  ev.preventDefault(); abrirVinculo(+ev.target.dataset.vid);
+}
+$('#grade-vinc').addEventListener('keydown', teclaVinc);
+$('#cartoes-vinc').addEventListener('keydown', teclaVinc);
+
+// ---------------------------------------------- editor do vínculo
+function textoProduto(pid) {
+  const p = E.prodPorId.get(pid);
+  return p ? `${p.nome}  ·  ${p.unidade}  ·  ${p.categoria}  ·  ID ${pid}${p.ativo ? '' : '  · 💤 inativo'}` : `Produto ${pid} (não existe mais)`;
+}
+function palavrasChave(t) { return new Set(semAcento(t).replace(/[\/-]/g, ' ').split(/\s+/).filter(p => p && (p.length >= 3 || /\d/.test(p)))); }
+// Sugestões quando a busca está vazia: produto de outro vínculo com o MESMO EAN e nomes parecidos com o do XML
+function sugestoesVinc(v) {
+  const ids = new Set(), saida = [];
+  const ean = eanOk(v.ean) ? v.ean.trim() : '';
+  if (ean) for (const w of E.vinc.vinculos) {
+    if (w !== v && w.ean.trim() === ean && E.prodPorId.has(w.produto_id) && !ids.has(w.produto_id)) { ids.add(w.produto_id); saida.push([w.produto_id, 'mesmo EAN']); }
+  }
+  const alvo = palavrasChave(v.nome_limpo || v.descricao);
+  const pontos = [];
+  for (const p of E.vinc.produtos) {
+    if (ids.has(p.id)) continue;
+    let comum = 0;
+    for (const w of palavrasChave(p.nome)) if (alvo.has(w)) comum++;
+    if (comum) pontos.push([-comum, semAcento(p.nome), p.id]);
+  }
+  pontos.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]));
+  pontos.slice(0, 8).forEach(x => saida.push([x[2], 'nome parecido']));
+  return saida;
+}
+// Busca: só números = ID do produto (e, com 8 ou mais, o fim do EAN de algum vínculo); senão as palavras no nome e na categoria
+function buscarProdutos(termo) {
+  const achados = [];
+  const dig = termo.replace(/\D/g, '');
+  if (dig && dig === termo.replace(/\s/g, '')) {
+    if (E.prodPorId.has(Number(dig))) achados.push(Number(dig));
+    if (dig.length >= 8) for (const w of E.vinc.vinculos) {
+      if (w.ean.trim().endsWith(dig) && E.prodPorId.has(w.produto_id) && !achados.includes(w.produto_id)) achados.push(w.produto_id);
+    }
+  }
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean), inicio = semAcento(termo);
+  const nomes = E.vinc.produtos.filter(p => !achados.includes(p.id) && palavras.every(w => semAcento(`${p.nome} ${p.categoria}`).includes(w)))
+    .sort((a, b) => (!semAcento(a.nome).startsWith(inicio)) - (!semAcento(b.nome).startsWith(inicio)) || porNome(a.nome, b.nome))
+    .map(p => p.id);
+  return achados.concat(nomes).slice(0, 200);
+}
+
+async function abrirVinculo(id, voltar) {
+  if (!E.vinc || E.vCarga) await carregarVinculos();
+  if (!E.vinc) return alert('Não consegui carregar os vínculos agora. Tente de novo em alguns segundos.');
+  const v = E.vincPorId.get(id);
+  if (!v) { status('Este vínculo não existe mais (foi juntado com outro ou excluído). A lista foi atualizada.', 'aviso'); desenharVinculos(); return; }
+  E.vEd = {id, novo: null, voltar: voltar || null, ids: []};
+  const codigo = v.codigo ? `  •  cód. fornecedor ${v.codigo}` : '';
+  const cab = `<h3>🔗 Vínculo <span class="suave">#${v.id}</span></h3><div class="vinc-cab">${esc(v.fornecedor)}  •  ${esc(v.descricao)}${esc(codigo)}</div>`;
+  const botaoVoltar = voltar ? '<button class="btn" type="button" id="fv-voltar">⬅️ Voltar ao produto</button>' : '';
+  if (v.interno) {        // o "vínculo" do custo manual do Catálogo: não muda de produto nem é apagado aqui
+    janela(`${cab}<div class="aviso-inativo">Este é o vínculo do CUSTO MANUAL do produto <b>${esc(v.produto)}</b> (o custo cadastrado no Catálogo).
+      Ele não muda de produto nem é excluído aqui. Para mudar o custo, abra o produto no Catálogo.</div>
+      <div class="acoes-ficha">${v.produto_id && v.tem_produto ? '<button class="btn prim" type="button" id="fv-prod">✏️ Abrir o produto no Catálogo</button>' : ''}${botaoVoltar}</div>`, null, 'estreito');
+    const bp = $('#fv-prod');
+    if (bp) bp.onclick = () => abrirProduto(v.produto_id);
+    const bv = $('#fv-voltar');
+    if (bv) bv.onclick = voltar;
+    return;
+  }
+  janela(`${cab}
+    <form id="f-vinc" class="form" autocomplete="off">
+      <div class="prod-atual" id="fv-atual"></div>
+      <label>Trocar o produto do estoque: digite parte do nome, o EAN ou o ID e escolha na lista
+        <input type="search" id="fv-busca" placeholder="🔎 nome, EAN ou ID do produto" enterkeyhint="search"></label>
+      <div class="lista-prod" id="fv-lista" aria-label="Produtos do estoque"></div>
+      <div class="tripla ean-meio">
+        <label>Unidades por embalagem (Qtd/Cx) <input id="fv-fator" inputmode="decimal" value="${esc(v.fator_txt)}"></label>
+        <label>EAN (código de barras) <input id="fv-ean" inputmode="numeric" maxlength="20" value="${esc(v.ean)}"></label>
+        <label>NCM <input id="fv-ncm" inputmode="numeric" maxlength="12" value="${esc(v.ncm)}"></label>
+      </div>
+      <div class="previa" id="fv-previa" aria-live="polite"></div>
+      <div class="info-custo">Nota importada com QUANTIDADE ou PREÇO errado? Clique em '✏️ Corrigir quantidade / preço'.
+        Os campos acima mudam o VÍNCULO: o produto do estoque e quantas unidades vêm em cada embalagem nas próximas notas.</div>
+      <div class="acoes-ficha">
+        <button class="btn prim" type="submit" id="fv-salvar">💾 Salvar alterações</button>
+        <button class="btn" type="button" id="fv-compras"${v.compras ? '' : ' title="Este vínculo ainda não tem compras"'}>✏️ Corrigir quantidade / preço${v.compras ? ` (${v.compras})` : ''}</button>
+        <button class="btn" type="button" id="fv-novo" title="Cria o produto no estoque com o nome do XML e liga este vínculo a ele">➕ Criar produto novo</button>
+        <span class="dir">${botaoVoltar}<button class="btn perigo" type="button" id="fv-excluir">🗑️ Excluir vínculo</button></span>
+      </div>
+    </form>`, null, 'largo');
+  mostrarProdutoEscolhido();
+  preencherListaProd();
+  atualizarPrevia();
+  $('#fv-busca').addEventListener('input', () => { clearTimeout(E._tvp); E._tvp = setTimeout(preencherListaProd, 100); });
+  $('#fv-busca').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!$('#fv-busca').value.trim()) return;
+      clearTimeout(E._tvp); preencherListaProd();
+      if (E.vEd.ids.length) escolherProduto(E.vEd.ids[0]);
+    } else if (ev.key === 'ArrowDown') {
+      const b = $('#fv-lista [data-pid]');
+      if (b) { ev.preventDefault(); b.focus(); }
+    }
+  });
+  $('#fv-lista').onclick = ev => { const b = ev.target.closest('[data-pid]'); if (b) escolherProduto(+b.dataset.pid); };
+  $('#fv-lista').addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const bs = [...$('#fv-lista').querySelectorAll('[data-pid]')], i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    if (ev.key === 'ArrowUp' && i === 0) return $('#fv-busca').focus();
+    bs[Math.min(bs.length - 1, Math.max(0, i + (ev.key === 'ArrowDown' ? 1 : -1)))].focus();
+  });
+  $('#fv-fator').addEventListener('input', atualizarPrevia);
+  $('#f-vinc').onsubmit = salvarVinculo;
+  $('#fv-compras').onclick = () => v.compras ? abrirCompras(v.id) : alert(MSG_SEM_COMPRAS);
+  $('#fv-novo').onclick = () => abrirCriarProduto(v);
+  $('#fv-excluir').onclick = () => excluirVinculo(v);
+  const bv = $('#fv-voltar');
+  if (bv) bv.onclick = voltar;
+  if (!v.tem_produto) $('#fv-busca').focus();
+}
+function mostrarProdutoEscolhido() {
+  const v = E.vincPorId.get(E.vEd.id), el = $('#fv-atual');
+  if (!v || !el) return;
+  const novo = E.vEd.novo;
+  if (novo != null && novo !== v.produto_id) {
+    el.className = 'prod-atual muda';
+    el.innerHTML = `<span>Vai mudar para:  ${esc(textoProduto(novo))}   (clique em 💾 Salvar alterações)</span><button type="button" id="fv-desfaz">↩️ manter o atual</button>`;
+    $('#fv-desfaz').onclick = () => { E.vEd.novo = null; mostrarProdutoEscolhido(); preencherListaProd(); };
+  } else if (!v.tem_produto || !E.prodPorId.has(v.produto_id)) {
+    el.className = 'prod-atual falta'; el.textContent = 'Sem produto do estoque: escolha um abaixo.';
+  } else {
+    el.className = 'prod-atual ok'; el.textContent = `Produto do estoque:  ${textoProduto(v.produto_id)}`;
+  }
+}
+function preencherListaProd() {
+  const v = E.vincPorId.get(E.vEd.id), el = $('#fv-lista');
+  if (!v || !el) return;
+  const termo = $('#fv-busca').value.trim();
+  const op = (pid, rotulo) => `<button type="button" data-pid="${pid}">${rotulo ? `<span class="sug">${esc(rotulo)}</span> ` : ''}${esc(textoProduto(pid))}${pid === v.produto_id ? ' <b>(atual)</b>' : ''}${pid === E.vEd.novo && pid !== v.produto_id ? ' <b>(escolhido)</b>' : ''}</button>`;
+  let html;
+  if (termo) {
+    E.vEd.ids = buscarProdutos(termo);
+    html = E.vEd.ids.map(pid => op(pid, '')).join('') || "<div class=\"msg\">Nenhum produto encontrado. Se ele ainda não existe, use '➕ Criar produto novo'.</div>";
+  } else {
+    const sug = sugestoesVinc(v);
+    E.vEd.ids = sug.map(x => x[0]);
+    html = sug.map(([pid, motivo]) => op(pid, `Sugestão (${motivo}):`)).join('') || '<div class="msg">Digite acima para procurar o produto certo.</div>';
+  }
+  el.innerHTML = html;
+}
+function escolherProduto(pid) {
+  E.vEd.novo = pid;
+  $('#fv-busca').value = '';
+  mostrarProdutoEscolhido(); preencherListaProd(); atualizarPrevia();
+  const f = $('#fv-fator'); f.focus(); f.select();
+}
+// A prévia do programa: como fica a última compra paga com o Qtd/Cx digitado (e os avisos do vínculo)
+function atualizarPrevia() {
+  const v = E.vincPorId.get(E.vEd.id), el = $('#fv-previa');
+  if (!v || !el) return;
+  const txt = $('#fv-fator').value.trim();
+  const novo = txt === v.fator_txt ? v.fator : r4(lerNum(txt));
+  const un = v.unidade;
+  if (!novo || novo <= 0) {
+    el.className = 'previa erro'; el.textContent = "⚠️ Digite um número maior que zero em 'Unidades por embalagem' (ex: 12)."; return;
+  }
+  if (v.so_bonificacao) { el.className = 'previa cinza'; el.textContent = 'Só há bonificações (custo zero) por este vínculo: o Qtd/Cx vale para as próximas notas.'; return; }
+  if (!v.custo_un) { el.className = 'previa cinza'; el.textContent = 'Ainda não há compras por este vínculo: o Qtd/Cx vale para as próximas notas.'; return; }
+  const fu = v.fator_ultima || v.fator, ce = v.custo_un * fu, emb = v.ultima_qtd ? v.ultima_qtd / fu : 0;
+  let t = `Última compra paga: ${qtd(emb)} embalagem(ns) de ${rs(ce)} → ${qtd(v.ultima_qtd || 0)} ${un} a ${rs(v.custo_un)} cada.`;
+  if (Math.abs(novo - fu) > 1e-9) t += `  Com ${fatorTxt(novo)} por embalagem → ${qtd(emb * novo)} ${un} a ${rs(ce / novo)} cada.`;
+  if (v.custo_ref) t += `  Normal deste produto: ~${rs(v.custo_ref)} por ${un}.`;
+  const avisos = [];
+  if (v.custo_errado) avisos.push('💸 Uma compra deste vínculo custa MAIS QUE A NOTA INTEIRA: o PREÇO foi gravado errado.');
+  if (v.motivo) avisos.push(`⚠️ Por que 'fator?': ${v.motivo}`);
+  else if (v.outro_fator) avisos.push(`ℹ️ ${v.outro_fator} compra(s) entraram com outro Qtd/Cx.`);
+  if (avisos.length) t = avisos.join('  ') + "  → Clique em '✏️ Corrigir quantidade / preço'.\n" + t;
+  el.className = 'previa' + (v.custo_errado || v.motivo ? ' erro' : '');
+  el.textContent = t;
+}
+
+// Envia ao servidor: ele pode perguntar (confirm) ou pedir uma escolha (caixa com as opções)
+async function enviarVinculo(url, corpo) {
+  const confirmar = [];
+  corpo = Object.assign({}, corpo);
+  for (let i = 0; i < 6; i++) {
+    const r = await api('POST', url, Object.assign({}, corpo, {confirmar}));
+    if (r.perguntas) {
+      for (const q of r.perguntas) { if (!confirm(`${q.titulo}\n\n${q.texto}`)) return null; confirmar.push(q.chave); }
+      continue;
+    }
+    if (r.escolha) {
+      const x = await escolherOpcao(r.escolha);
+      if (!x) return null;
+      corpo[r.escolha.chave] = x;
+      continue;
+    }
+    return r;
+  }
+  return null;
+}
+function tirarCaixa() {
+  const velho = $('#modal .escolha');
+  if (!velho) return;
+  velho.remove();
+  if (velho._fim) velho._fim(null);
+}
+function escolherOpcao(q) {
+  return new Promise(resolver => {
+    tirarCaixa();
+    const caixa = document.createElement('div');
+    caixa.className = 'escolha';
+    caixa._fim = resolver;
+    caixa.innerHTML = `<b>${esc(q.titulo)}</b><div class="mini">${esc(q.texto)}</div>
+      ${q.exemplos && q.exemplos.length ? `<ul class="lista-nomes">${q.exemplos.map(x => `<li>${esc(x)}</li>`).join('')}${q.mais ? `<li>… e mais ${q.mais}</li>` : ''}</ul>` : ''}
+      ${q.opcoes.map(o => `<div class="mini"><b>${esc(o.rotulo)}</b>: ${esc(o.detalhe || '')}</div>`).join('')}
+      ${q.obs ? `<div class="mini suave">${esc(q.obs)}</div>` : ''}
+      <div class="bts">${q.opcoes.map((o, i) => `<button type="button" class="btn${i ? '' : ' prim'}" data-r="${esc(o.valor)}">${esc(o.rotulo)}</button>`).join('')}
+        <button type="button" class="btn" data-r="">Cancelar (não salvar)</button></div>`;
+    $('#modal').prepend(caixa);
+    $('#modal').scrollTop = 0;
+    caixa.querySelectorAll('button').forEach(b => b.onclick = () => { caixa.remove(); resolver(b.dataset.r || null); });
+    caixa.querySelector('button').focus();
+  });
+}
+// 409 = o vínculo mudou ou sumiu enquanto a tela estava aberta: avisa, atualiza e reabre (se ainda existir)
+async function erroVinculo(e, id) {
+  falhou(e);
+  if (e.status !== 409) return;
+  const voltar = E.vEd ? E.vEd.voltar : null;
+  await carregarVinculos();
+  if (id != null && E.vincPorId.has(id)) abrirVinculo(id, voltar); else fecharModal();
+}
+async function salvarVinculo(ev) {
+  ev.preventDefault();
+  const v = E.vincPorId.get(E.vEd.id), voltar = E.vEd.voltar;
+  const corpo = {fator: $('#fv-fator').value, ean: $('#fv-ean').value, ncm: $('#fv-ncm').value,
+                 antes: {produto_id: v.produto_id, fator: v.fator_txt, ean: v.ean, ncm: v.ncm}};
+  if (E.vEd.novo != null && E.vEd.novo !== v.produto_id) corpo.produto_id = E.vEd.novo;
+  $('#fv-salvar').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_E}/vinculos/${v.id}`, corpo);
+    if (!r) return;
+    status(r.mensagem);
+    await recarregarDepoisDoVinculo();
+    abrirVinculo(v.id, voltar);
+  } catch (e) { erroVinculo(e, v.id); }
+  finally { const b = $('#fv-salvar'); if (b) b.disabled = false; }
+}
+function abrirCriarProduto(v) {
+  const base = E.prodPorId.get(v.produto_id);
+  const un = base ? base.unidade : 'UN', cat = base ? base.categoria : 'Geral';
+  tirarCaixa();
+  const caixa = document.createElement('div');
+  caixa.className = 'escolha';
+  caixa.innerHTML = `<b>➕ Criar produto novo no estoque</b>
+    <div class="mini">A partir de '${esc(v.descricao)}'. Ele já fica ligado a este vínculo${v.compras ? ` e as ${v.compras} compra(s) deste vínculo passam para ele (as contagens antigas continuam no produto atual)` : ''}.</div>
+    <div class="form">
+      <label>Nome do produto novo <input id="fc-nome" maxlength="200" value="${esc(v.nome_limpo || v.descricao)}"></label>
+      <div class="dupla"><label>Unidade (como você conta) <input id="fc-un" maxlength="10" list="lista-unidades" value="${esc(un)}"></label>
+        <label>Categoria <select id="fc-cat">${opcoesCategoria(cat)}</select></label></div>
+    </div>
+    <div class="bts"><button type="button" class="btn prim" id="fc-criar">➕ Criar e ligar a este vínculo</button><button type="button" class="btn" id="fc-voltar">Voltar</button></div>`;
+  $('#modal').prepend(caixa);
+  $('#modal').scrollTop = 0;
+  $('#fc-un').addEventListener('input', e => { const s = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(s, s); });
+  $('#fc-voltar').onclick = () => caixa.remove();
+  $('#fc-nome').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#fc-criar').click(); } });
+  $('#fc-criar').onclick = async () => {
+    const voltar = E.vEd.voltar;
+    $('#fc-criar').disabled = true;
+    try {
+      const r = await enviarVinculo(`${API_E}/vinculos/${v.id}/produto-novo`, {nome: $('#fc-nome').value, unidade: $('#fc-un').value,
+        categoria: $('#fc-cat').value, antes: {produto_id: v.produto_id, fator: v.fator_txt}});
+      if (!r) return;
+      status(r.mensagem);
+      await recarregarDepoisDoVinculo();
+      abrirVinculo(v.id, voltar);
+    } catch (e) { erroVinculo(e, v.id); }
+    finally { const b = $('#fc-criar'); if (b) b.disabled = false; }
+  };
+  const n = $('#fc-nome'); n.focus(); n.select();
+}
+async function excluirVinculo(v) {
+  const voltar = E.vEd.voltar;
+  try {
+    const r = await enviarVinculo(`${API_E}/vinculos/${v.id}/excluir`, {});
+    if (!r) return;
+    status(r.mensagem);
+    fecharModal();
+    await recarregarDepoisDoVinculo();
+    if (voltar) voltar();
+  } catch (e) { erroVinculo(e, v.id); }
+}
+
+// ---------------------------------------------- ✏️ corrigir quantidade / preço das compras
+function compraSel() { return E.vComp ? E.vComp.d.compras.find(c => c.item_id === E.vComp.sel) : null; }
+async function abrirCompras(vid, manter, aviso) {
+  let d;
+  try { d = await api('GET', `${API_E}/vinculos/${vid}/compras`); } catch (e) { return erroVinculo(e, vid); }
+  const voltar = E.vEd && E.vEd.id === vid ? E.vEd.voltar : null;
+  const cs = d.compras;
+  const sel = (manter && cs.find(c => c.item_id === manter)) || cs.find(c => c.maior) || cs.find(c => c.fora) || cs[0];
+  E.vComp = {vid, d, sel: sel ? sel.item_id : null, xml: {}, voltar};
+  const vi = d.vinculo;
+  janela(`<h3>✏️ Corrigir quantidade e preço das compras</h3>
+    ${aviso ? `<div class="ok-box">${esc(aviso)}</div>` : ''}
+    <div class="vinc-cab">${esc(vi.fornecedor)}  •  ${esc(vi.descricao)}  →  ${esc(vi.produto)}</div>
+    <div class="sm">Qtd/Cx do vínculo (vale para as próximas notas): <b>${esc(vi.fator_txt)} ${esc(vi.unidade)}</b> por embalagem.</div>
+    <div class="sm" style="margin:4px 0 8px">1) Escolha a compra na lista.  2) Digite como está na NOTA: quantas embalagens vieram, quantas unidades tem cada embalagem
+      e o preço de 1 embalagem.  3) Confira o 'Vai ficar' e clique em '💾 Salvar esta compra'.</div>
+    <div id="cp-lista"></div>
+    <div id="cp-form"></div>
+    <div class="acoes-ficha" style="margin-top:10px">
+      <button class="btn" type="button" id="cp-voltar">⬅️ Voltar ao vínculo</button>
+      ${d.diferentes ? `<button class="btn" type="button" id="cp-todas">Usar o Qtd/Cx ${esc(vi.fator_txt)} em todas as compras (${d.diferentes} diferente(s))</button>` : ''}
+    </div>`, null, 'largo');
+  desenharListaCompras();
+  desenharFormCompra();
+  $('#cp-voltar').onclick = async () => { await carregarVinculos(); abrirVinculo(vid, voltar); };
+  const bt = $('#cp-todas');
+  if (bt) bt.onclick = async () => {
+    bt.disabled = true;
+    try {
+      const r = await enviarVinculo(`${API_E}/vinculos/${vid}/fator-em-todas`, {fator: vi.fator_txt});
+      if (!r) return;
+      status(r.mensagem);
+      recarregarDepoisDoVinculo();
+      abrirCompras(vid, E.vComp.sel, `✅ ${r.mensagem}\n${r.aviso || ''}`);
+    } catch (e) { falhou(e); if (e.status === 409) abrirCompras(vid, E.vComp.sel); }
+    finally { if (bt.isConnected) bt.disabled = false; }
+  };
+}
+function desenharListaCompras() {
+  const {d, sel} = E.vComp, un = d.vinculo.unidade, el = $('#cp-lista');
+  if (!el) return;
+  if (!d.compras.length) { el.innerHTML = '<div class="vazio">Nenhuma compra encontrada para este vínculo.</div>'; return; }
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="cp-cartoes">${d.compras.map(c => `<div class="cartao${c.nivel ? ' c-' + c.nivel : ''}${c.item_id === sel ? ' sel' : ''}" data-item="${c.item_id}" tabindex="0">
+      <div class="corpo"><div class="t"><b>NF ${esc(c.nf)}</b><span class="sm">${c.data ? dataBR(c.data) : '?'}</span></div>
+      <div class="l">${qtd(c.emb)} emb. × ${fatorTxt(c.fator)} = ${qtd(c.qtd)} ${esc(un)} a ${rs(c.custo)}</div>
+      <div class="l">Preço emb. ${rs(c.preco_emb)} · item ${rs(c.total_item)} · nota ${rs(c.total_nota)}</div>
+      ${c.alerta ? `<div class="l"><span class="chip${c.nivel === 'errado' ? ' forte' : ''}">${esc(c.alerta)}</span></div>` : ''}</div></div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem" style="max-height:34vh"><table class="grade cp-tab"><thead><tr><th>NF</th><th>Data</th><th class="num">Embalagens</th>
+      <th class="num">Qtd/Cx</th><th class="num">Preço emb.</th><th class="num">No estoque</th><th class="num">Custo/${esc(un)}</th><th class="num">Total do item</th>
+      <th class="num">Total da nota</th><th>Alerta</th></tr></thead><tbody>${d.compras.map(c => `<tr data-item="${c.item_id}" tabindex="0" class="${[c.nivel ? 'c-' + c.nivel : '', c.item_id === sel ? 'sel' : ''].filter(Boolean).join(' ')}">
+      <td>${esc(c.nf)}</td><td>${c.data ? dataBR(c.data) : '?'}</td><td class="num">${qtd(c.emb)}</td><td class="num">${fatorTxt(c.fator)}</td>
+      <td class="num">${rs(c.preco_emb)}</td><td class="num">${qtd(c.qtd)} ${esc(un)}</td><td class="num">${rs(c.custo)}</td><td class="num">${rs(c.total_item)}</td>
+      <td class="num">${rs(c.total_nota)}</td><td>${esc(c.alerta)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const escolher = alvo => {
+    const l = alvo.closest('[data-item]');
+    if (!l || +l.dataset.item === E.vComp.sel) return;
+    E.vComp.sel = +l.dataset.item;
+    desenharListaCompras(); desenharFormCompra();
+    const de_novo = $(`#cp-lista [data-item="${E.vComp.sel}"]`);
+    if (de_novo) de_novo.focus({preventScroll: true});
+  };
+  el.onclick = ev => escolher(ev.target);
+  el.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('[data-item]')) { ev.preventDefault(); escolher(ev.target); } };
+  const atual = el.querySelector('.sel');
+  if (atual && atual.scrollIntoView) atual.scrollIntoView({block: 'nearest'});
+}
+function valoresCompra(c) {
+  const t = {emb: $('#cp-emb').value.trim(), f: $('#cp-f').value.trim(), preco: $('#cp-preco').value.trim()};
+  // o campo que ficou como a tela preencheu vale o valor EXATO gravado (como no servidor)
+  return {emb: t.emb === c.textos.emb ? c.qtd / c.fator : lerNum(t.emb), f: t.f === c.textos.qtd_cx ? c.fator : r4(lerNum(t.f)),
+          preco: t.preco === c.textos.preco ? c.custo * c.fator : lerNum(t.preco)};
+}
+function atualizarVaiFicar() {
+  const c = compraSel(), el = $('#cp-vai');
+  if (!c || !el) return;
+  const un = E.vComp.d.vinculo.unidade, ref = E.vComp.d.referencia;
+  const {emb, f, preco} = valoresCompra(c);
+  const erros = [];
+  if (emb == null || emb <= 0) erros.push("'Embalagens'");
+  if (f == null || f <= 0) erros.push("'Unidades por embalagem'");
+  if (preco == null) erros.push("'Preço de 1 embalagem'");
+  if (erros.length) { el.className = 'vai-ficar erro'; el.textContent = `⚠️ Digite um número maior que zero em ${erros.join(' e ')} (ex: 12 ou 15,50).`; return; }
+  const q = emb * f, custo = preco / f;
+  if (Math.abs(q - c.qtd) < 0.0005 && Math.abs(custo - c.custo) < 0.00005 && Math.abs(f - c.fator) < 1e-9) {
+    el.className = 'vai-ficar cinza'; el.textContent = 'Vai ficar:  igual ao que está gravado. Mude os campos acima (ou use uma das ajudas abaixo).'; return;
+  }
+  // como o banco grava: quantidade com 3 casas e custo com 4 (com Qtd/Cx quebrado o total pode mudar uns centavos)
+  const qg = Math.round(q * 1000) / 1000, cg = Math.round(custo * 10000) / 10000, total = qg * cg;
+  let t = `Vai ficar:  ${qtd(emb)} × ${fatorTxt(f)} = ${qtd(qg)} ${un} a ${rs(cg)} cada  ·  total do item ${rs(total)}`;
+  t += Math.abs(total - c.total_item) < 0.02 ? '  (igual ao de antes)' : `  (antes ${rs(c.total_item)}: confira no DANFE)`;
+  if (preco === 0) t += '  ·  custo zero = bonificação';
+  let cls = '';
+  if (c.total_nota > 0 && total > c.total_nota * 1.05 + 1) {
+    t += `\n⚠️ Continua mais caro que a nota inteira (${rs(c.total_nota)}). Confira o valor digitado.`; cls = ' erro';
+  } else if (c.fora && custo > 0 && ref && (custo >= ref * 3 || custo <= ref / 3)) {
+    t += `\n⚠️ O custo por ${un} continua muito longe do normal (${rs(ref)}).`; cls = ' erro';
+  }
+  el.className = 'vai-ficar' + cls; el.textContent = t;
+}
+function desenharFormCompra() {
+  const c = compraSel(), el = $('#cp-form');
+  if (!el) return;
+  if (!c) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="compra-form">
+    <div class="sm"><b>${esc(c.como_esta)}</b></div>
+    <form id="f-compra" class="form" autocomplete="off">
+      <div class="tripla">
+        <label>Embalagens (qtd. na nota) <input id="cp-emb" inputmode="decimal" value="${esc(c.textos.emb)}"></label>
+        <label>Unidades por embalagem (Qtd/Cx) <input id="cp-f" inputmode="decimal" value="${esc(c.textos.qtd_cx)}"></label>
+        <label>Preço de 1 embalagem (R$, com impostos) <input id="cp-preco" inputmode="decimal" value="${esc(c.textos.preco)}"></label>
+      </div>
+      <div class="vai-ficar" id="cp-vai" aria-live="polite"></div>
+      ${c.dica ? `<div class="ajuda"><span>${esc(c.dica.texto)}</span><button type="button" class="btn" id="cp-dica">Usar sugestão</button></div>` : ''}
+      <div class="ajuda cinza" id="cp-xml">${c.tem_chave ? '📄 Procurando o XML desta nota…' : '📄 O XML desta nota não está na pasta da SEFAZ: confira no DANFE (papel da nota).'}</div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="cp-salvar">💾 Salvar esta compra</button></div>
+    </form></div>`;
+  ['#cp-emb', '#cp-f', '#cp-preco'].forEach(s => $(s).addEventListener('input', atualizarVaiFicar));
+  atualizarVaiFicar();
+  const bd = $('#cp-dica');
+  if (bd) bd.onclick = () => {
+    if (c.dica.emb != null) { $('#cp-emb').value = c.dica.emb; $('#cp-f').value = c.dica.qtd_cx; }
+    $('#cp-preco').value = c.dica.preco;
+    atualizarVaiFicar(); $('#cp-salvar').focus();
+  };
+  $('#f-compra').onsubmit = salvarCompra;
+  if (c.tem_chave) mostrarXml(c);
+}
+async function mostrarXml(c) {
+  const comp = E.vComp, vid = comp.vid;
+  let x = comp.xml[c.item_id];
+  if (!x) {
+    try { x = comp.xml[c.item_id] = await api('GET', `${API_E}/vinculos/${vid}/compras/${c.item_id}/xml`); }
+    catch (e) { x = {achou: false, texto: `📄 ${e.message}`}; }
+  }
+  const el = $('#cp-xml');
+  if (!el || E.vComp !== comp || comp.sel !== c.item_id) return;       // trocou de compra enquanto buscava
+  el.className = 'ajuda' + (x.achou ? '' : ' cinza');
+  el.innerHTML = `<span>${esc(x.texto)}</span>${x.achou ? '<button type="button" class="btn" id="cp-usar-xml">Usar valores do XML</button>' : ''}`;
+  const b = $('#cp-usar-xml');
+  if (b) b.onclick = () => { $('#cp-emb').value = x.emb; $('#cp-preco').value = x.preco; atualizarVaiFicar(); $('#cp-salvar').focus(); };
+}
+async function salvarCompra(ev) {
+  ev.preventDefault();
+  const c = compraSel(), comp = E.vComp, vid = comp.vid, vi = comp.d.vinculo;
+  if (!c) return alert('Selecione a compra que quer corrigir.');
+  const corpo = {emb: $('#cp-emb').value, qtd_cx: $('#cp-f').value, preco: $('#cp-preco').value, antes: c.textos};
+  $('#cp-salvar').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_E}/vinculos/${vid}/compras/${c.item_id}`, corpo);
+    if (!r) return;
+    status(r.mensagem);
+    let extra = '';
+    // a compra ficou com outro Qtd/Cx: vale também para as próximas notas? e as outras compras?
+    if (r.fator_diferente && confirm(`Próximas notas\n\nEsta compra ficou com ${r.fator_compra} ${r.unidade} por embalagem, mas o vínculo usa ${r.fator_vinculo}.\n\nUsar ${r.fator_compra} também nas PRÓXIMAS notas deste item?`)) {
+      try {
+        const r2 = await enviarVinculo(`${API_E}/vinculos/${vid}`, {fator: r.fator_compra, compras_antigas: 'manter', manter_produto: true,
+                                                                 antes: {produto_id: vi.produto_id, fator: r.fator_vinculo}});
+        if (r2) {
+          extra = `\nO vínculo passou a usar Qtd/Cx ${r.fator_compra} nas próximas notas.`;
+          if (r2.outras > 0) {      // as outras compras com outro Qtd/Cx: o servidor pergunta (com exemplos) se passa todas
+            const r3 = await enviarVinculo(`${API_E}/vinculos/${vid}/fator-em-todas`, {fator: r.fator_compra});
+            if (r3) extra += `\n${r3.mensagem}`;
+          }
+        }
+      } catch (e2) { falhou(e2); }
+    }
+    recarregarDepoisDoVinculo();
+    abrirCompras(vid, c.item_id, `✅ Compra corrigida! 👍${extra}\n${r.aviso || ''}`);
+  } catch (e) {
+    falhou(e);
+    if (e.status === 409) abrirCompras(vid, c.item_id);
+  } finally { const b = $('#cp-salvar'); if (b) b.disabled = false; }
+}
+
+// ---------------------------------------------- 🧹 juntar vínculos duplicados
+function abrirJuntarVinc() {
+  if (!E.vinc) return;
+  const gs = E.vinc.grupos;
+  if (!gs.length) { fecharModal(); return status('Nenhum vínculo repetido. 👍'); }
+  const iguais = gs.filter(g => g.fatores_iguais);
+  const linha = (g, v) => `<div class="dup-lin vdup${v.id === g.manter ? ' fica' : ''}">
+      <label><input type="radio" name="manter-${g.n}" value="${v.id}"${v.id === g.manter ? ' checked' : ''}> MANTER</label>
+      <span class="sm">ID ${v.id}</span>
+      <span class="n"><b>${esc(v.descricao)}</b><br><span class="sm">Qtd/Cx ${esc(v.fator_txt)} · EAN ${esc(v.ean || '—')}${v.codigo ? ' · cód. ' + esc(v.codigo) : ''} · ${v.compras} compra(s)${v.ultima ? ' · última ' + dataBR(v.ultima) : ''}</span></span></div>`;
+  janela(`<h3>🧹 Juntar vínculos duplicados</h3>
+    <div><b>${gs.length} grupo(s) de duplicados</b> · ${iguais.length} com o mesmo Qtd/Cx (podem ser juntados de uma vez) · ${gs.length - iguais.length} para revisar</div>
+    <div class="sm" style="margin:4px 0 8px">Cada grupo é o MESMO item do MESMO fornecedor, cadastrado várias vezes (a descrição mudou de uma nota para outra).
+      Juntar mantém a linha marcada como MANTER e passa para ela todas as compras das outras.</div>
+    ${iguais.length ? `<div class="acoes-ficha"><button class="btn prim" type="button" id="jv-todos">🧹 Juntar os ${iguais.length} grupo(s) com o mesmo Qtd/Cx</button></div>` : ''}
+    <div class="lista-grupos">${gs.map(g => {
+      const vs = g.ids.map(id => E.vincPorId.get(id)).filter(Boolean);
+      return `<div class="grupo-dup" data-grupo="${g.n}">
+      <div class="cab"><b>Grupo ${g.n} · ${esc(g.fornecedor)} → ${esc(g.produto)}</b><span class="sm">${vs.length} cadastros</span>
+        <span class="chip${g.fatores_iguais ? '' : ' forte'}">${g.fatores_iguais ? '✅ mesmo Qtd/Cx' : '⚠️ Qtd/Cx DIFERENTES - revise'}</span>
+        <button class="btn" type="button" data-juntar="${g.n}">🔗 Juntar este grupo</button></div>
+      ${vs.map(v => linha(g, v)).join('')}</div>`;
+    }).join('')}</div>`, null, 'largo');
+  $('#modal').querySelectorAll('.grupo-dup input[type=radio]').forEach(r => r.onchange = () => {
+    r.closest('.grupo-dup').querySelectorAll('.dup-lin').forEach(l => l.classList.toggle('fica', l.contains(r)));
+  });
+  $('#modal').querySelectorAll('[data-juntar]').forEach(b => b.onclick = () => juntarGrupos(gs.filter(g => g.n === +b.dataset.juntar)));
+  const bt = $('#jv-todos');
+  if (bt) bt.onclick = () => juntarGrupos(iguais);
+}
+async function juntarGrupos(gs) {
+  const pedidos = gs.map(g => {
+    const r = $(`#modal input[name="manter-${g.n}"]:checked`);
+    const manter = r ? +r.value : g.manter;
+    return {manter, juntar: g.ids.filter(i => i !== manter), numero: g.n};
+  });
+  const botoes = [...$('#modal').querySelectorAll('[data-juntar], #jv-todos')];
+  botoes.forEach(b => { b.disabled = true; });
+  try {
+    const r = await comPerguntas(`${API_E}/vinculos/juntar`, {grupos: pedidos});
+    if (!r) return;
+    status(r.mensagem, r.erros && r.erros.length ? 'aviso' : '');
+    if (r.erros && r.erros.length) alert(`Alguns grupos não foram juntados:\n\n${r.erros.join('\n')}`);
+    await recarregarDepoisDoVinculo();
+    if (E.vinc && E.vinc.grupos.length) abrirJuntarVinc(); else fecharModal();   // a mensagem do que foi juntado fica
+  } catch (e) {
+    falhou(e);
+    if (e.status === 409) { await carregarVinculos(); abrirJuntarVinc(); }
+  } finally { botoes.forEach(b => { if (b.isConnected) b.disabled = false; }); }
 }
 {% endblock %}

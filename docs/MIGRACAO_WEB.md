@@ -30,7 +30,7 @@ Legenda: ✅ já existe na Web/app (só conferir) · 🧪 pronto na Web, falta v
 | Sugerir nomes limpos | Gestão › 📦 Estoque › Catálogo › 🧹 Nomes limpos | 🧪 |
 | Juntar produtos duplicados | Gestão › 📦 Estoque › Catálogo › 🔗 Duplicados | 🧪 |
 | Gráfico de preço do produto | Gestão › 📦 Estoque › Catálogo › 📈 | 🧪 |
-| Vínculos do produto | A ficha do produto já mostra; mudar Qtd/Cx e desfazer vem na etapa 3 (Gestão › Vínculos) | 🟡 |
+| Vínculos do produto | Gestão › 📦 Estoque › Catálogo (ficha: clicar no fornecedor abre o vínculo; 🔗 mostra só os do produto) | 🧪 |
 
 ### 1.2 Fornecedores
 | Função | Na Web | Status |
@@ -43,7 +43,7 @@ No computador, tabela; no celular (menos de 900 px), cartões.
 - **Catálogo**: busca sem acento por nome ou ID (várias palavras), filtro de categoria e **Mostrar** (os mesmos do PC,
   com 💤 Inativos), colunas que ordenam (custo real, última compra, mais barato em 12 meses, última contagem, situação).
   Clicar na linha abre a **ficha**: nome, unidade, categoria, mínimo; **custo manual** só em produto sem compra paga (o das
-  notas aparece travado, com a explicação); fornecedores ligados (só ver); histórico; 📈; 💤 Inativar / ✅ Reativar;
+  notas aparece travado, com a explicação); fornecedores ligados (desde a etapa 3A, clicar abre o vínculo); histórico; 📈; 💤 Inativar / ✅ Reativar;
   🗑️ Excluir (produto com histórico não apaga: explica e sugere 🔗 Juntar).
 - **➕ Novo produto**: nome de um produto 💤 inativo → pergunta se reativa o antigo ou cria outro; nome igual a outro ativo
   pede confirmação (novo na Web, também ao renomear).
@@ -61,8 +61,8 @@ No computador, tabela; no celular (menos de 900 px), cartões.
   confirmação; CNPJ repetido é recusado). Proteções novas da Web: o fornecedor interno (custo manual) não troca o CNPJ nem
   apaga; fornecedor com notas ou produtos ligados não apaga.
 - App de Compras (versão 42): Gestão › 🏪 Loja › Gestão da loja ganhou **📦 Catálogo e fornecedores** (abre esta página).
-- Continua no programa do PC por enquanto: notas, editar vínculos, contagens, Valor do Estoque, sugestão de compra,
-  consultas e administração (etapas 3 a 7).
+- Continua no programa do PC por enquanto: notas, contagens, Valor do Estoque, sugestão de compra, consultas e
+  administração (etapas 3B a 7). Os vínculos vieram na etapa 3A (ver 1.3).
 - Código: `gestao_estoque.py` + `templates/gestao_estoque.html`. Rotas (só gestor): `GET /api/gestao/estoque/catalogo`,
   `POST /api/gestao/estoque/produtos`, `GET|POST /api/gestao/estoque/produtos/<id>`, `POST .../produtos/<id>/excluir`,
   `GET .../produtos/<id>/grafico?meses=`, `POST .../produtos/{nomes,duplicados,ativos,massa,renomear,juntar}`,
@@ -81,10 +81,38 @@ No computador, tabela; no celular (menos de 900 px), cartões.
 | Aviso de aumento de preço ao salvar | já sai no Telegram / app | ✅ |
 | Recalcular custos de notas já salvas (ST/frete) | Gestão › Notas | ⬜ |
 | Ajustar notas antigas pelo valor total (sem XML) | Gestão › Notas | ⬜ |
-| Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › Vínculos | ⬜ |
-| ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › Vínculos | ⬜ |
-| Juntar vínculos duplicados | Gestão › Vínculos | ⬜ |
-| Histórico e correção de compras do produto / corrigir NF | Gestão › Vínculos / Consultas | ⬜ |
+| Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
+| ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
+| Juntar vínculos duplicados | Gestão › 📦 Estoque › 🔗 Vínculos › 🧹 Juntar duplicados | 🧪 |
+| Histórico e correção de compras do produto / corrigir NF (janela da Sugestão de compra) | As compras já se corrigem pelo vínculo (🔗 Vínculos › ✏️ Corrigir quantidade / preço); a janela do produto vem com a Sugestão (etapa 5) | 🟡 |
+
+**Como ficou na Web (etapa 3A, 12/2026: Gestão › 📦 Estoque › 🔗 Vínculos, só gestor).** A janela de vínculos do
+programa do PC, com as mesmas regras e as mesmas gravações (as funções do `database.py` são as mesmas). No computador,
+tabela; no celular, cartões.
+- **Lista**: fornecedor, descrição na nota, produto do estoque, EAN, Qtd/Cx, custo por unidade do estoque e custo da
+  embalagem (como veio na nota), compras e última compra. Cores do PC: vermelho = Qtd/Cx ou custo provavelmente errado,
+  lilás = duplicado, laranja = sem produto; coluna **Problemas**. Busca sem acento (fornecedor, descrição, produto, EAN,
+  código do fornecedor, ID), filtro de fornecedor e **Mostrar** (os 8 do PC, com a quantidade de cada), colunas que ordenam.
+- **Clicar abre o vínculo**: trocar o produto (busca por nome, EAN ou ID; sugestões pelo mesmo EAN e por nome parecido;
+  Enter escolhe o primeiro), Qtd/Cx, EAN e NCM (conferidos antes de gravar), prévia com o "Por que fator?" e a última
+  compra com o Qtd/Cx novo. **💾 Salvar** pergunta, como no PC, se corrige também as compras já importadas ou só as
+  próximas notas. **➕ Criar produto novo** (nome sugerido pela descrição da nota; nome repetido é recusado).
+  **🗑️ Excluir** só vínculo sem compras (com compras, explica o que fazer).
+- **✏️ Corrigir quantidade / preço**: as compras do vínculo (vermelho = provavelmente errada, amarelo = outro Qtd/Cx),
+  Embalagens × Qtd/Cx e preço de 1 embalagem com o "Vai ficar", **💡 sugestão** (pelo custo normal do produto ou pelo
+  total da nota) e **📄 valores do XML** da nota (pasta da SEFAZ; vale a quantidade da conferência do app). Depois de
+  salvar, pergunta se o vínculo passa a usar o Qtd/Cx novo nas próximas notas e se usa nas outras compras.
+- **🧹 Juntar duplicados**: grupos do mesmo fornecedor e produto, escolhe quem fica (MANTER, a compra mais nova vem
+  marcada); junta um grupo, ou todos os grupos com o mesmo Qtd/Cx de uma vez (os com Qtd/Cx diferentes, um por um, com aviso).
+- Proteções novas da Web: o vínculo do custo manual (fornecedor interno) só aparece para ver (o custo muda no Catálogo)
+  e não troca de produto; EAN que já está no vínculo de OUTRO produto pede confirmação; se o vínculo ou a compra mudou em
+  outra tela enquanto você editava, a Web avisa e abre de novo com o que está gravado; EAN e NCM só são gravados se você
+  mudou o campo (a importação das notas regrava o NCM); o Qtd/Cx aparece com até 4 casas (0,0833), como o banco guarda.
+  Contagens com o valor do estoque já FECHADO não mudam (as abertas: 🔄 Recalcular no PC).
+- Código: `gestao_estoque.py` (parte 🔗 VÍNCULOS) + `templates/gestao_estoque.html`. Rotas (só gestor):
+  `GET /api/gestao/estoque/vinculos`, `POST .../vinculos/<id>`, `POST .../vinculos/<id>/{produto-novo,excluir,fator-em-todas}`,
+  `GET .../vinculos/<id>/compras`, `POST .../vinculos/<id>/compras/<item>`, `GET .../vinculos/<id>/compras/<item>/xml`,
+  `POST .../vinculos/juntar`.
 
 ### 1.4 Contagem física e valor do estoque
 | Função | Na Web | Status |
@@ -1026,9 +1054,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 41 | 8 | 8 | 5 | 20 |
+| Gestão de Estoque | 41 | 8 | 12 | 5 | 16 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **116** | **11** | **50** | **12** | **43** |
+| **Total** | **116** | **11** | **54** | **12** | **39** |
