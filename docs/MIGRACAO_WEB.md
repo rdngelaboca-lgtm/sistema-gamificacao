@@ -61,8 +61,8 @@ No computador, tabela; no celular (menos de 900 px), cartões.
   confirmação; CNPJ repetido é recusado). Proteções novas da Web: o fornecedor interno (custo manual) não troca o CNPJ nem
   apaga; fornecedor com notas ou produtos ligados não apaga.
 - App de Compras (versão 42): Gestão › 🏪 Loja › Gestão da loja ganhou **📦 Catálogo e fornecedores** (abre esta página).
-- Continua no programa do PC por enquanto: notas, contagens, Valor do Estoque, sugestão de compra, consultas e
-  administração (etapas 3B a 7). Os vínculos vieram na etapa 3A (ver 1.3).
+- Continua no programa do PC por enquanto: contagens, Valor do Estoque, sugestão de compra, consultas e
+  administração (etapas 4 a 7). Os vínculos vieram na etapa 3A e as notas na 3B (ver 1.3).
 - Código: `gestao_estoque.py` + `templates/gestao_estoque.html`. Rotas (só gestor): `GET /api/gestao/estoque/catalogo`,
   `POST /api/gestao/estoque/produtos`, `GET|POST /api/gestao/estoque/produtos/<id>`, `POST .../produtos/<id>/excluir`,
   `GET .../produtos/<id>/grafico?meses=`, `POST .../produtos/{nomes,duplicados,ativos,massa,renomear,juntar}`,
@@ -72,15 +72,15 @@ No computador, tabela; no celular (menos de 900 px), cartões.
 ### 1.3 Notas fiscais (XML) e vínculos
 | Função | Na Web | Status |
 |---|---|---|
-| Notas baixadas da SEFAZ: lista, abrir, "buscar na SEFAZ agora" | App › Receber | ✅ |
-| Vincular item / criar produto e vincular | App › Receber | ✅ |
-| Lançar no estoque (com a quantidade conferida) | App › Receber | ✅ |
-| "Já está no estoque: tirar da lista" | App › Receber (dispensar) | ✅ |
-| Importar XML de outra pasta (e-mail, download) | Gestão › Notas › **Enviar arquivo XML** | ⬜ |
-| Conferir Qtd/Cx pelo custo anterior ao vincular | Gestão › Notas | 🟡 |
-| Aviso de aumento de preço ao salvar | já sai no Telegram / app | ✅ |
-| Recalcular custos de notas já salvas (ST/frete) | Gestão › Notas | ⬜ |
-| Ajustar notas antigas pelo valor total (sem XML) | Gestão › Notas | ⬜ |
+| Notas baixadas da SEFAZ: lista, abrir, "buscar na SEFAZ agora" | App › Receber e Gestão › 📦 Estoque › 🧾 Notas | ✅ |
+| Vincular item / criar produto e vincular | App › Receber e Gestão › 📦 Estoque › 🧾 Notas | ✅ |
+| Lançar no estoque (com a quantidade conferida; várias de uma vez; incompleta e completar depois) | App › Receber e Gestão › 📦 Estoque › 🧾 Notas | ✅ |
+| "Já está no estoque: tirar da lista" | App › Receber (dispensar) e Gestão › 📦 Estoque › 🧾 Notas › 🗂️ Tirar da lista | ✅ |
+| Importar XML de outra pasta (e-mail, download) | Gestão › 📦 Estoque › 🧾 Notas › 📤 Enviar XML | 🧪 |
+| Conferir Qtd/Cx pelo custo anterior ao vincular | Gestão › 📦 Estoque › 🧾 Notas › 🔗 Vincular ("Confira o fator" + 💡 dica do XML) | 🧪 |
+| Aviso de aumento de preço ao salvar | já sai no Telegram / app e no resultado do 💾 Salvar da Gestão | ✅ |
+| Recalcular custos de notas já salvas (ST/frete) | Gestão › 📦 Estoque › 🧾 Notas › 🧾 Recalcular custos | 🧪 |
+| Ajustar notas antigas pelo valor total (sem XML) | Gestão › 📦 Estoque › 🧾 Notas › 🧮 Ajustar notas antigas | 🧪 |
 | Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
 | ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
 | Juntar vínculos duplicados | Gestão › 📦 Estoque › 🔗 Vínculos › 🧹 Juntar duplicados | 🧪 |
@@ -113,6 +113,57 @@ tabela; no celular, cartões.
   `GET /api/gestao/estoque/vinculos`, `POST .../vinculos/<id>`, `POST .../vinculos/<id>/{produto-novo,excluir,fator-em-todas}`,
   `GET .../vinculos/<id>/compras`, `POST .../vinculos/<id>/compras/<item>`, `GET .../vinculos/<id>/compras/<item>/xml`,
   `POST .../vinculos/juntar`.
+
+**Como ficou na Web (etapa 3B, 12/2026: Gestão › 📦 Estoque › 🧾 Notas, só gestor).** A aba de importação de notas (XML)
+do programa do PC, com as mesmas regras e as mesmas gravações: o reconhecimento dos itens é o mesmo do PC (pela descrição,
+pelo EAN e pelo código do fornecedor) e salvar/completar usam as funções do `database.py`. Lê os XML da mesma pasta da
+SEFAZ (`NFE_PASTA_XML`) e, como o PC, guarda na subpasta `importadas` as notas que terminaram. No computador, tabela; no
+celular, cartões.
+- **Lista**: as notas esperando para entrar no estoque, com as cores (verde = pronta, laranja = falta vincular, cinza =
+  não entra: devolução, só comodato/remessa) e a situação de cada uma (fornecedor novo, conferida no app, salva
+  INCOMPLETA). Busca sem acento (fornecedor, número da nota, CNPJ com ou sem pontos), **Mostrar** (todas, prontas, falta
+  vincular, não entram), colunas que ordenam. Nota que já está no estoque sai da lista sozinha; XML com defeito (não abre
+  ou tem um número estranho, como NaN) é avisado e não trava a lista: mande o XML bom por 📤 Enviar XML que ele entra no
+  lugar do estragado.
+- **Clicar abre a nota**: os itens como vieram e quanto entra no estoque (Qtd/Cx e custo por unidade com a ST, o frete e
+  o desconto do total rateados, como o PC), avisos (itens reconhecidos pelo EAN ou código, bonificação com custo zero,
+  rateio), a conferência do app (entra a quantidade que chegou) e o DANFE.
+- **🔗 Vincular** o item sem vínculo: busca do produto (nome, EAN ou ID; sugestões pelo nome da nota), Qtd/Cx com a
+  **💡 dica do XML** ("a nota diz 1 CX = 12 UN") e a prévia do que entra. Antes de gravar, a mesma conferência do PC
+  ("Confira o fator", quando o custo fica muito diferente do normal); EAN de outro produto pede confirmação. **➕ Criar
+  produto novo** e vincular (nome sugerido pela nota; lembra de mandar o cadastro para a franquia). Fornecedor novo é
+  cadastrado no primeiro vínculo. Vínculo sem produto: **Arrumar o vínculo** abre a janela da aba 🔗 Vínculos, com
+  ⬅️ Voltar à nota.
+- **💾 Salvar no estoque** (a nota aberta, as marcadas ou **Salvar as prontas**): nota com item sem vínculo pergunta, como
+  o PC, se salva só os itens já vinculados (ela continua na lista como 'faltam N itens') ou só as completas; depois de
+  vincular o resto, **💾 Completar a nota** grava os que faltavam na MESMA nota. O resultado mostra as salvas, as que deram
+  erro e os aumentos de preço. Se a nota mudou em outra tela (ou no PC) desde que foi aberta, a Web avisa e abre de novo.
+  **Novo na Web** (o PC não faz): se a conferência do app chega DEPOIS de a nota ser salva incompleta, completar refaz o
+  "valor fora do estoque" com o que entrou de fato (a parte que não chegou não vira "diferença" no 🧮 Ajustar); e se o item
+  que faltava NÃO chegou, a nota fica "pronta para completar: o que faltava não chegou" e o 💾 a fecha sem item novo (no PC
+  ela ficava incompleta para sempre).
+- **🗂️ Tirar da lista** (nota que já está no estoque): pergunta e guarda o XML em `importadas`, sem lançar; avisa se
+  alguma das notas foi salva incompleta.
+- **📤 Enviar XML** (até 50 por vez, do e-mail ou de um download): cada arquivo diz o que aconteceu (entrou na lista, já
+  estava, devolução não é guardada, nota já lançada fica guardada para o Recalcular, não é NF-e). A chave de acesso é
+  conferida (dígito verificador, CNPJ, série e número da nota): arquivo alterado à mão não entra; XML que não é UTF-8 ou
+  com número inválido também não.
+- **🔎 Buscar na SEFAZ**: roda no servidor em segundo plano (pode fechar a janela) e respeita o intervalo da SEFAZ
+  (mostra quando pode buscar de novo). Precisa do certificado da loja no servidor (`NFE_CERTIFICADO_PFX`,
+  `NFE_CERTIFICADO_SENHA`, `NFE_CNPJ`); sem ele, use 📤 Enviar XML.
+- **🧾 Recalcular custos** (últimos 3 ou 12 meses, ou todas as datas): relê o XML das notas já salvas e mostra os itens
+  com o custo diferente (ST, frete); grava só os marcados.
+- **🧮 Ajustar notas antigas** (sem XML): notas com o total maior que a soma dos itens; reparte a diferença no custo dos
+  itens, com prévia. Como no PC, as acima de 40% e as com bonificação ficam em laranja e não entram no "Marcar todas";
+  nota salva incompleta não é ajustada (vincule e salve os itens que faltam).
+- Código: `gestao_notas.py` + `templates/gestao_estoque.html`. Rotas (só gestor): `GET /api/gestao/estoque/notas`,
+  `GET .../notas/nota/<chave>`, `POST .../notas/nota/<chave>/itens/<n>/{vincular,produto-novo}`,
+  `POST .../notas/{salvar,tirar,enviar,buscar-sefaz,recalcular,recalcular-aplicar,diferencas-aplicar}`,
+  `GET .../notas/buscar-sefaz?id=`, `GET .../notas/diferencas[/<id>]`.
+- Cliques e internet lenta: clique duplo ou Enter duas vezes não salva/tira/grava duas vezes; a resposta que chega depois
+  de o usuário fechar a janela ou abrir outra nota não troca a janela nem faz pergunta (só avisa na mensagem de baixo).
+- Limitação conhecida (igual a dois PCs ao mesmo tempo): salvar a MESMA nota no mesmo instante no programa do PC e na Web
+  pode lançá-la duas vezes. Salve cada nota em um lugar só.
 
 ### 1.4 Contagem física e valor do estoque
 | Função | Na Web | Status |
@@ -1054,9 +1105,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 41 | 8 | 12 | 5 | 16 |
+| Gestão de Estoque | 41 | 8 | 16 | 4 | 13 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **116** | **11** | **54** | **12** | **39** |
+| **Total** | **116** | **11** | **58** | **11** | **36** |

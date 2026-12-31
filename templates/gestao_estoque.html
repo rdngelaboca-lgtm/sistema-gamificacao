@@ -65,10 +65,11 @@
   /* janelas */
   #modal.largo { width: min(1000px, 100%); }
   .aviso-inativo { background: #FFF1C2; color: #5B4A00; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 10px; }
-  .info-custo { font-size: 13px; color: var(--suave); background: #F6F8F7; border-radius: 8px; padding: 7px 10px; }
+  .info-custo { font-size: 13px; color: var(--suave); background: #F6F8F7; border-radius: 8px; padding: 7px 10px; overflow-wrap: anywhere; }
   .acoes-ficha { display: flex; gap: 8px; flex-wrap: wrap; }
   .acoes-ficha .dir { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-  .escolha { border: 2px solid var(--aviso); background: #FFF8E6; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+  .escolha { border: 2px solid var(--aviso); background: #FFF8E6; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: grid; gap: 8px; overflow-wrap: anywhere; }
+  #modal:focus { outline: none; }
   .escolha .bts { display: flex; gap: 8px; flex-wrap: wrap; }
   .lista-nomes { margin: 6px 0 0; padding-left: 18px; max-height: 150px; overflow: auto; font-size: 13px; }
   h4 { margin: 14px 0 6px; font-size: 14px; }
@@ -145,7 +146,7 @@
   .prod-atual.falta { background: #FDE3E3; color: #b71c1c; }
   .prod-atual button { border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
   .form input[type=search] { border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
-  #f-vinc input, #f-compra input, .escolha .form input, .escolha .form select { font-weight: 400; color: var(--texto); }
+  #f-vinc input, #f-compra input, #f-vi input, .escolha .form input, .escolha .form select { font-weight: 400; color: var(--texto); }
   .lista-prod { border: 1px solid var(--linha); border-radius: 8px; max-height: 214px; overflow: auto; background: #fff; }
   .lista-prod button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--linha2); background: #fff;
     padding: 7px 9px; font-size: 14px; overflow-wrap: anywhere; }
@@ -181,6 +182,49 @@
   table.grade tr.clicavel:hover td { background: #f6faf9; }
   .vinc-cel > div.clicavel:hover { background: #f6faf9; }
 
+  /* 🧾 notas: as cores da lista do programa (verde = pronta, laranja = falta vincular, cinza = não entra no estoque) */
+  .grade-cat tbody tr.n-pronta td, .cartao.n-pronta { background: #e3f5e1; }
+  .grade-cat tbody tr.n-pendente td, .cartao.n-pendente { background: #fff3e0; }
+  .grade-cat tbody tr.n-fora td, .cartao.n-fora { background: #f1f3f2; color: #5f6b68; }
+  .grade-cat tbody tr.n-pronta:hover td { background: #d3edd0; }
+  .grade-cat tbody tr.n-pendente:hover td { background: #ffe8c7; }
+  .grade-cat tbody tr.n-fora:hover td { background: #e6eae8; }
+  #grade-notas tbody tr.sel td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+  #grade-notas tr[data-chave]:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cartao.n-pronta { border-left: 5px solid #43a047; } .cartao.n-pendente { border-left: 5px solid #e08a1e; }
+  .cartao.n-fora { border-left: 5px solid #b0bab7; }
+  .cartao.n-pronta.sel, .cartao.n-pendente.sel, .cartao.n-fora.sel { border-color: var(--verde); box-shadow: 0 0 0 2px var(--verde); }
+  .info-notas { font-size: 13px; color: var(--suave); }
+  .aviso-nota { border-radius: 8px; padding: 7px 10px; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+  .aviso-nota.info { background: #EEF4FB; color: #0b3d75; } .aviso-nota.ok { background: #E3F2E1; color: #1b5e20; }
+  .aviso-nota.erro { background: #FDE3E3; color: #b71c1c; } .aviso-nota.fora { background: #F1F3F2; color: #4b5653; }
+  .avisos-nota { display: grid; gap: 6px; margin: 8px 0; }
+  .prod-atual.cinza { background: #F1F3F2; color: #4b5653; }
+  table.grade tr.it-falta td { background: #fff3e0; } table.grade tr.it-orfao td { background: #ffe3b3; }
+  table.grade tr.it-fora td { color: #7b8784; }
+  .it-cartoes { display: grid; gap: 6px; }
+  .it-cartoes .cartao { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
+  .it-cartoes .cartao.it-falta { background: #fff3e0; border-left: 5px solid #e08a1e; }
+  .it-cartoes .cartao.it-orfao { background: #ffe3b3; border-left: 5px solid #d9534f; }
+  .it-cartoes .cartao.it-fora { opacity: .8; }
+  .it-cartoes .cartao .btn { margin-top: 4px; }
+  table.grade .desc { min-width: 180px; overflow-wrap: anywhere; } table.grade .prod { min-width: 140px; overflow-wrap: anywhere; }
+  .grade .bt-item { white-space: nowrap; }
+  .grade .bt-item .btn { padding: 4px 9px; }
+  .res-lista { margin: 6px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; max-height: 40vh; overflow: auto; }
+  .res-lista li { overflow-wrap: anywhere; }
+  .filtros-aj { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .filtros-aj input[type=search] { flex: 1 1 200px; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; }
+  .filtros-aj select { max-width: 240px; }
+  .filtros-aj .btn { white-space: normal; text-align: center; justify-content: center; }
+  table.grade tr.aj-duvida td { background: #ffe3b3; } table.grade tr.aj-incompleta td { background: #f1f3f2; color: #66716e; }
+  .cartao.aj-duvida { background: #ffe3b3; } .cartao.aj-incompleta { background: #f1f3f2; }
+  table.grade tr.aj-aberta td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+  .cartao.aj-aberta { border-color: var(--verde); box-shadow: 0 0 0 2px var(--verde); }
+  table.grade td.ck, table.grade th.ck { width: 30px; text-align: center; }
+  table.grade td.ck input, table.grade th.ck input { width: 17px; height: 17px; }
+  .resumo-aj { font-size: 13px; margin: 6px 0; }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
   }
@@ -189,29 +233,32 @@
   }
   @media (max-width: 700px) {
     .area { padding: 8px 10px 40px; }
-    .abas { width: 100%; } .abas button { flex: 1; padding: 6px 4px; }
+    .abas { width: 100%; gap: 2px; } .abas button { flex: 1 1 auto; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; }
     .barra select { max-width: none; flex: 1 1 140px; min-width: 0; }
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; } .acoes .btn { justify-content: center; padding: 7px 6px; }
     .linha-massa { grid-template-columns: 1fr; gap: 4px; }
     .dup-lin { grid-template-columns: 1fr 1fr; }
     .dup-lin .n { grid-column: 1 / -1; }
     .acoes-ficha .dir { margin-left: 0; }
+    #modal .acoes-ficha .btn { white-space: normal; text-align: left; }
     .form .tripla { grid-template-columns: 1fr; }
     .form .tripla.ean-meio { grid-template-columns: 1fr 1fr; } .form .tripla.ean-meio > :nth-child(2) { grid-column: 1 / -1; order: 3; }
     .abas .longo { display: none; }
     .vdup { grid-template-columns: 1fr 1fr; }
   }
   @media (min-width: 701px) { .abas .curto { display: none; } }
+  @media (max-width: 360px) { .abas button { padding: 6px 1px; font-size: 12.5px; } }
 {% endblock %}
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, vínculos ou fornecedores">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos ou fornecedores">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
+        <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
         <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
       </span>
-      <span class="nota-pc">Notas fiscais, contagens e sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
+      <span class="nota-pc">Contagens, valor do estoque e sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -224,6 +271,20 @@
         <button class="btn" id="btn-dup" title="Acha produtos cadastrados duas vezes (mesmo nome ou mesmo EAN) e junta">🔗 Duplicados</button>
         <button class="btn" id="btn-nomes" title="Sugere nomes limpos (sem códigos e pontos) para os produtos da lista">🧹 <span class="txt">Nomes limpos</span><span class="curto">Nomes</span></button>
       </span>
+    </div>
+    <div class="linha" id="barra-notas" hidden>
+      <input type="search" id="busca-notas" placeholder="🔎 Buscar: fornecedor, número da nota ou CNPJ" aria-label="Buscar nota">
+      <select id="f-nmostrar" aria-label="Mostrar"></select>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn prim" id="btn-nprontas" title="Salva no estoque todas as notas verdes (com todos os itens vinculados)">💾 Salvar as prontas</button>
+        <button class="btn" id="btn-nenviar" title="XML que veio por e-mail ou do site do fornecedor: entra na lista">📤 <span class="txt">Enviar XML</span><span class="curto">Enviar XML</span></button>
+        <button class="btn" id="btn-nsefaz" title="Procura agora as notas novas da loja na SEFAZ (o servidor também busca sozinho)">🔎 <span class="txt">Buscar na SEFAZ</span><span class="curto">SEFAZ</span></button>
+        <button class="btn" id="btn-natualizar" title="Lê a pasta das notas de novo">🔄 Atualizar</button>
+        <button class="btn" id="btn-nrecalc" title="Confere o custo das notas JÁ salvas com o XML (ST, frete etc. que ficaram fora do custo)">🧾 <span class="txt">Recalcular custos</span><span class="curto">Recalcular</span></button>
+        <button class="btn" id="btn-najustar" title="Notas antigas (sem XML) com o valor total maior que a soma dos itens: divide a diferença no custo">🧮 <span class="txt">Ajustar notas antigas</span><span class="curto">Ajustar</span></button>
+      </span>
+      <input type="file" id="arq-xml" accept=".xml,.txt,text/xml,application/xml" multiple hidden>
     </div>
     <div class="linha" id="barra-vinc" hidden>
       <input type="search" id="busca-vinc" placeholder="🔎 Buscar: como vem na nota, produto, fornecedor, EAN, código ou ID" aria-label="Buscar vínculo">
@@ -255,6 +316,23 @@
     <div class="cartoes" id="cartoes"></div>
   </main>
 
+  <main class="area" id="area-notas" hidden>
+    <div class="total" id="total-notas">Carregando…</div>
+    <div class="info-notas" id="info-notas"></div>
+    <div id="ilegiveis-notas"></div>
+    <div class="legenda-vinc"><span><i style="background:#e3f5e1"></i>verde = pronta (todos os itens já vinculados)</span>
+      <span><i style="background:#fff3e0"></i>laranja = falta vincular</span><span><i style="background:#f1f3f2"></i>cinza = não entra no estoque</span>
+      <span>Nota conferida no app entra com a quantidade que chegou. Clique na nota para ver os itens.</span></div>
+    <div class="selbar" id="selbar-notas" hidden>
+      <b id="nsel-n"></b>
+      <button class="btn" id="nsel-salvar">💾 Salvar no estoque</button>
+      <button class="btn" id="nsel-tirar" title="Para nota que JÁ está no estoque (lançada de outro jeito) ou que não é compra">🗂️ Tirar da lista</button>
+      <button class="btn fechar" id="nsel-limpar" title="Desmarcar todas (Esc)">✕ Desmarcar</button>
+    </div>
+    <div class="grade-cat" id="grade-notas"></div>
+    <div class="cartoes" id="cartoes-notas"></div>
+  </main>
+
   <main class="area" id="area-vinc" hidden>
     <div class="restrito" id="vinc-restrito" hidden>Mostrando só os vínculos de: <span id="vinc-restrito-nome"></span>
       <button class="btn" type="button" id="vinc-todos">Mostrar todos os vínculos</button></div>
@@ -282,6 +360,9 @@ const E = {
   // 🔗 vínculos
   vinc: null, vincPorId: new Map(), prodPorId: new Map(), vBusca: '', vForn: '', vMostrar: 'todos', vProduto: null,
   vOrdem: {col: 'fornecedor', dir: 1}, vCarga: null, vCargaDeNovo: false, vEd: null, vComp: null,
+  // 🧾 notas
+  notas: null, notaPorChave: new Map(), nSel: new Set(), nBusca: '', nMostrar: 'todas', nOrdem: {col: 'emissao', dir: 1},
+  nCarga: null, nCargaDeNovo: false, nAberta: null, nVi: null, nSefaz: null, rc: null, aj: null,
 };
 const CELULAR = window.matchMedia('(max-width: 899px)');
 const ROTULO_SIT = {sem_custo: ['⚠️ sem custo', 'forte'], custo_manual: ['✍️ manual', ''], sem_compra_90: ['💤 +90 dias', '']};
@@ -318,7 +399,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'vinculos', 'fornecedores'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -326,6 +407,7 @@ function trocarAba(aba, semGravar) {
     b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false');
   });
   $('#barra-cat').hidden = $('#area-cat').hidden = E.aba !== 'catalogo';
+  $('#barra-notas').hidden = $('#area-notas').hidden = E.aba !== 'notas';
   $('#barra-vinc').hidden = $('#area-vinc').hidden = E.aba !== 'vinculos';
   $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
   if (!semGravar) {
@@ -335,6 +417,7 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'fornecedores' && !E.forn) carregarFornecedores();
   if (E.aba === 'catalogo' && !E.dados) carregarCatalogo();
   if (E.aba === 'vinculos' && !E.vinc) carregarVinculos();
+  if (E.aba === 'notas' && !E.notas) carregarNotas();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -345,10 +428,29 @@ function aoEntrar() {
 }
 // janelas: 'largo' (ficha, gráfico, listas) ou 'estreito' (formulários pequenos)
 function janela(html, aoFechar, tamanho) {
+  E.jan = (E.jan || 0) + 1;
+  E.abriuEm = performance.now();
   abrirModal(html, aoFechar, tamanho === 'estreito');
-  $('#modal').classList.toggle('largo', tamanho === 'largo');
+  const m = $('#modal');
+  m.classList.toggle('largo', tamanho === 'largo');
+  m.tabIndex = -1;
+  m.focus({preventScroll: true});        // o foco sai da tela de trás: um 2º Enter no botão não envia de novo
 }
-function aoEscape() { if (E.sel.size) { E.sel.clear(); desenharLista(); } }
+// A janela aberta agora. A resposta que chega depois de o usuário fechar ou trocar de janela não mexe na janela nova.
+function marcaJanela() { return `${E.jan || 0}|${$('#fundo-modal').hidden ? 0 : 1}`; }
+// Clique duplo: o 2º clique cai no fundo escuro da janela que acabou de abrir (e a fecharia na hora)
+document.addEventListener('click', ev => {
+  if (ev.target.id === 'fundo-modal' && performance.now() - (E.abriuEm || 0) < 500) { ev.stopPropagation(); ev.preventDefault(); }
+}, true);
+// 'R$ 1.234,56 incluídos no custo. 🔄 Recalcular…' → só a 1ª frase (o ponto do milhar não corta)
+function primeiraFrase(t) {
+  const m = /^([\s\S]*?\.)(?:\s|$)/.exec(String(t || ''));
+  return m ? m[1] : String(t || '');
+}
+function aoEscape() {
+  if (E.aba === 'notas') { if (E.nSel.size) { E.nSel.clear(); desenharNotas(); } return; }
+  if (E.sel.size) { E.sel.clear(); desenharLista(); }
+}
 
 // ------------------------------------------------------------------ catálogo
 // Recarrega a lista. Se pedirem de novo enquanto uma carga está a caminho, ela dá mais uma volta no fim
@@ -432,7 +534,7 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-vinc'), $('#grade-forn')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn')]) {
     if (!el.offsetParent) continue;
     el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
   }
@@ -463,6 +565,10 @@ function desenharCartoes(lista, vazio) {
 CELULAR.addEventListener('change', () => {
   desenharLista(); if (E.forn) desenharFornecedores(); if (E.vinc) desenharVinculos();
   if (E.vComp && $('#cp-lista')) desenharListaCompras();
+  if (E.notas) desenharNotas();
+  if (E.nAberta && $('#nt-itens')) desenharItensNota();
+  if (E.rc && E.rc.d && $('#rc-res')) desenharRecalculo();
+  if (E.aj && E.aj.d && $('#aj-lista')) desenharAjuste();
 });
 
 // cliques na lista (tabela e cartões)
@@ -507,7 +613,7 @@ $('#grade-cat').addEventListener('keydown', teclaLista);
 $('#cartoes').addEventListener('keydown', teclaLista);
 // depois de redesenhar, o foco volta para o mesmo controle (quem usa o teclado não perde o lugar)
 function focar(seletor) {
-  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #modal ${seletor}`);
+  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-notas ${seletor}, #cartoes-notas ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #modal ${seletor}`);
   if (el) el.focus({preventScroll: true});
 }
 
@@ -1330,6 +1436,7 @@ function recarregarDepoisDoVinculo() {
   const ps = [carregarVinculos()];
   if (E.dados) ps.push(carregarCatalogo());
   if (E.forn) ps.push(carregarFornecedores());
+  if (E.notas) ps.push(carregarNotas());           // 🧾 o vínculo decide se o item da nota está vinculado
   return Promise.all(ps);
 }
 function problemasGraves(v) { return v.problemas.some(p => E.vinc.graves.includes(p)); }
@@ -1512,7 +1619,7 @@ async function abrirVinculo(id, voltar) {
   E.vEd = {id, novo: null, voltar: voltar || null, ids: []};
   const codigo = v.codigo ? `  •  cód. fornecedor ${v.codigo}` : '';
   const cab = `<h3>🔗 Vínculo <span class="suave">#${v.id}</span></h3><div class="vinc-cab">${esc(v.fornecedor)}  •  ${esc(v.descricao)}${esc(codigo)}</div>`;
-  const botaoVoltar = voltar ? '<button class="btn" type="button" id="fv-voltar">⬅️ Voltar ao produto</button>' : '';
+  const botaoVoltar = voltar ? `<button class="btn" type="button" id="fv-voltar">${esc(voltar.rotulo || '⬅️ Voltar ao produto')}</button>` : '';
   if (v.interno) {        // o "vínculo" do custo manual do Catálogo: não muda de produto nem é apagado aqui
     janela(`${cab}<div class="aviso-inativo">Este é o vínculo do CUSTO MANUAL do produto <b>${esc(v.produto)}</b> (o custo cadastrado no Catálogo).
       Ele não muda de produto nem é excluído aqui. Para mudar o custo, abra o produto no Catálogo.</div>
@@ -1639,11 +1746,13 @@ function atualizarPrevia() {
 }
 
 // Envia ao servidor: ele pode perguntar (confirm) ou pedir uma escolha (caixa com as opções)
-async function enviarVinculo(url, corpo) {
+// vivo(): a janela de onde veio o pedido ainda está aberta? Se não está, a pergunta não aparece (nada é gravado).
+async function enviarVinculo(url, corpo, vivo) {
   const confirmar = [];
   corpo = Object.assign({}, corpo);
   for (let i = 0; i < 6; i++) {
     const r = await api('POST', url, Object.assign({}, corpo, {confirmar}));
+    if ((r.perguntas || r.escolha) && vivo && !vivo()) return null;
     if (r.perguntas) {
       for (const q of r.perguntas) { if (!confirm(`${q.titulo}\n\n${q.texto}`)) return null; confirmar.push(q.chave); }
       continue;
@@ -1679,6 +1788,9 @@ function escolherOpcao(q) {
     $('#modal').prepend(caixa);
     $('#modal').scrollTop = 0;
     caixa.querySelectorAll('button').forEach(b => b.onclick = () => { caixa.remove(); resolver(b.dataset.r || null); });
+    // fechou a janela (ou abriu outra) sem escolher: é 'cancelar' (quem espera a resposta não fica preso)
+    const vigia = new MutationObserver(() => { if (!caixa.isConnected) { vigia.disconnect(); resolver(null); } });
+    vigia.observe($('#modal'), {childList: true});
     caixa.querySelector('button').focus();
   });
 }
@@ -1978,5 +2090,821 @@ async function juntarGrupos(gs) {
     falhou(e);
     if (e.status === 409) { await carregarVinculos(); abrirJuntarVinc(); }
   } finally { botoes.forEach(b => { if (b.isConnected) b.disabled = false; }); }
+}
+
+// ================================================================== 🧾 NOTAS (a aba "Importação XML" do programa)
+const API_N = `${API_E}/notas`;
+const N_MOSTRAR = [['todas', 'todas'], ['prontas', '🟢 prontas para salvar'], ['faltam', '🟠 falta vincular'], ['fora', '⚪ não entram no estoque']];
+const N_COR = {pronta: 'n-pronta', pendente: 'n-pendente', incompleta: 'n-pendente', fora: 'n-fora'};
+const IT_ESTADO = {pendente: 'falta vincular', sem_produto: '⚠️ vínculo sem produto do estoque', ignorado: 'comodato/remessa: fica fora',
+  nao_chegou: 'não chegou (conferência do app)', ja_entrou: '✅ já entrou no estoque', devolucao: 'devolução: fica fora'};
+const IT_COR = {pendente: 'it-falta', sem_produto: 'it-orfao', ignorado: 'it-fora', nao_chegou: 'it-fora', ja_entrou: 'it-fora', devolucao: 'it-fora'};
+const COMO_TXT = {ean: 'reconhecido pelo EAN', codigo: 'reconhecido pelo código do fornecedor'};
+// custo por unidade com até 4 casas (6,4912 não vira 6,49 igual ao de antes)
+function rs4(v) {
+  if (v == null) return '—';
+  const n = Number(v);
+  return (n < 0 ? '-R$ ' : 'R$ ') + Math.abs(n).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+// '2026-12-31T14:03-04:00' (hora da loja) -> '31/12 14:03'
+function diaHora(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(s || ''));
+  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : String(s || '');
+}
+function conferenciaTxt(n) {
+  const c = n.conferencia;
+  if (!c) return 'não conferida';
+  return (c.status === 'divergencia' ? 'com divergência' : 'conferida') + (c.por ? ` (${c.por})` : '');
+}
+
+function carregarNotas() {
+  if (E.nCarga) { E.nCargaDeNovo = true; return E.nCarga; }
+  E.nCarga = (async () => {
+    try {
+      do { E.nCargaDeNovo = false; await carregarNotasUmaVez(); } while (E.nCargaDeNovo);
+    } finally { E.nCarga = null; }
+  })();
+  return E.nCarga;
+}
+async function carregarNotasUmaVez() {
+  try {
+    const d = await api('GET', API_N);
+    d.notas.forEach((n, i) => { n._i = i; });     // a ordem do servidor (emissão, fornecedor, número) desempata
+    E.notas = d;
+    E.notaPorChave = new Map(d.notas.map(n => [n.chave, n]));
+    for (const c of [...E.nSel]) if (!E.notaPorChave.has(c)) E.nSel.delete(c);
+    desenharNotas();
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) {
+      $('#total-notas').textContent = ''; $('#info-notas').textContent = ''; $('#ilegiveis-notas').innerHTML = '';
+      $('#grade-notas').innerHTML = $('#cartoes-notas').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" onclick="carregarNotas()">🔄 Tentar de novo</button></div>`;
+    }
+  }
+}
+$('#f-nmostrar').innerHTML = N_MOSTRAR.map(([k, t]) => `<option value="${k}">Mostrar: ${esc(t)}</option>`).join('');
+$('#busca-notas').addEventListener('input', () => { clearTimeout(E._tnBusca); E._tnBusca = setTimeout(() => { E.nBusca = $('#busca-notas').value; desenharNotas(); }, 120); });
+$('#f-nmostrar').onchange = () => { E.nMostrar = $('#f-nmostrar').value; desenharNotas(); };
+$('#btn-natualizar').onclick = () => { status('Lendo a pasta das notas…'); carregarNotas(); };
+
+function grupoNota(n) { return n.cor === 'pronta' ? 'prontas' : n.cor === 'fora' ? 'fora' : 'faltam'; }
+function notasVisiveis() {
+  if (!E.notas) return [];
+  const palavras = semAcento(E.nBusca).split(/\s+/).filter(Boolean);
+  const lista = E.notas.notas.filter(n => {
+    if (E.nMostrar !== 'todas' && grupoNota(n) !== E.nMostrar) return false;
+    if (palavras.length) {
+      const alvo = semAcento(`${n.numero} ${n.fornecedor} ${n.fornecedor_xml} ${n.cnpj} ${cnpjBonito(n.cnpj)} ${n.situacao}`);
+      if (!palavras.every(w => alvo.includes(w))) return false;
+    }
+    return true;
+  });
+  const {col, dir} = E.nOrdem;
+  const chave = {
+    numero: n => Number(n.numero) || 0, fornecedor: n => semAcento(n.fornecedor), emissao: n => n.emissao || '', valor: n => n.valor || 0,
+    itens: n => n.itens, sem: n => n.sem_vinculo, conferencia: n => conferenciaTxt(n), situacao: n => grupoNota(n) + semAcento(n.situacao),
+  }[col] || (n => n.emissao || '');
+  return lista.sort((a, b) => {
+    const x = chave(a), y = chave(b);
+    return (x < y ? -1 : x > y ? 1 : a._i - b._i) * dir;
+  });
+}
+const COLS_N = [['numero', 'NF', 'num'], ['fornecedor', 'Fornecedor', ''], ['emissao', 'Emissão', ''], ['valor', 'Valor', 'num'],
+  ['itens', 'Itens', 'num'], ['sem', 'Sem vínculo', 'num'], ['conferencia', 'Conferência', ''], ['situacao', 'Situação', '']];
+function desenharNotas() {
+  if (!E.notas) return;
+  const d = E.notas, lista = notasVisiveis();
+  E.notasVisiveis = lista;
+  const prontas = d.notas.filter(n => n.cor === 'pronta').length;
+  const bp = $('#btn-nprontas');
+  bp.disabled = !prontas;
+  bp.innerHTML = `💾 <span class="txt">Salvar as prontas</span><span class="curto">Salvar prontas</span> (${prontas})`;
+  $('#total-notas').innerHTML = `<b>${lista.length}</b> de ${d.notas.length} nota(s) esperando para entrar no estoque` +
+    (d.movidas ? ` · ${d.movidas} já lançada(s) saíram da lista` : '');
+  const s = d.sefaz || {}, info = [];
+  if (s.instalado && s.configurado) {
+    info.push(s.rodando ? '🔎 Buscando na SEFAZ agora…' : s.ultima_busca ? `Última busca na SEFAZ: ${diaHora(s.ultima_busca)}.` : 'A busca na SEFAZ ainda não rodou neste servidor.');
+    if (s.proxima && !s.rodando) info.push(`A SEFAZ só deixa buscar de novo a partir de ${diaHora(s.proxima)}.`);
+  } else info.push('Busca automática na SEFAZ: não configurada no servidor (use 📤 Enviar XML).');
+  if (s.aguardando) info.push(`${s.aguardando} nota(s) aguardando a SEFAZ liberar o XML completo.`);
+  $('#info-notas').textContent = info.join(' ');
+  $('#ilegiveis-notas').innerHTML = d.ilegiveis.length ? `<div class="aviso-nota erro">${esc(`⚠️ ${d.ilegiveis.length} arquivo(s) XML com defeito na pasta das notas (não abrem): ` +
+    `${d.ilegiveis.slice(0, 5).join(', ')}${d.ilegiveis.length > 5 ? '…' : ''}.\nPeça o XML de novo ao fornecedor e envie por 📤 Enviar XML.`)}</div>` : '';
+  const vazio = `<div class="vazio">${d.notas.length ? 'Nenhuma nota com estes filtros.' : 'Nenhuma nota nova esperando para entrar no estoque. 👍<br>As notas da SEFAZ aparecem aqui sozinhas; XML que veio por e-mail: 📤 Enviar XML.'}</div>`;
+  if (CELULAR.matches) {
+    $('#grade-notas').innerHTML = '';
+    $('#cartoes-notas').innerHTML = lista.length ? lista.map(n => `<div class="cartao ${N_COR[n.cor] || ''}${E.nSel.has(n.chave) ? ' sel' : ''}" data-chave="${n.chave}" tabindex="0">
+      <label class="ck"><input type="checkbox" data-nck="${n.chave}" aria-label="Marcar a NF ${esc(n.numero)}"${E.nSel.has(n.chave) ? ' checked' : ''}></label>
+      <div class="corpo"><div class="t"><b>NF ${esc(n.numero)} · ${esc(n.fornecedor)}</b><span class="sm">${rs(n.valor)}</span></div>
+      <div class="l">${dataCurta(n.emissao)} · ${n.itens} item(ns)${n.sem_vinculo ? ` · <span class="falta">${n.sem_vinculo} sem vínculo</span>` : ''} · ${esc(conferenciaTxt(n))}</div>
+      <div class="l"><span class="chip${n.cor === 'pendente' || n.cor === 'incompleta' ? ' forte' : ''}">${esc(n.situacao)}</span></div></div></div>`).join('') : vazio;
+  } else {
+    $('#cartoes-notas').innerHTML = '';
+    const todos = lista.length && lista.every(n => E.nSel.has(n.chave));
+    const cab = `<tr><th class="ck"><input type="checkbox" id="nck-todos" aria-label="Marcar todas as exibidas"${todos ? ' checked' : ''}></th>` +
+      COLS_N.map(([c, t, cls]) => `<th class="${cls}"><button type="button" data-nord="${c}" class="${E.nOrdem.col === c ? 'ord' : ''}">${t}${E.nOrdem.col === c ? (E.nOrdem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr>';
+    const linhas = lista.map(n => `<tr data-chave="${n.chave}" tabindex="0" class="${N_COR[n.cor] || ''}${E.nSel.has(n.chave) ? ' sel' : ''}">
+      <td class="ck"><input type="checkbox" data-nck="${n.chave}" aria-label="Marcar a NF ${esc(n.numero)}"${E.nSel.has(n.chave) ? ' checked' : ''}></td>
+      <td class="num">${esc(n.numero)}${n.serie && n.serie !== '1' ? `<span class="sm">/${esc(n.serie)}</span>` : ''}</td>
+      <td class="nome">${esc(n.fornecedor)}${n.fornecedor_novo ? ' <span class="chip forte">novo</span>' : ''}</td>
+      <td>${n.emissao ? dataBR(n.emissao) : '—'}</td><td class="num">${rs(n.valor)}</td><td class="num">${n.itens}</td>
+      <td class="num">${n.sem_vinculo ? `<span class="falta">${n.sem_vinculo}</span>` : '0'}</td><td>${esc(conferenciaTxt(n))}</td>
+      <td>${esc(n.situacao)}</td></tr>`).join('');
+    $('#grade-notas').innerHTML = `<table><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? '' : vazio}`;
+  }
+  atualizarSelbarNotas();
+  ajustarAltura();
+}
+function notasMarcadas() { return [...E.nSel].map(c => E.notaPorChave.get(c)).filter(Boolean); }
+function atualizarSelbarNotas() {
+  const sel = notasMarcadas();
+  $('#selbar-notas').hidden = !sel.length;
+  if (!sel.length) return;
+  $('#nsel-n').textContent = `${sel.length} nota(s) marcada(s)`;
+  const podem = sel.filter(n => n.pode_salvar).length;
+  $('#nsel-salvar').disabled = !podem;
+  $('#nsel-salvar').title = podem ? 'Salva no estoque as notas marcadas que têm itens vinculados' : 'Nenhuma das notas marcadas tem item vinculado para entrar no estoque';
+}
+function cliqueNotas(ev) {
+  const ord = ev.target.closest('[data-nord]');
+  if (ord) {
+    const c = ord.dataset.nord; E.nOrdem = {col: c, dir: E.nOrdem.col === c ? -E.nOrdem.dir : 1};
+    desenharNotas(); return focar(`[data-nord="${c}"]`);
+  }
+  if (ev.target.id === 'nck-todos') {
+    const lista = E.notasVisiveis || [];
+    if (ev.target.checked) lista.forEach(n => E.nSel.add(n.chave)); else lista.forEach(n => E.nSel.delete(n.chave));
+    desenharNotas(); return focar('#nck-todos');
+  }
+  const ck = ev.target.closest('[data-nck]');
+  if (ck) {
+    const c = ck.dataset.nck;
+    if (ck.checked) E.nSel.add(c); else E.nSel.delete(c);
+    desenharNotas(); return focar(`[data-nck="${c}"]`);
+  }
+  if (ev.target.closest('label.ck, td.ck')) return;
+  const l = ev.target.closest('[data-chave]');
+  if (l) abrirNota(l.dataset.chave);
+}
+$('#grade-notas').addEventListener('click', cliqueNotas);
+$('#cartoes-notas').addEventListener('click', cliqueNotas);
+function teclaNotas(ev) {
+  if (ev.key !== 'Enter' || !ev.target.matches('[data-chave]')) return;
+  ev.preventDefault(); abrirNota(ev.target.dataset.chave);
+}
+$('#grade-notas').addEventListener('keydown', teclaNotas);
+$('#cartoes-notas').addEventListener('keydown', teclaNotas);
+$('#nsel-limpar').onclick = () => { E.nSel.clear(); desenharNotas(); };
+$('#nsel-salvar').onclick = () => {
+  const sel = notasMarcadas(), podem = sel.filter(n => n.pode_salvar);
+  if (!podem.length) return alert('Nenhuma das notas marcadas tem item vinculado para entrar no estoque.');
+  if (podem.length < sel.length && !confirm(`${sel.length - podem.length} das notas marcadas não têm nada para entrar no estoque e ficam de fora.\n\nSalvar as outras ${podem.length}?`)) return;
+  salvarNotas(podem);
+};
+$('#nsel-tirar').onclick = () => tirarNotas(notasMarcadas().map(n => n.chave));
+$('#btn-nprontas').onclick = () => {
+  const prontas = (E.notas ? E.notas.notas : []).filter(n => n.cor === 'pronta');
+  if (!prontas.length) return;
+  const nomes = prontas.slice(0, 12).map(n => `  • NF ${n.numero} - ${n.fornecedor} (${rs(n.valor)})`).join('\n') + (prontas.length > 12 ? `\n  … e mais ${prontas.length - 12}` : '');
+  if (!confirm(`Salvar no estoque as ${prontas.length} nota(s) prontas (verdes)?\n\n${nomes}`)) return;
+  salvarNotas(prontas);
+};
+
+// ---------------------------------------------- a nota aberta (itens)
+async function abrirNota(chave, focarPendente) {
+  const seq = E.nAbrir = (E.nAbrir || 0) + 1, marca = marcaJanela();   // clique duplo / outra nota clicada: vale a última
+  let n;
+  try { n = await api('GET', `${API_N}/nota/${encodeURIComponent(chave)}`); }
+  catch (e) {
+    if (seq !== E.nAbrir) return;
+    falhou(e);
+    if (e.status === 404 || e.status === 409 || e.status === 422) { if (marcaJanela() === marca) fecharModal(); carregarNotas(); }
+    return;
+  }
+  if (seq !== E.nAbrir || marcaJanela() !== marca) return;     // abriu outra janela (ou fechou) enquanto carregava
+  mostrarNota(n, focarPendente);
+}
+function voltarNota(chave) { return Object.assign(() => abrirNota(chave, true), {rotulo: '⬅️ Voltar à nota'}); }
+function mostrarNota(n, focarPendente) {
+  E.nAberta = n;
+  const cor = {pronta: 'ok', pendente: 'muda', incompleta: 'muda', fora: 'cinza'}[n.cor] || 'cinza';
+  const pend = n.itens.filter(i => i.estado === 'pendente' || i.estado === 'sem_produto').length;
+  const porque = n.devolucao ? 'Nota de devolução: não entra no estoque' : n.cor === 'fora' ? 'Nada desta nota entra no estoque' : 'Vincule pelo menos um item primeiro';
+  janela(`<h3>🧾 NF ${esc(n.numero)}${n.serie ? ` <span class="suave">série ${esc(n.serie)}</span>` : ''}</h3>
+    <div class="vinc-cab">${esc(n.fornecedor)}${n.fornecedor_novo ? ' <span class="chip forte">fornecedor novo</span>' : ''}  •  CNPJ ${esc(cnpjBonito(n.cnpj))}  •  emissão ${n.emissao ? dataBR(n.emissao) : '—'}  •  ${rs(n.valor)}${n.valor_fora ? `  •  fora do estoque ${rs(n.valor_fora)}` : ''}  •  ${esc(conferenciaTxt(n))}</div>
+    <div class="prod-atual ${cor}" id="nt-sit">${esc(n.situacao)}${n.na_lista ? '' : '  (esta nota já saiu da lista)'}</div>
+    ${n.avisos.length ? `<div class="avisos-nota">${n.avisos.map(a => `<div class="aviso-nota ${esc(a.tipo)}">${esc(a.texto)}</div>`).join('')}</div>` : ''}
+    <div id="nt-itens" style="margin-top:8px"></div>
+    ${pend && n.na_lista ? `<div class="sm" style="margin-top:6px">Vincule os itens em laranja (🔗 Vincular): diga qual produto do estoque é cada um e quantas unidades vêm na embalagem. Depois clique em 💾 ${n.completar ? 'Completar a nota no estoque' : 'Salvar no estoque'}.</div>` : ''}
+    <div class="acoes-ficha" style="margin-top:10px">
+      ${n.na_lista ? `<button class="btn prim" type="button" id="nt-salvar"${n.pode_salvar ? '' : ` disabled title="${esc(porque)}"`}>💾 ${n.completar ? 'Completar a nota no estoque' : 'Salvar no estoque'}</button>` : ''}
+      <a class="btn" href="/api/compras/recebimentos/${encodeURIComponent(n.chave_xml || n.chave)}/danfe" target="_blank" rel="noopener" title="O PDF da nota (DANFE), montado do XML">📄 DANFE</a>
+      <span class="dir">${n.na_lista ? '<button class="btn" type="button" id="nt-tirar" title="Para nota que JÁ está no estoque (lançada de outro jeito) ou que não é compra">🗂️ Tirar da lista</button>' : ''}</span>
+    </div>`, () => { E.nAberta = null; }, 'largo');
+  desenharItensNota();
+  const bs = $('#nt-salvar');
+  if (bs) bs.onclick = () => salvarNotas([n]);
+  const bt = $('#nt-tirar');
+  if (bt) bt.onclick = () => tirarNotas([n.chave]);
+  if (focarPendente) {
+    const b = $('#nt-itens [data-vincular]') || $('#nt-salvar:not([disabled])');
+    if (b) { b.focus(); if (b.scrollIntoView) b.scrollIntoView({block: 'nearest'}); }
+  }
+}
+function qtdNotaTxt(it) {
+  const u = it.unidade || '';
+  if (it.estado !== 'ignorado' && Math.abs(it.qtd - it.qtd_nota) > 1e-9) return `chegou ${qtd(it.qtd)} de ${qtd(it.qtd_nota)} ${u}`;
+  return `${qtd(it.qtd_nota)} ${u}`;
+}
+function custoNotaTxt(it) { return it.tipo === 'bonificacao' ? '🎁 bonificação' : rs4(it.custo); }
+function produtoItemHtml(it) {
+  const v = it.vinculo;
+  if (it.estado === 'vinculado') {
+    return `${esc(v.produto)}${v.inativo ? ' <span class="chip">💤 inativo: volta a ser ativo</span>' : ''}${COMO_TXT[v.como] ? ` <span class="chip">${COMO_TXT[v.como]}</span>` : ''}`;
+  }
+  if (it.estado === 'pendente') return '<span class="falta">falta vincular</span>';
+  return `<span class="${it.estado === 'sem_produto' ? 'falta' : 'sm'}">${esc(IT_ESTADO[it.estado] || it.estado)}</span>`;
+}
+function botaoItem(it, n) {
+  if (!n.na_lista) return '';
+  if (it.estado === 'pendente') return `<button class="btn prim" type="button" data-vincular="${it.n}">🔗 Vincular</button>`;
+  if (it.estado === 'sem_produto') return `<button class="btn prim" type="button" data-arrumar="${it.vinculo.id}">🔗 Arrumar o vínculo</button>`;
+  if (it.estado === 'vinculado') return `<button class="btn" type="button" data-arrumar="${it.vinculo.id}" title="Abrir o vínculo: trocar o produto ou o Qtd/Cx">✏️</button>`;
+  return '';
+}
+function desenharItensNota() {
+  const n = E.nAberta, el = $('#nt-itens');
+  if (!n || !el) return;
+  const entra = it => it.estado === 'vinculado' ? `${qtd(it.qtd_estoque)} ${esc(it.vinculo.unidade || '')}` : '—';
+  const custoUn = it => it.estado !== 'vinculado' ? '—' : it.tipo === 'bonificacao' ? 'custo zero' : rs4(it.custo_estoque);
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="it-cartoes">${n.itens.map(it => `<div class="cartao ${IT_COR[it.estado] || ''}">
+      <div class="corpo"><div class="t"><b>${esc(it.descricao)}</b><span class="sm">item ${it.n}</span></div>
+      <div class="l">${esc(qtdNotaTxt(it))} a ${custoNotaTxt(it)}${it.cprod ? ' · cód. ' + esc(it.cprod) : ''}${it.ean ? ' · EAN ' + esc(it.ean) : ''}</div>
+      <div class="l">→ ${produtoItemHtml(it)}</div>
+      ${it.estado === 'vinculado' ? `<div class="l">Qtd/Cx ${esc(it.vinculo.fator_txt)} → entra ${entra(it)} a ${custoUn(it)}</div>` : ''}
+      ${botaoItem(it, n) ? `<div>${botaoItem(it, n)}</div>` : ''}</div></div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem" style="max-height:46vh"><table class="grade"><thead><tr><th class="num">#</th><th>Como vem na nota</th>
+      <th class="num">Qtd na nota</th><th class="num">Custo (nota)</th><th>Produto do estoque</th><th class="num">Qtd/Cx</th>
+      <th class="num">Entra no estoque</th><th class="num">Custo/unid.</th><th></th></tr></thead><tbody>${n.itens.map(it => `<tr class="${IT_COR[it.estado] || ''}">
+      <td class="num">${it.n}</td><td class="desc">${esc(it.descricao)}<div class="sm">${[it.cprod ? 'cód. ' + esc(it.cprod) : '', it.ean ? 'EAN ' + esc(it.ean) : ''].filter(Boolean).join(' · ')}</div></td>
+      <td class="num">${esc(qtdNotaTxt(it))}</td><td class="num">${custoNotaTxt(it)}</td><td class="prod">${produtoItemHtml(it)}</td>
+      <td class="num">${it.estado === 'vinculado' ? esc(it.vinculo.fator_txt) : '—'}</td><td class="num">${entra(it)}</td><td class="num">${custoUn(it)}</td>
+      <td class="bt-item">${botaoItem(it, n)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  el.onclick = async ev => {
+    const bv = ev.target.closest('[data-vincular]');
+    if (bv) return abrirVincularItem(n.chave, +bv.dataset.vincular);
+    const ba = ev.target.closest('[data-arrumar]');
+    if (ba) {
+      const vid = +ba.dataset.arrumar, marca = marcaJanela();
+      if (!E.vinc || E.vCarga || !E.vincPorId.has(vid)) {
+        await carregarVinculos();
+        if (marcaJanela() !== marca) return;          // fechou a nota enquanto carregava
+      }
+      abrirVinculo(vid, voltarNota(n.chave));
+    }
+  };
+}
+// 409 = a nota mudou (outra tela, o programa do PC ou o app): mostra de novo; 404 = saiu da lista.
+// vivo(): a janela do pedido ainda está aberta (se o usuário já foi para outra, ela não é trocada).
+function erroNota(e, chave, vivo) {
+  falhou(e);
+  const aqui = !vivo || vivo();
+  if (e.status === 409) { carregarNotas(); if (aqui) abrirNota(chave); }
+  else if (e.status === 404) { if (aqui) fecharModal(); carregarNotas(); }
+}
+
+// ---------------------------------------------- 🔗 vincular um item da nota (DE/PARA)
+async function abrirVincularItem(chave, nItem) {
+  const n = E.nAberta, it = n && n.itens.find(i => i.n === nItem);
+  if (!it) return;
+  if (!E.vinc || E.vCarga) {
+    const marca = marcaJanela();
+    status('Carregando os produtos do estoque…');
+    await carregarVinculos();
+    if ($('#status').textContent.startsWith('Carregando os produtos')) $('#status').hidden = true;
+    if (marcaJanela() !== marca || E.nAberta !== n) return;    // fechou a nota (ou abriu outra janela) enquanto carregava
+  }
+  if (!E.vinc) return alert('Não consegui carregar os produtos agora. Tente de novo em alguns segundos.');
+  E.nVi = {chave, n: nItem, it, nota: n, pid: null, ids: []};
+  const dica = it.dica;
+  janela(`<h3>🔗 Vincular item da nota</h3>
+    <div class="vinc-cab">NF ${esc(n.numero)}  •  ${esc(n.fornecedor)}${n.fornecedor_novo ? ' <span class="chip forte">fornecedor novo: é cadastrado agora</span>' : ''}</div>
+    <div class="info-custo">Como vem na nota: <b>${esc(it.descricao)}</b><br>${esc(qtdNotaTxt(it))} a ${custoNotaTxt(it)} cada${it.cprod ? ' · cód. ' + esc(it.cprod) : ''}${it.ean ? ' · EAN ' + esc(it.ean) : ''}</div>
+    <form id="f-vi" class="form" autocomplete="off" style="margin-top:10px">
+      <div class="prod-atual falta" id="vi-atual"></div>
+      <label>Produto do estoque: digite parte do nome, o EAN ou o ID e escolha na lista
+        <input type="search" id="vi-busca" placeholder="🔎 nome, EAN ou ID do produto" enterkeyhint="search"></label>
+      <div class="lista-prod" id="vi-lista" aria-label="Produtos do estoque"></div>
+      <div class="dupla">
+        <label>Unidades por embalagem (Qtd/Cx): quantas unidades do estoque vêm em 1 ${esc(it.unidade || 'embalagem')} da nota
+          <input id="vi-fator" inputmode="decimal" value="1"></label>
+        <label>EAN (código de barras) <input id="vi-ean" inputmode="numeric" maxlength="20" value="${esc(it.ean)}"></label>
+      </div>
+      ${dica ? `<div class="ajuda"><span>💡 ${esc(dica.texto)}. Se você conta este produto em ${esc(dica.unidade)}, o Qtd/Cx é ${esc(dica.fator)}.</span><button type="button" class="btn" id="vi-dica">Usar ${esc(dica.fator)}</button></div>` : ''}
+      <div class="previa" id="vi-previa" aria-live="polite"></div>
+      <div class="acoes-ficha">
+        <button class="btn prim" type="submit" id="vi-ok">✅ Vincular</button>
+        <button class="btn" type="button" id="vi-novo" title="Cria o produto no estoque (nome sugerido a partir da nota) e já vincula">➕ Criar produto novo</button>
+        <span class="dir"><button class="btn" type="button" id="vi-voltar">⬅️ Voltar à nota</button></span>
+      </div>
+    </form>`, () => { E.nVi = null; E.nAberta = null; }, 'largo');
+  mostrarEscolhidoVi(); preencherListaVi(); previaVi();
+  $('#vi-busca').addEventListener('input', () => { clearTimeout(E._tvi); E._tvi = setTimeout(preencherListaVi, 100); });
+  $('#vi-busca').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!$('#vi-busca').value.trim()) return;
+      clearTimeout(E._tvi); preencherListaVi();
+      if (E.nVi.ids.length) escolherVi(E.nVi.ids[0]);
+    } else if (ev.key === 'ArrowDown') {
+      const b = $('#vi-lista [data-pid]');
+      if (b) { ev.preventDefault(); b.focus(); }
+    }
+  });
+  $('#vi-lista').onclick = ev => { const b = ev.target.closest('[data-pid]'); if (b) escolherVi(+b.dataset.pid); };
+  $('#vi-lista').addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const bs = [...$('#vi-lista').querySelectorAll('[data-pid]')], i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    if (ev.key === 'ArrowUp' && i === 0) return $('#vi-busca').focus();
+    bs[Math.min(bs.length - 1, Math.max(0, i + (ev.key === 'ArrowDown' ? 1 : -1)))].focus();
+  });
+  $('#vi-fator').addEventListener('input', previaVi);
+  const bd = $('#vi-dica');
+  if (bd) bd.onclick = () => { $('#vi-fator').value = dica.fator; previaVi(); $('#vi-ok').focus(); };
+  $('#f-vi').onsubmit = confirmarVi;
+  $('#vi-novo').onclick = () => abrirCriarProdutoVi();
+  $('#vi-voltar').onclick = () => abrirNota(chave, true);
+  $('#vi-busca').focus();
+}
+function mostrarEscolhidoVi() {
+  const vi = E.nVi, el = $('#vi-atual');
+  if (!vi || !el) return;
+  if (vi.pid == null) { el.className = 'prod-atual falta'; el.textContent = 'Escolha abaixo o produto do estoque (ou ➕ crie um novo).'; return; }
+  el.className = 'prod-atual muda';
+  el.innerHTML = `<span>Vai vincular a:  ${esc(textoProduto(vi.pid))}</span><button type="button" id="vi-troca">↩️ trocar</button>`;
+  $('#vi-troca').onclick = () => { vi.pid = null; mostrarEscolhidoVi(); preencherListaVi(); previaVi(); $('#vi-busca').focus(); };
+}
+function preencherListaVi() {
+  const vi = E.nVi, el = $('#vi-lista');
+  if (!vi || !el) return;
+  const termo = $('#vi-busca').value.trim();
+  const op = (pid, rotulo) => `<button type="button" data-pid="${pid}">${rotulo ? `<span class="sug">${esc(rotulo)}</span> ` : ''}${esc(textoProduto(pid))}${pid === vi.pid ? ' <b>(escolhido)</b>' : ''}</button>`;
+  let html;
+  if (termo) {
+    vi.ids = buscarProdutos(termo);
+    html = vi.ids.map(pid => op(pid, '')).join('') || "<div class=\"msg\">Nenhum produto encontrado. Se ele ainda não existe, use '➕ Criar produto novo'.</div>";
+  } else {
+    const sug = sugestoesVinc({ean: vi.it.ean, nome_limpo: vi.it.nome_limpo, descricao: vi.it.descricao});
+    vi.ids = sug.map(x => x[0]);
+    html = sug.map(([pid, motivo]) => op(pid, `Sugestão (${motivo}):`)).join('') || '<div class="msg">Digite acima para procurar o produto certo.</div>';
+  }
+  el.innerHTML = html;
+}
+function escolherVi(pid) {
+  E.nVi.pid = pid;
+  $('#vi-busca').value = '';
+  mostrarEscolhidoVi(); preencherListaVi(); previaVi();
+  const f = $('#vi-fator'); f.focus(); f.select();
+}
+function previaVi() {
+  const vi = E.nVi, el = $('#vi-previa');
+  if (!vi || !el) return;
+  const it = vi.it, f = r4(lerNum($('#vi-fator').value));
+  if (!f || f <= 0) { el.className = 'previa erro'; el.textContent = "⚠️ Digite um número maior que zero em 'Unidades por embalagem' (ex: 12)."; return; }
+  const p = vi.pid != null ? E.prodPorId.get(vi.pid) : null, un = p ? p.unidade : 'unidade(s)';
+  let t = `Vai entrar no estoque: ${qtd(it.qtd)} ${it.unidade || 'emb.'} × ${fatorTxt(f)} = ${qtd(it.qtd * f)} ${un}` +
+    (it.tipo === 'bonificacao' ? ' com custo zero (bonificação).' : ` a ${rs4(it.custo / f)} cada.`);
+  if (!p) t += '\nEscolha o produto do estoque na lista.';
+  el.className = 'previa'; el.textContent = t;
+}
+async function confirmarVi(ev) {
+  ev.preventDefault();
+  const vi = E.nVi;
+  if (!vi || vi.enviando) return;
+  if (vi.pid == null) { alert('Escolha o produto do estoque na lista (digite parte do nome na busca).'); $('#vi-busca').focus(); return; }
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.nVi === vi;
+  vi.enviando = true; $('#vi-ok').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_N}/nota/${encodeURIComponent(vi.chave)}/itens/${vi.n}/vincular`,
+                                  {produto_id: vi.pid, fator: $('#vi-fator').value, ean: $('#vi-ean').value}, vivo);
+    if (!r) return;
+    depoisDoVinculoNaNota(r, vivo());
+  } catch (e) { erroNota(e, vi.chave, vivo); }
+  finally { vi.enviando = false; const b = $('#vi-ok'); if (b && vivo()) b.disabled = false; }
+}
+// aqui = a janela do vínculo ainda está aberta: volta à nota. Senão (o usuário já está em outra), só avisa.
+function depoisDoVinculoNaNota(r, aqui) {
+  status(r.mensagem);
+  recarregarDepoisDoVinculo();          // vínculos, catálogo, fornecedores e a lista de notas
+  if (aqui) mostrarNota(r.nota, true);  // volta à nota, já no próximo item que falta
+}
+function abrirCriarProdutoVi() {
+  const vi = E.nVi, it = vi.it;
+  tirarCaixa();
+  const caixa = document.createElement('div');
+  caixa.className = 'escolha';
+  caixa.innerHTML = `<b>➕ Criar produto novo no estoque</b>
+    <div class="mini">A partir de '${esc(it.descricao)}'. Ele já fica vinculado a este item da nota (com o Qtd/Cx e o EAN digitados embaixo).</div>
+    <div class="form">
+      <label>Nome do produto novo <input id="fc-nome" maxlength="200" value="${esc(it.nome_limpo || it.descricao)}"></label>
+      <div class="dupla"><label>Unidade (como você conta) <input id="fc-un" maxlength="10" list="lista-unidades" value="UN"></label>
+        <label>Categoria <select id="fc-cat">${opcoesCategoria('Geral')}</select></label></div>
+    </div>
+    <div class="bts"><button type="button" class="btn prim" id="fc-criar">➕ Criar e vincular</button><button type="button" class="btn" id="fc-voltar">Voltar</button></div>`;
+  $('#modal').prepend(caixa);
+  $('#modal').scrollTop = 0;
+  $('#fc-un').addEventListener('input', e => { const s = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(s, s); });
+  $('#fc-voltar').onclick = () => caixa.remove();
+  $('#fc-nome').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#fc-criar').click(); } });
+  $('#fc-criar').onclick = async () => {
+    if (vi.enviando) return;
+    const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.nVi === vi;
+    vi.enviando = true; $('#fc-criar').disabled = true;
+    try {
+      const r = await enviarVinculo(`${API_N}/nota/${encodeURIComponent(vi.chave)}/itens/${vi.n}/produto-novo`, {nome: $('#fc-nome').value,
+        unidade: $('#fc-un').value, categoria: $('#fc-cat').value, fator: $('#vi-fator').value, ean: $('#vi-ean').value}, vivo);
+      if (!r) return;
+      depoisDoVinculoNaNota(r, vivo());
+    } catch (e) { erroNota(e, vi.chave, vivo); }
+    finally { vi.enviando = false; const b = $('#fc-criar'); if (b && vivo()) b.disabled = false; }
+  };
+  const nome = $('#fc-nome'); nome.focus(); nome.select();
+}
+
+// ---------------------------------------------- 💾 salvar no estoque / 🗂️ tirar da lista
+async function salvarNotas(lista) {
+  if (E.nSalvando) return;                    // clique duplo / Enter duas vezes: um salvamento de cada vez
+  E.nSalvando = true;
+  try { await salvarNotasAgora(lista); } finally { E.nSalvando = false; }
+}
+async function salvarNotasAgora(lista) {
+  const umaSo = lista.length === 1;
+  janela(`<h3>💾 Salvar no estoque</h3><div id="sv-corpo" class="sm">Salvando ${lista.length} nota(s) no estoque…</div>`, null, 'estreito');
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca;
+  let r;
+  try { r = await enviarVinculo(`${API_N}/salvar`, {notas: lista.map(n => ({chave: n.chave, assinatura: n.assinatura}))}, vivo); }
+  catch (e) {
+    falhou(e);
+    carregarNotas();
+    if (!vivo()) return;                      // já está em outra janela: não troca
+    if (e.status === 409 && umaSo) abrirNota(lista[0].chave); else fecharModal();
+    return;
+  }
+  if (!r) { if (vivo()) { if (umaSo) abrirNota(lista[0].chave); else fecharModal(); } return; }   // cancelou
+  (r.salvas || []).forEach(s => E.nSel.delete(s.chave));     // as que não foram salvas continuam marcadas
+  carregarNotas();
+  if (E.dados) carregarCatalogo();          // custo, última compra e os produtos que voltaram a ser ativos
+  if (E.vinc) carregarVinculos();
+  if (vivo() || $('#fundo-modal').hidden) mostrarResultadoSalvar(r);
+  else status(r.mensagem.split('\n')[0], r.falhas.length ? 'aviso' : '');
+}
+function mostrarResultadoSalvar(r) {
+  const como = s => s.fechou ? ': nenhum item novo (o que faltava não chegou): a nota foi fechada'
+    : `: ${s.itens} item(ns)${s.completou ? ' (a nota foi completada)' : ''}`;
+  const salvas = r.salvas.map(s => `<li>NF ${esc(s.numero)} - ${esc(s.fornecedor)}${como(s)}${s.faltam ? ` · <b>faltam ${s.faltam} item(ns)</b>: a nota continua na lista` : ''}</li>`).join('');
+  const falhas = r.falhas.map(f => `<li>NF ${esc(f.numero)} - ${esc(f.fornecedor)}: ${esc(f.motivo)}</li>`).join('');
+  const aum = r.aumentos.length ? `<div class="ajuda" style="display:block;margin-top:8px"><b>📈 ${r.aumentos.length + r.mais_aumentos} produto(s) ficaram ${r.limite_pct}% ou mais caros do que na compra anterior:</b>
+      <ul class="res-lista">${r.aumentos.map(a => `<li>${esc(a)}</li>`).join('')}${r.mais_aumentos ? `<li>… e mais ${r.mais_aumentos} produto(s).</li>` : ''}</ul>
+      <div class="mini" style="margin-top:4px">Se algum aumento parecer exagerado, confira o Qtd/Cx do vínculo (aba 🔗 Vínculos).</div></div>` : '';
+  const caixa = r.salvas.length ? 'ok-box' : r.falhas.length ? 'aviso-nota erro' : 'aviso-nota info';
+  janela(`<h3>💾 Salvar no estoque</h3>
+    <div class="${caixa}">${esc(r.mensagem)}</div>
+    ${salvas ? `<ul class="res-lista">${salvas}</ul>` : ''}
+    ${falhas ? `<div class="aviso-nota erro" style="margin-top:8px"><b>Não foram salvas:</b><ul class="res-lista">${falhas}</ul></div>` : ''}
+    ${aum}`, null, 'estreito');
+  status(r.mensagem.split('\n')[0], r.falhas.length ? 'aviso' : '');
+}
+async function tirarNotas(chaves) {
+  if (!chaves.length || E.nTirando) return;   // clique duplo: uma pergunta só
+  E.nTirando = true;
+  const marca = marcaJanela();
+  try {
+    const r = await comPerguntas(`${API_N}/tirar`, {chaves});
+    if (!r) return;
+    status(r.mensagem);
+    chaves.forEach(c => E.nSel.delete(c));
+    if (marcaJanela() === marca) fecharModal();
+    carregarNotas();
+  } catch (e) { falhou(e); if (e.status === 409) { if (marcaJanela() === marca) fecharModal(); carregarNotas(); } }
+  finally { E.nTirando = false; }
+}
+
+// ---------------------------------------------- 📤 enviar XML (e-mail, site do fornecedor)
+$('#btn-nenviar').onclick = () => $('#arq-xml').click();
+$('#arq-xml').onchange = ev => {
+  const arqs = [...ev.target.files];
+  ev.target.value = '';
+  if (arqs.length) enviarArquivos(arqs);
+};
+function lerBase64(f) {
+  return new Promise((ok, erro) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = () => erro(r.error || new Error('Não consegui ler o arquivo.'));
+    r.readAsDataURL(f);
+  });
+}
+const ICONE_ENVIO = {nova: '✅', ja_tinha: 'ℹ️', no_estoque: '🗂️', devolucao: '↩️', invalido: '❌'};
+async function enviarArquivos(arqs) {
+  const MAX = 3 * 1024 * 1024, res = [], fila = [];
+  for (const f of arqs) {
+    if (!/\.(xml|txt)$/i.test(f.name)) res.push({nome: f.name, situacao: 'invalido', texto: 'não é um arquivo XML (.xml).'});
+    else if (f.size > MAX) res.push({nome: f.name, situacao: 'invalido', texto: 'arquivo grande demais para ser uma nota fiscal (máximo 3 MB).'});
+    else fila.push(f);
+  }
+  janela(`<h3>📤 Enviar XML das notas</h3><div id="up-corpo" class="sm">Enviando ${fila.length} arquivo(s)…</div>`, null, 'estreito');
+  let lote = [], bytes = 0, enviados = 0, erro = null;
+  const mandar = async () => {
+    if (!lote.length) return;
+    const r = await api('POST', `${API_N}/enviar`, {arquivos: lote});
+    res.push(...r.resultados);
+    enviados += lote.length; lote = []; bytes = 0;
+    const el = $('#up-corpo');
+    if (el) el.textContent = `Enviando… ${enviados} de ${fila.length} arquivo(s).`;
+  };
+  try {
+    for (const f of fila) {
+      if (lote.length >= 10 || (lote.length && bytes + f.size > 4 * 1024 * 1024)) await mandar();
+      lote.push({nome: f.name, conteudo: await lerBase64(f)}); bytes += f.size;
+    }
+    await mandar();
+  } catch (e) { erro = e; }
+  const novas = res.filter(r => r.situacao === 'nova').length;
+  const el = $('#up-corpo');
+  if (el) {
+    el.className = '';
+    el.innerHTML = `${erro ? `<div class="aviso-nota erro">${esc(erro.message)}${fila.length - enviados ? `\n${fila.length - enviados} arquivo(s) não foram enviados: tente de novo.` : ''}</div>` : ''}
+      <div class="${novas ? 'ok-box' : 'aviso-nota info'}">${novas ? `${novas} nota(s) nova(s) entraram na lista.` : 'Nenhuma nota nova entrou na lista.'}</div>
+      <ul class="res-lista">${res.map(r => `<li>${ICONE_ENVIO[r.situacao] || '•'} <b>${esc(r.nome)}</b>${r.numero ? ` (NF ${esc(r.numero)}${r.fornecedor ? ' - ' + esc(r.fornecedor) : ''})` : ''}: ${esc(r.texto)}</li>`).join('')}</ul>`;
+  }
+  if (erro && !el) falhou(erro);
+  carregarNotas();
+}
+
+// ---------------------------------------------- 🔎 buscar na SEFAZ agora (roda no servidor; a página acompanha)
+$('#btn-nsefaz').onclick = buscarSefaz;
+async function buscarSefaz() {
+  const bt = $('#btn-nsefaz');
+  if (bt.disabled) return;
+  if (E.nSefaz) return janelaSefaz();        // já está buscando: só mostra de novo
+  bt.disabled = true;
+  let r;
+  try { r = await api('POST', `${API_N}/buscar-sefaz`, {}); } catch (e) { return falhou(e); } finally { bt.disabled = false; }
+  E.nSefaz = r.id;
+  janelaSefaz();
+  acompanharSefaz(r.id);
+}
+function janelaSefaz() {
+  janela(`<h3>🔎 Buscar na SEFAZ</h3><div id="sf-corpo" class="aviso-nota info">${esc('Buscando as notas novas da loja na SEFAZ… pode levar alguns minutos.\nPode fechar esta janela: o aviso aparece quando terminar.')}</div>`, null, 'estreito');
+}
+async function acompanharSefaz(id) {
+  const meu = E.sfVolta = (E.sfVolta || 0) + 1;   // um acompanhamento só por vez
+  let erros = 0;
+  while (E.nSefaz === id && E.sfVolta === meu) {
+    await new Promise(ok => setTimeout(ok, 2000));
+    if (E.nSefaz !== id || E.sfVolta !== meu) return;
+    let r;
+    try { r = await api('GET', `${API_N}/buscar-sefaz?id=${encodeURIComponent(id)}`); erros = 0; }
+    catch (e) {
+      if (e.status === 401 || e.status === 403 || ++erros >= 15) {
+        E.nSefaz = null;
+        const t = e.status === 401 || e.status === 403 ? 'A busca na SEFAZ continua no servidor: entre de novo e atualize a lista para ver as notas novas.'
+          : 'Não consegui acompanhar a busca na SEFAZ (o servidor não respondeu). Ela continua no servidor: atualize a lista daqui a alguns minutos.';
+        const el = $('#sf-corpo');
+        if (el) { el.className = 'aviso-nota erro'; el.textContent = t; } else status(t, 'aviso');
+        return;
+      }
+      continue;
+    }
+    if (r.rodando) continue;
+    E.nSefaz = null;
+    const texto = r.texto || 'A busca na SEFAZ terminou: veja a lista de notas.';
+    const el = $('#sf-corpo');
+    if (el) { el.className = 'aviso-nota ' + (!r.texto ? 'info' : r.ok ? 'ok' : 'erro'); el.textContent = texto; }
+    else status(texto.split('\n')[0], r.texto && !r.ok ? 'aviso' : '');
+    carregarNotas();
+  }
+}
+
+// ---------------------------------------------- 🧾 recalcular custos de notas já salvas (com o XML)
+$('#btn-nrecalc').onclick = abrirRecalcular;
+function abrirRecalcular() {
+  const desde = lerLocal('gb_estoque_recalc', '12m');
+  E.rc = {desde, d: null, sel: new Set(), fora: new Set(), seq: 0, gravando: false};   // fora: os que o usuário desmarcou
+  janela(`<h3>🧾 Recalcular custos de notas já salvas</h3>
+    <div class="sm">Confere as notas que JÁ ESTÃO no estoque com o XML delas (a pasta da SEFAZ). ST, FCP-ST, frete e outras despesas que vinham
+      só no TOTAL da nota e ficaram fora do custo aparecem aqui com o custo certo. Nada é gravado até você clicar em ✅ Gravar.</div>
+    <div class="acoes-ficha" style="margin:8px 0;align-items:center">
+      <label class="mini">Período: <select id="rc-desde">${[['3m', 'notas dos últimos 3 meses'], ['12m', 'notas dos últimos 12 meses'], ['tudo', 'todas as datas']]
+        .map(([k, t]) => `<option value="${k}"${k === desde ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <button class="btn" type="button" id="rc-conferir">🔎 Conferir de novo</button></div>
+    <div id="rc-res"></div>`, () => { E.rc = null; }, 'largo');
+  $('#rc-desde').onchange = () => { gravarLocal('gb_estoque_recalc', $('#rc-desde').value); conferirRecalculo(); };
+  $('#rc-conferir').onclick = () => conferirRecalculo();
+  conferirRecalculo();
+}
+async function conferirRecalculo(aviso) {
+  const rc = E.rc;
+  if (!rc || !$('#rc-res')) return;
+  const desde = $('#rc-desde').value, seq = rc.seq = rc.seq + 1;
+  rc.d = null;
+  $('#rc-res').innerHTML = '<div class="sm">Lendo os XMLs e conferindo as notas…</div>';
+  let d;
+  try { d = await api('POST', `${API_N}/recalcular`, {desde}); }
+  catch (e) { if ($('#rc-res') && E.rc === rc && rc.seq === seq) $('#rc-res').innerHTML = `<div class="aviso-nota erro">${esc(e.message)}</div>`; return; }
+  if (E.rc !== rc || rc.seq !== seq || !$('#rc-res')) return;   // fechou, trocou de período ou pediu de novo enquanto lia
+  rc.d = d; rc.desde = desde; rc.sel = new Set(d.itens.map(i => i.id).filter(id => !rc.fora.has(id))); rc.aviso = aviso || '';
+  desenharRecalculo();
+}
+function desenharRecalculo() {
+  const rc = E.rc, d = rc && rc.d, el = $('#rc-res');
+  if (!d || !el) return;
+  const cab = `${rc.aviso ? `<div class="ok-box">${esc(rc.aviso)}</div>` : ''}<div><b>${esc(d.titulo)}</b></div><div class="sm">${esc(d.info)}</div>`;
+  if (!d.itens.length) { el.innerHTML = cab; return; }
+  const total = d.itens.filter(i => rc.sel.has(i.id)).reduce((s, i) => s + i.diferenca, 0);
+  const todos = d.itens.every(i => rc.sel.has(i.id));
+  const conf = i => i.conferida ? ' <span class="chip" title="A nota foi conferida no app: o custo é o da quantidade que chegou">📦 conferida</span>' : '';
+  const dif = v => (v >= 0 ? '+' : '') + rs(v);
+  const lista = CELULAR.matches ? `<div class="it-cartoes">${d.itens.map(i => `<label class="cartao" style="grid-template-columns:28px minmax(0,1fr);padding-left:6px">
+      <span class="ck"><input type="checkbox" data-rc="${i.id}"${rc.sel.has(i.id) ? ' checked' : ''}${rc.gravando ? ' disabled' : ''}></span>
+      <span class="corpo"><span class="t"><b>NF ${esc(i.nf)} · ${esc(i.fornecedor)}</b><span class="sm">${i.data ? dataCurta(i.data) : ''}</span></span>
+      <span class="l" style="display:block">${esc(i.descricao)}${conf(i)}</span>
+      <span class="l" style="display:block">${qtd(i.qtd)} × ${rs4(i.atual)} → <b>${rs4(i.novo)}</b> (${dif(i.diferenca)})</span></span></label>`).join('')}</div>`
+    : `<div class="tabela-rolagem" style="max-height:50vh"><table class="grade"><thead><tr><th class="ck"><input type="checkbox" id="rc-todos" aria-label="Marcar todos"${todos ? ' checked' : ''}${rc.gravando ? ' disabled' : ''}></th>
+      <th>NF</th><th>Data</th><th>Fornecedor</th><th>Item na nota</th><th class="num">Qtd</th><th class="num">Custo atual/unid.</th>
+      <th class="num">Custo novo/unid.</th><th class="num">Diferença</th></tr></thead><tbody>${d.itens.map(i => `<tr>
+      <td class="ck"><input type="checkbox" data-rc="${i.id}" aria-label="Marcar"${rc.sel.has(i.id) ? ' checked' : ''}${rc.gravando ? ' disabled' : ''}></td><td>${esc(i.nf)}</td>
+      <td>${i.data ? dataBR(i.data) : '—'}</td><td>${esc(i.fornecedor)}</td><td class="desc">${esc(i.descricao)}${conf(i)}</td>
+      <td class="num">${qtd(i.qtd)}</td><td class="num">${rs4(i.atual)}</td><td class="num"><b>${rs4(i.novo)}</b></td><td class="num">${dif(i.diferenca)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.innerHTML = `${cab}<div style="margin-top:8px">${lista}</div>
+    <div class="sm" style="margin-top:6px">${esc(d.obs)}</div>
+    <div class="acoes-ficha" style="margin-top:8px"><button class="btn prim" type="button" id="rc-aplicar"${rc.sel.size && !rc.gravando ? '' : ' disabled'}>${rc.gravando ? '⏳ Gravando…' : `✅ Gravar os novos custos (${rc.sel.size} item(ns), ${dif(total)})`}</button></div>`;
+  el.onchange = ev => {
+    if (rc.gravando) return desenharRecalculo();
+    if (ev.target.id === 'rc-todos') {
+      if (ev.target.checked) d.itens.forEach(i => { rc.sel.add(i.id); rc.fora.delete(i.id); });
+      else { d.itens.forEach(i => rc.fora.add(i.id)); rc.sel.clear(); }
+    } else if (ev.target.dataset.rc) {
+      const id = +ev.target.dataset.rc;
+      if (ev.target.checked) { rc.sel.add(id); rc.fora.delete(id); } else { rc.sel.delete(id); rc.fora.add(id); }
+    } else return;
+    rc.aviso = '';
+    const foco = ev.target.id ? '#rc-todos' : `[data-rc="${ev.target.dataset.rc}"]`;
+    desenharRecalculo(); focar(foco);
+  };
+  $('#rc-aplicar').onclick = aplicarRecalculo;
+}
+async function aplicarRecalculo() {
+  const rc = E.rc;
+  if (!rc || !rc.d || rc.gravando) return;
+  const itens = rc.d.itens.filter(i => rc.sel.has(i.id)).map(i => ({id: i.id, atual: i.atual_txt, novo: i.novo_txt}));
+  if (!itens.length) return alert('Marque (✔) pelo menos um item.');
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.rc === rc;
+  const travar = sim => { for (const id of ['rc-desde', 'rc-conferir']) { const x = document.getElementById(id); if (x) x.disabled = sim; } };
+  rc.gravando = true; travar(true); desenharRecalculo();      // marcar/desmarcar não reabre o botão durante a gravação
+  let r = null, erro = null;
+  try { r = await enviarVinculo(`${API_N}/recalcular-aplicar`, {desde: rc.desde, itens}, vivo); }
+  catch (e) { erro = e; }
+  finally { rc.gravando = false; if (vivo()) travar(false); }
+  if (erro) {
+    falhou(erro);
+    if (vivo()) { if (erro.status === 409) conferirRecalculo(); else desenharRecalculo(); }
+    return;
+  }
+  if (!r) { if (vivo()) desenharRecalculo(); return; }
+  status(primeiraFrase(r.mensagem));
+  if (E.dados) carregarCatalogo();
+  if (E.vinc) carregarVinculos();
+  if (vivo()) conferirRecalculo('✅ ' + r.mensagem);
+}
+
+// ---------------------------------------------- 🧮 ajustar notas antigas pelo valor total (sem XML)
+$('#btn-najustar').onclick = abrirAjuste;
+async function abrirAjuste(aviso) {
+  E.aj = {d: null, sel: new Set(), forn: '', busca: '', aberta: null, aviso: typeof aviso === 'string' ? aviso : ''};
+  const aj = E.aj;
+  janela(`<h3>🧮 Ajustar custos pelo valor total da nota (sem XML)</h3>
+    <div class="sm">Estas notas têm o VALOR TOTAL maior que a soma dos itens gravados. Normalmente a diferença é ST, FCP-ST ou frete que vinham só no
+      total da nota e ficaram FORA do custo. Marque (✔) as notas que você sabe que têm ST e clique em Aplicar: a diferença é dividida entre os
+      itens, proporcional ao valor de cada um.</div>
+    <div class="aviso-nota fora" style="margin-top:8px">${esc("⚠️ Em LARANJA: diferença grande ou nota com item de BONIFICAÇÃO — pode NÃO ser imposto " +
+      "(comodato ou bonificação). Essas não são marcadas no 'Marcar todas': clique na nota e confira os itens embaixo. Notas importadas a partir desta " +
+      "versão já descontam sozinhas o valor da bonificação e do comodato.\nEm CINZA: nota salva INCOMPLETA — a diferença é o valor dos itens que ainda " +
+      "não entraram: vincule e salve esses itens na lista de notas (não ajuste o custo dela aqui).")}</div>
+    <div id="aj-corpo"><div class="sm" style="margin-top:8px">Carregando…</div></div>`, () => { E.aj = null; }, 'largo');
+  try { aj.d = await api('GET', `${API_N}/diferencas`); }
+  catch (e) { if ($('#aj-corpo') && E.aj === aj) $('#aj-corpo').innerHTML = `<div class="aviso-nota erro">${esc(e.message)}</div>`; return; }
+  if (E.aj !== aj || !$('#aj-corpo')) return;
+  montarAjuste();
+}
+function ajVisiveis() {
+  const aj = E.aj, palavras = semAcento(aj.busca).split(/\s+/).filter(Boolean);
+  return aj.d.notas.filter(n => (!aj.forn || n.fornecedor === aj.forn) &&
+    (!palavras.length || palavras.every(w => semAcento(`${n.numero} ${n.fornecedor}`).includes(w))));
+}
+function montarAjuste() {
+  const aj = E.aj, d = aj.d;
+  if (!d.notas.length) {
+    $('#aj-corpo').innerHTML = `${aj.aviso ? `<div class="ok-box" style="margin-top:8px">${esc(aj.aviso)}</div>` : ''}<div class="vazio">Nenhuma nota tem o valor total maior que a soma dos itens. 👍</div>`;
+    return;
+  }
+  const forns = [...new Set(d.notas.map(n => n.fornecedor))].sort(porNome);
+  $('#aj-corpo').innerHTML = `${aj.aviso ? `<div class="ok-box" style="margin-top:8px">${esc(aj.aviso)}</div>` : ''}
+    <div class="filtros-aj">
+      <select id="aj-forn" aria-label="Fornecedor"><option value="">Fornecedor: todos</option>${forns.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select>
+      <input type="search" id="aj-busca" placeholder="🔎 Buscar: número da nota ou fornecedor" aria-label="Buscar nota">
+      <button class="btn" type="button" id="aj-todas">Marcar todas da lista (menos as acima de ${d.limite}%)</button>
+      <button class="btn" type="button" id="aj-nenhuma">Desmarcar todas</button>
+    </div>
+    <div class="resumo-aj" id="aj-resumo"></div>
+    <div id="aj-lista"></div>
+    <div id="aj-previa" style="margin-top:8px"></div>
+    <div class="acoes-ficha" style="margin-top:8px"><button class="btn prim" type="button" id="aj-aplicar">✅ Aplicar nas notas marcadas</button></div>`;
+  $('#aj-forn').onchange = () => { aj.forn = $('#aj-forn').value; desenharAjuste(); };
+  $('#aj-busca').addEventListener('input', () => { clearTimeout(E._taj); E._taj = setTimeout(() => { aj.busca = $('#aj-busca').value; desenharAjuste(); }, 120); });
+  $('#aj-todas').onclick = () => { ajVisiveis().forEach(n => { if (!n.duvida) aj.sel.add(n.id); }); desenharAjuste(); };
+  $('#aj-nenhuma').onclick = () => { aj.sel.clear(); desenharAjuste(); };
+  $('#aj-aplicar').onclick = aplicarAjuste;
+  desenharAjuste();
+}
+const AJ_DUVIDA = {grande: 'diferença grande', bonificacao: 'tem bonificação', incompleta: 'salva incompleta'};
+function desenharAjuste() {
+  const aj = E.aj, el = $('#aj-lista');
+  if (!aj || !aj.d || !el) return;
+  const lista = ajVisiveis();
+  const marcadas = aj.d.notas.filter(n => aj.sel.has(n.id));
+  const soma = marcadas.reduce((s, n) => s + n.diferenca, 0);
+  $('#aj-resumo').textContent = `${aj.d.notas.length} nota(s) com diferença${lista.length !== aj.d.notas.length ? ` (${lista.length} na lista)` : ''} · ✔ ${marcadas.length} marcada(s) = ${rs(soma)}`;
+  const cls = n => [n.duvida === 'incompleta' ? 'aj-incompleta' : n.duvida ? 'aj-duvida' : '', n.id === aj.aberta ? 'aj-aberta' : ''].filter(Boolean).join(' ');
+  const ck = n => `<input type="checkbox" data-aj="${n.id}" aria-label="Marcar a NF ${esc(n.numero)}"${aj.sel.has(n.id) ? ' checked' : ''}${n.duvida === 'incompleta' ? ' disabled title="Nota salva incompleta: salve os itens que faltam na lista de notas"' : ''}>`;
+  const pct = n => n.pct.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+  const chip = n => n.duvida ? ` <span class="chip forte">${AJ_DUVIDA[n.duvida]}</span>` : '';
+  if (!lista.length) { el.innerHTML = '<div class="vazio">Nenhuma nota com estes filtros.</div>'; return; }
+  el.innerHTML = CELULAR.matches ? `<div class="it-cartoes">${lista.map(n => `<div class="cartao ${cls(n)}" data-ajn="${n.id}" style="grid-template-columns:28px minmax(0,1fr);padding-left:6px">
+      <label class="ck">${ck(n)}</label>
+      <div class="corpo"><div class="t"><b>NF ${esc(n.numero)} · ${esc(n.fornecedor)}</b><span class="sm">${n.data ? dataCurta(n.data) : ''}</span></div>
+      <div class="l">Nota ${rs(n.valor)} · itens ${rs(n.soma)} · diferença <b>${rs(n.diferenca)}</b> (${pct(n)})${chip(n)}</div>
+      <div class="l"><button class="btn" type="button" data-ajver="${n.id}">👁️ Ver os itens</button></div></div></div>`).join('')}</div>`
+    : `<div class="tabela-rolagem" style="max-height:38vh"><table class="grade"><thead><tr><th class="ck">✔</th><th>Data</th><th>NF</th><th>Fornecedor</th>
+      <th class="num">Itens</th><th class="num">Valor da nota</th><th class="num">Soma dos itens</th><th class="num">Diferença</th><th class="num">%</th></tr></thead>
+      <tbody>${lista.map(n => `<tr class="clicavel ${cls(n)}" data-ajn="${n.id}" tabindex="0" title="Clique para ver os itens (prévia)">
+      <td class="ck">${ck(n)}</td><td>${n.data ? dataBR(n.data) : '—'}</td><td>${esc(n.numero)}</td><td>${esc(n.fornecedor)}${chip(n)}</td>
+      <td class="num">${n.itens}</td><td class="num">${rs(n.valor)}</td><td class="num">${rs(n.soma)}</td><td class="num"><b>${rs(n.diferenca)}</b></td>
+      <td class="num">${pct(n)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.onclick = ev => {
+    const c = ev.target.closest('[data-aj]');
+    if (c) {
+      const id = +c.dataset.aj;
+      if (c.checked) aj.sel.add(id); else aj.sel.delete(id);
+      desenharAjuste(); return focar(`[data-aj="${id}"]`);
+    }
+    if (ev.target.closest('label.ck, td.ck')) return;
+    const v = ev.target.closest('[data-ajver], [data-ajn]');
+    if (v) verItensAjuste(+(v.dataset.ajver || v.dataset.ajn));
+  };
+  el.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('[data-ajn]')) { ev.preventDefault(); verItensAjuste(+ev.target.dataset.ajn); } };
+}
+async function verItensAjuste(id) {
+  const aj = E.aj, n = aj.d.notas.find(x => x.id === id);
+  if (!n) return;
+  const doTeclado = document.activeElement && document.activeElement.closest && document.activeElement.closest('#aj-lista');
+  aj.aberta = id;
+  desenharAjuste();
+  if (doTeclado) focar(`[data-ajn="${id}"]`);    // Enter na lista: o foco continua na mesma nota
+  const el = $('#aj-previa');
+  el.innerHTML = '<div class="sm">Carregando os itens…</div>';
+  let d;
+  try { d = await api('GET', `${API_N}/diferencas/${id}`); } catch (e) { if (E.aj === aj && aj.aberta === id) el.innerHTML = `<div class="aviso-nota erro">${esc(e.message)}</div>`; return; }
+  if (E.aj !== aj || aj.aberta !== id || !$('#aj-previa')) return;
+  const t = `Itens da NF ${n.numero} — ${n.fornecedor} (prévia — nada é gravado até clicar em Aplicar):`;
+  $('#aj-previa').innerHTML = `<div class="mini"><b>${esc(t)}</b></div>` + (CELULAR.matches
+    ? `<div class="vinc-cel">${d.itens.map(i => `<div><b>${esc(i.produto || i.descricao)}</b><div class="sm">${esc(i.descricao)} · ${qtd(i.qtd)} × ${rs4(i.atual)} → <b>${rs4(i.novo)}</b> (+${rs(i.acrescimo)})</div></div>`).join('')}</div>`
+    : `<div class="tabela-rolagem" style="max-height:30vh"><table class="grade"><thead><tr><th>Produto</th><th>Descrição na nota</th><th class="num">Qtd</th>
+      <th class="num">Custo atual/unid.</th><th class="num">Custo novo/unid.</th><th class="num">Acréscimo no item (+R$)</th></tr></thead><tbody>${d.itens.map(i => `<tr>
+      <td>${esc(i.produto)}</td><td>${esc(i.descricao)}</td><td class="num">${qtd(i.qtd)}</td><td class="num">${rs4(i.atual)}</td>
+      <td class="num"><b>${rs4(i.novo)}</b></td><td class="num">${rs(i.acrescimo)}</td></tr>`).join('')}</tbody></table></div>`);
+  const pv = $('#aj-previa');
+  if (CELULAR.matches && pv.scrollIntoView) pv.scrollIntoView({block: 'nearest', behavior: 'smooth'});   // no celular a prévia fica embaixo da lista
+}
+async function aplicarAjuste() {
+  const aj = E.aj;
+  if (!aj || !aj.d || aj.gravando) return;
+  const notas = aj.d.notas.filter(n => aj.sel.has(n.id));
+  if (!notas.length) return alert('Marque (✔) pelo menos uma nota.');
+  const b = $('#aj-aplicar'), marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.aj === aj;
+  aj.gravando = true; b.disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_N}/diferencas-aplicar`, {notas: notas.map(n => ({id: n.id, diferenca: n.diferenca_txt}))}, vivo);
+    if (!r) return;
+    status(primeiraFrase(r.mensagem));
+    if (E.dados) carregarCatalogo();
+    if (E.vinc) carregarVinculos();
+    if (vivo()) abrirAjuste('✅ ' + r.mensagem);
+  } catch (e) { falhou(e); if (e.status === 409 && vivo()) abrirAjuste(); }
+  finally { aj.gravando = false; if (b.isConnected) b.disabled = false; }
 }
 {% endblock %}

@@ -2814,6 +2814,80 @@ def api_gestao_estoque_vinculo_compra_xml(usuario, vinculo_id, item_id):
     return _resposta_estoque('xml_da_compra', vinculo_id, item_id)
 
 
+# [ESTOQUE WEB] 🧾 Gestão › Estoque › Notas: a aba "Importação XML" do programa do PC (as notas da pasta da SEFAZ, os
+# vínculos DE/PARA, salvar no estoque, recalcular custos e ajustar notas antigas). Só gestor. Regras no gestao_notas.py.
+try:
+    import gestao_notas
+except Exception as _erro_import_notas:
+    gestao_notas = None
+    logger.error(f"Gestão › Estoque › Notas DESLIGADA: não consegui carregar gestao_notas.py ({_erro_import_notas})")
+
+
+def _resposta_notas(nome_funcao, *args):
+    if gestao_notas is None:
+        return jsonify({"erro": "As Notas do Estoque na Web não estão instaladas no servidor (falta gestao_notas.py)."}), 503
+    try:
+        return jsonify(getattr(gestao_notas, nome_funcao)(*args)), 200
+    except gestao_notas.ErroEstoque as e:
+        return jsonify({"erro": str(e)}), e.status
+    except Exception as e:
+        logger.exception(f"Erro nas Notas do Estoque da Gestão ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
+
+
+@app.route('/api/gestao/estoque/notas', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_notas(usuario):
+    return _resposta_notas('listar_notas')
+
+
+@app.route('/api/gestao/estoque/notas/nota/<chave>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_nota(usuario, chave):
+    return _resposta_notas('nota', chave)
+
+
+@app.route('/api/gestao/estoque/notas/nota/<chave>/itens/<int:n_item>/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_nota_item(usuario, chave, n_item, acao):
+    funcoes = {'vincular': 'vincular_item', 'produto-novo': 'criar_produto_e_vincular'}
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_notas(funcoes[acao], chave, n_item, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/notas/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_notas_acao(usuario, acao):
+    funcoes = {'salvar': 'salvar_notas', 'tirar': 'tirar_da_lista', 'enviar': 'enviar_xml',
+               'recalcular-aplicar': 'aplicar_recalculo', 'diferencas-aplicar': 'aplicar_diferenca'}
+    if acao == 'recalcular':
+        return _resposta_notas('recalcular', ler_json() or {})
+    if acao == 'buscar-sefaz':
+        return _resposta_notas('buscar_sefaz', usuario)
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_notas(funcoes[acao], ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/notas/buscar-sefaz', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_notas_busca(usuario):
+    return _resposta_notas('estado_busca', request.args.get('id'))
+
+
+@app.route('/api/gestao/estoque/notas/diferencas', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_notas_diferencas(usuario):
+    return _resposta_notas('diferencas')
+
+
+@app.route('/api/gestao/estoque/notas/diferencas/<int:nota_id>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_notas_diferenca(usuario, nota_id):
+    return _resposta_notas('previa_diferenca', nota_id)
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery
