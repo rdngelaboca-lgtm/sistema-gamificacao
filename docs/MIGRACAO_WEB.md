@@ -23,19 +23,51 @@ Legenda: ✅ já existe na Web/app (só conferir) · 🧪 pronto na Web, falta v
 ### 1.1 Catálogo Mestre
 | Função | Na Web | Status |
 |---|---|---|
-| Cadastrar / editar / excluir produto (nome, unidade, categoria, mínimo, custo manual) | Gestão › Catálogo | ⬜ |
-| Lista com busca, custo atual, mais barato (12m), situação | Gestão › Catálogo (app tem só a busca) | 🟡 |
-| Categorias (⚙️) e % de custo adicional (royalties) | Gestão › Catálogo › Categorias (app só lista) | 🟡 |
-| Editar vários produtos de uma vez | Gestão › Catálogo | ⬜ |
-| Sugerir nomes limpos | Gestão › Catálogo | ⬜ |
-| Juntar produtos duplicados | Gestão › Catálogo | ⬜ |
-| Gráfico de preço do produto | Gestão › Catálogo (app tem o histórico) | 🟡 |
-| Vínculos do produto | Gestão › Vínculos (filtrado no produto) | ⬜ |
+| Cadastrar / editar / excluir / 💤 inativar produto (nome, unidade, categoria, mínimo, custo manual) | Gestão › 📦 Estoque › Catálogo | 🧪 |
+| Lista com busca, custo atual, mais barato (12m), situação | Gestão › 📦 Estoque › Catálogo | 🧪 |
+| Categorias (⚙️) e % de custo adicional (royalties) | Gestão › 📦 Estoque › Catálogo › ⚙️ Categorias | 🧪 |
+| Editar vários produtos de uma vez | Gestão › 📦 Estoque › Catálogo (marcar › ✏️ Editar juntos) | 🧪 |
+| Sugerir nomes limpos | Gestão › 📦 Estoque › Catálogo › 🧹 Nomes limpos | 🧪 |
+| Juntar produtos duplicados | Gestão › 📦 Estoque › Catálogo › 🔗 Duplicados | 🧪 |
+| Gráfico de preço do produto | Gestão › 📦 Estoque › Catálogo › 📈 | 🧪 |
+| Vínculos do produto | A ficha do produto já mostra; mudar Qtd/Cx e desfazer vem na etapa 3 (Gestão › Vínculos) | 🟡 |
 
 ### 1.2 Fornecedores
 | Função | Na Web | Status |
 |---|---|---|
-| Cadastrar / editar / excluir fornecedor | Gestão › Fornecedores (app só lista) | 🟡 |
+| Cadastrar / editar / excluir fornecedor | Gestão › 📦 Estoque › 🏭 Fornecedores | 🧪 |
+
+**Como ficou na Web (etapa 2, 12/2026: Gestão › 📦 Estoque, `/gestao/estoque`, só gestor).** As abas 📋 Catálogo e
+🏭 Fornecedores do programa do PC, com as mesmas regras e as mesmas gravações (as funções do `database.py` são as mesmas).
+No computador, tabela; no celular (menos de 900 px), cartões.
+- **Catálogo**: busca sem acento por nome ou ID (várias palavras), filtro de categoria e **Mostrar** (os mesmos do PC,
+  com 💤 Inativos), colunas que ordenam (custo real, última compra, mais barato em 12 meses, última contagem, situação).
+  Clicar na linha abre a **ficha**: nome, unidade, categoria, mínimo; **custo manual** só em produto sem compra paga (o das
+  notas aparece travado, com a explicação); fornecedores ligados (só ver); histórico; 📈; 💤 Inativar / ✅ Reativar;
+  🗑️ Excluir (produto com histórico não apaga: explica e sugere 🔗 Juntar).
+- **➕ Novo produto**: nome de um produto 💤 inativo → pergunta se reativa o antigo ou cria outro; nome igual a outro ativo
+  pede confirmação (novo na Web, também ao renomear).
+- **Marcar vários** (caixinhas; Shift + clique marca um intervalo; Esc desmarca): ✏️ Editar juntos (categoria, unidade
+  com aviso, mínimo), 🔗 Juntar, 🧹 Nomes, 💤 Inativar / ✅ Reativar (avisa quem ainda tinha estoque na última contagem).
+- **🔗 Duplicados**: grupos com o mesmo nome ou o mesmo EAN; escolhe quem fica (✅ Fica este) e pode deixar algum de fora;
+  unidades diferentes pedem confirmação. Atualiza os sabores do 🍦 Buffet (`config_sabores_buffet.json`) como o PC.
+- **🧹 Nomes limpos** (da lista exibida ou só dos marcados): escolhe quais sugestões salvar.
+- **⚙️ Categorias**: criar, renomear (muda nos produtos), apagar (só vazia) e % de royalties (0 a 500; contagens do Valor
+  do Estoque já abertas: usar 🔄 Recalcular no PC).
+- **📈 Gráfico** (6, 12 ou 24 meses): preço pago por fornecedor, estoque contado com a linha do mínimo e comprado ×
+  consumido por mês, mais o resumo do PC (último preço, menor, variação, consumo médio). Passar o mouse (ou as setas do
+  teclado) mostra cada ponto; **Ver em tabela** mostra os números.
+- **🏭 Fornecedores**: CNPJ, notas, última nota e produtos ligados; criar/editar (CNPJ ou CPF; dígito errado pede
+  confirmação; CNPJ repetido é recusado). Proteções novas da Web: o fornecedor interno (custo manual) não troca o CNPJ nem
+  apaga; fornecedor com notas ou produtos ligados não apaga.
+- App de Compras (versão 42): Gestão › 🏪 Loja › Gestão da loja ganhou **📦 Catálogo e fornecedores** (abre esta página).
+- Continua no programa do PC por enquanto: notas, editar vínculos, contagens, Valor do Estoque, sugestão de compra,
+  consultas e administração (etapas 3 a 7).
+- Código: `gestao_estoque.py` + `templates/gestao_estoque.html`. Rotas (só gestor): `GET /api/gestao/estoque/catalogo`,
+  `POST /api/gestao/estoque/produtos`, `GET|POST /api/gestao/estoque/produtos/<id>`, `POST .../produtos/<id>/excluir`,
+  `GET .../produtos/<id>/grafico?meses=`, `POST .../produtos/{nomes,duplicados,ativos,massa,renomear,juntar}`,
+  `GET .../categorias`, `POST .../categorias/{nova,renomear,excluir,custo}`, `GET|POST .../fornecedores`,
+  `POST .../fornecedores/<id>[/excluir]`.
 
 ### 1.3 Notas fiscais (XML) e vínculos
 | Função | Na Web | Status |
@@ -962,7 +994,7 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
 3. **Agendamentos**: botão do lembrete + login → desliga `agendamentos_main.py`.
 4. **Gestão de Estoque**: Catálogo → Fornecedores → Notas/Vínculos → Contagens/Valor do
    Estoque → Sugestão/Buffet → Solicitações → Consultas → Administração.
-   Ordem combinada em 12/2026 (depois do layout de computador do app = etapa 1 ✅): **2** Catálogo e Fornecedores →
+   Ordem combinada em 12/2026 (depois do layout de computador do app = etapa 1 ✅): **2** Catálogo e Fornecedores (🧪 Gestão › 📦 Estoque) →
    **3** Notas e vínculos → **4** Contagens e 💰 Valor do estoque → **5** Sugestão de compra, 🍦 Buffet e pedido por
    fornecedor → **6** Consultas e 🏷️ Cadastro Franquia → **7** Administração. As telas vão para a Gestão
    (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
@@ -980,11 +1012,11 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 - No computador do servidor: `http://localhost:5000/gestao`
 - Nos outros computadores/celulares da loja (mesma rede): `http://IP-DO-SERVIDOR:5000/gestao`
   (o mesmo endereço do painel da TV, trocando o final por `/gestao`).
-- Pelo app de compras: aba **Gestão › 🏪 Loja › Gestão da loja** (Escala, Folha, Pagamentos, Freelancers, 🧊 Frente, 🛵 Delivery, Avisos,
+- Pelo app de compras: aba **Gestão › 🏪 Loja › Gestão da loja** (Escala, Folha, Pagamentos, Freelancers, 🧊 Frente, 📦 Catálogo e fornecedores, 🛵 Delivery, Avisos,
   Clientes, Comunicados e Perfil da equipe;
   abrem direto, sem pedir o PIN de novo).
-- Menu no alto de toda página da Gestão: **🗓️ Escala · 👥 Equipe (👔 Fixos e 👤 Freelancers) · 💰 Pagamentos · 🧊 Frente · 📊 Folha · 📣 Avisos · 📢 Clientes · 🛵 Delivery
-  · 📨 Comunicados · 🧭 Perfil** (`/gestao/escala`, `/gestao/freelancers`, `/gestao/pagamentos`, `/gestao/frente`, `/gestao/folha`,
+- Menu no alto de toda página da Gestão: **🗓️ Escala · 👥 Equipe (👔 Fixos e 👤 Freelancers) · 💰 Pagamentos · 🧊 Frente · 📦 Estoque · 📊 Folha · 📣 Avisos · 📢 Clientes · 🛵 Delivery
+  · 📨 Comunicados · 🧭 Perfil** (`/gestao/escala`, `/gestao/freelancers`, `/gestao/pagamentos`, `/gestao/frente`, `/gestao/estoque`, `/gestao/folha`,
   `/gestao/avisos`, `/gestao/clientes`, `/gestao/delivery`, `/gestao/comunicados`, `/gestao/perfil`).
 - Pela internet (fora da loja): liberado para a Gestão desde 10/2026, a pedido do Rodrigo — só gestor,
   com o login do app (nome + PIN, bloqueio após erros). Para fechar: `GESTAO_PELA_INTERNET = False` no config.py.
@@ -994,9 +1026,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 41 | 8 | 0 | 8 | 25 |
+| Gestão de Estoque | 41 | 8 | 8 | 5 | 20 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **116** | **11** | **42** | **15** | **48** |
+| **Total** | **116** | **11** | **50** | **12** | **43** |

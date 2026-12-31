@@ -2664,6 +2664,110 @@ def api_gestao_frente_config(usuario):
     return _resposta_frente('salvar_config', ler_json() or {}, usuario)
 
 
+# [ESTOQUE WEB] 📦 Gestão › Estoque: as abas Catálogo e Fornecedores do programa do PC (gestao_estoque_main.py).
+# Só gestor. As regras e as gravações são as do database.py (as mesmas do programa); a leitura da página está no gestao_estoque.py.
+try:
+    import gestao_estoque
+except Exception as _erro_import_estoque:
+    gestao_estoque = None
+    logger.error(f"Gestão › Estoque DESLIGADA: não consegui carregar gestao_estoque.py ({_erro_import_estoque})")
+
+
+def _resposta_estoque(nome_funcao, *args):
+    if gestao_estoque is None:
+        return jsonify({"erro": "O Estoque na Web não está instalado no servidor (falta gestao_estoque.py)."}), 503
+    try:
+        return jsonify(getattr(gestao_estoque, nome_funcao)(*args)), 200
+    except gestao_estoque.ErroEstoque as e:
+        return jsonify({"erro": str(e)}), e.status
+    except Exception as e:
+        logger.exception(f"Erro no Estoque da Gestão ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
+
+
+@app.route('/gestao/estoque')
+def pagina_gestao_estoque():
+    return _pagina_gestao('gestao_estoque.html', 'estoque')
+
+
+@app.route('/api/gestao/estoque/catalogo', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_catalogo(usuario):
+    return _resposta_estoque('catalogo')
+
+
+@app.route('/api/gestao/estoque/produtos', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_produto_novo(usuario):
+    return _resposta_estoque('salvar_produto', None, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/produtos/<int:produto_id>', methods=['GET', 'POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_produto(usuario, produto_id):
+    if request.method == 'GET':
+        return _resposta_estoque('produto', produto_id)
+    return _resposta_estoque('salvar_produto', produto_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/produtos/<int:produto_id>/excluir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_produto_excluir(usuario, produto_id):
+    return _resposta_estoque('excluir_produto', produto_id, usuario)
+
+
+@app.route('/api/gestao/estoque/produtos/<int:produto_id>/grafico', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_produto_grafico(usuario, produto_id):
+    return _resposta_estoque('grafico', produto_id, request.args.get('meses', 12))
+
+
+@app.route('/api/gestao/estoque/produtos/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_produtos_acao(usuario, acao):
+    funcoes = {'ativos': 'definir_ativos', 'massa': 'editar_em_massa', 'renomear': 'renomear', 'juntar': 'juntar'}
+    if acao in ('nomes', 'duplicados'):              # só leitura (POST por causa da lista de produtos)
+        return _resposta_estoque('sugerir_nomes' if acao == 'nomes' else 'duplicados', ler_json() or {})
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_estoque(funcoes[acao], ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/categorias', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_categorias(usuario):
+    return _resposta_estoque('categorias')
+
+
+@app.route('/api/gestao/estoque/categorias/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_categorias_acao(usuario, acao):
+    funcoes = {'nova': 'criar_categoria', 'renomear': 'renomear_categoria', 'excluir': 'excluir_categoria', 'custo': 'custo_categoria'}
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_estoque(funcoes[acao], ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/fornecedores', methods=['GET', 'POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_fornecedores(usuario):
+    if request.method == 'GET':
+        return _resposta_estoque('fornecedores')
+    return _resposta_estoque('salvar_fornecedor', None, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/fornecedores/<int:fornecedor_id>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_fornecedor(usuario, fornecedor_id):
+    return _resposta_estoque('salvar_fornecedor', fornecedor_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/fornecedores/<int:fornecedor_id>/excluir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_fornecedor_excluir(usuario, fornecedor_id):
+    return _resposta_estoque('excluir_fornecedor', fornecedor_id, usuario)
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery

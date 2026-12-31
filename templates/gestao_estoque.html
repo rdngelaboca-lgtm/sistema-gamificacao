@@ -1,0 +1,1168 @@
+{% extends 'gestao_base.html' %}
+{% block titulo %}Estoque{% endblock %}
+{% block estilo %}
+  /* [ESTOQUE WEB] 📦 as abas "Catálogo Mestre" e "Fornecedores" do programa do PC (gestao_estoque_main.py) */
+  .area { padding: 10px 16px 40px; display: grid; gap: 10px; max-width: 1500px; }
+  .area > * { min-width: 0; }
+  .abas { display: inline-flex; gap: 4px; background: var(--linha2); padding: 3px; border-radius: 11px; }
+  .abas button { border: 0; background: transparent; border-radius: 9px; padding: 6px 12px; font-weight: 700; color: var(--suave); }
+  .abas button.sel { background: #fff; color: var(--verde-esc); box-shadow: 0 1px 3px #0002; }
+  .barra input[type=search] { flex: 1 1 240px; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
+  .barra select { max-width: 260px; }
+  .acoes { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+  .nota-pc { font-size: 12px; color: var(--suave); }
+  .total { font-size: 13px; color: var(--suave); }
+  .total b { color: var(--texto); }
+  .total button { border: 0; background: none; color: var(--verde-esc); font-weight: 700; padding: 0; text-decoration: underline; font-size: 13px; }
+
+  /* lista (computador): tabela que rola dentro da caixa, cabeçalho preso */
+  .grade-cat { max-height: calc(100vh - 230px); min-height: 160px; overflow: auto; border: 1px solid var(--linha); border-radius: 10px; background: #fff; }
+  .grade-cat table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .grade-cat th { position: sticky; top: 0; background: #f7f9f8; text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linha);
+    z-index: 1; white-space: nowrap; font-size: 12px; color: var(--suave); }
+  .grade-cat th button { border: 0; background: none; font: inherit; font-weight: 700; color: inherit; padding: 0; }
+  .grade-cat th button.ord { color: var(--verde-esc); }
+  .grade-cat td { padding: 6px; border-bottom: 1px solid var(--linha2); vertical-align: top; }
+  .grade-cat tbody tr { cursor: pointer; }
+  .grade-cat tbody tr:hover td { background: #f6faf9; }
+  .grade-cat tbody tr.sel td { background: var(--verde-claro); }
+  .grade-cat tbody tr.inativo td { color: #7b8784; }
+  .grade-cat .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .grade-cat .id { color: var(--suave); font-variant-numeric: tabular-nums; }
+  .grade-cat .nome { font-weight: 600; min-width: 220px; overflow-wrap: anywhere; }
+  .grade-cat .ck { width: 30px; text-align: center; }
+  .grade-cat .ck input { width: 17px; height: 17px; }
+  .grade-cat .bts { white-space: nowrap; text-align: right; }
+  .grade-cat .bts button { border: 0; background: transparent; border-radius: 7px; padding: 2px 6px; font-size: 15px; }
+  .grade-cat .bts button:hover { background: var(--linha2); }
+  .sm { color: var(--suave); font-size: 12px; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; background: #EEF2F1; color: #33403D;
+    white-space: nowrap; margin: 1px 2px 1px 0; }
+  .chip.forte { background: var(--laranja-claro); color: #7a3a10; }
+  .vazio { padding: 26px 12px; text-align: center; color: var(--suave); }
+
+  /* lista (celular): cartões */
+  .cartoes { display: grid; gap: 6px; }
+  .cartao { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 6px; border: 1px solid var(--linha); border-radius: 10px;
+    padding: 8px 10px 8px 4px; background: #fff; }
+  .cartao.sel { border-color: var(--verde); background: var(--verde-claro); }
+  .cartao.inativo { opacity: .8; }
+  .cartao .ck { display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; }
+  .cartao .ck input { width: 20px; height: 20px; }
+  .cartao .corpo { min-width: 0; }
+  .cartao .t { display: flex; gap: 6px; align-items: baseline; }
+  .cartao .t b { flex: 1; overflow-wrap: anywhere; }
+  .cartao .l { font-size: 13px; color: var(--suave); margin-top: 2px; overflow-wrap: anywhere; }
+
+  /* barra dos marcados */
+  .selbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #263238; color: #fff;
+    border-radius: 10px; padding: 7px 10px; box-shadow: 0 3px 10px #0003; }
+  .selbar b { margin-right: 4px; }
+  .selbar .btn { background: #fff; color: #16201F; border-color: #fff; padding: 5px 10px; }
+  .selbar .btn:hover { background: #E6ECEA; }
+  .selbar .fechar { margin-left: auto; background: transparent; color: #fff; border-color: #ffffff66; }
+
+  /* janelas */
+  #modal.largo { width: min(1000px, 100%); }
+  .aviso-inativo { background: #FFF1C2; color: #5B4A00; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 10px; }
+  .info-custo { font-size: 13px; color: var(--suave); background: #F6F8F7; border-radius: 8px; padding: 7px 10px; }
+  .acoes-ficha { display: flex; gap: 8px; flex-wrap: wrap; }
+  .acoes-ficha .dir { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .escolha { border: 2px solid var(--aviso); background: #FFF8E6; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+  .escolha .bts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lista-nomes { margin: 6px 0 0; padding-left: 18px; max-height: 150px; overflow: auto; font-size: 13px; }
+  h4 { margin: 14px 0 6px; font-size: 14px; }
+  .linha-massa { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .linha-massa label { display: flex; gap: 6px; align-items: center; font-weight: 700; font-size: 14px; color: var(--texto); }
+  .nm-sug { width: 100%; }
+  .grupo-dup { border: 1px solid var(--linha); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+  .grupo-dup .cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grupo-dup .cab b { flex: 1 1 auto; }
+  .dup-lin { display: grid; grid-template-columns: 110px 82px minmax(0, 1fr); gap: 8px; align-items: center; border-top: 1px solid var(--linha2); padding-top: 6px; }
+  .dup-lin label { display: flex; gap: 5px; align-items: center; font-size: 13px; white-space: nowrap; }
+  .dup-lin .n { overflow-wrap: anywhere; }
+  .dup-lin.fica .n b { color: var(--verde-esc); }
+  .cat-lin input { width: 100%; }
+  .cat-lin .pct { display: flex; gap: 4px; align-items: center; }
+  .cat-lin .pct input { width: 76px; text-align: right; }
+  .cnpj { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.grade .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vinc-cel { display: grid; gap: 6px; }
+  .vinc-cel > div { border: 1px solid var(--linha2); border-radius: 8px; padding: 6px 8px; font-size: 13px; overflow-wrap: anywhere; }
+
+  /* 📈 gráfico do produto (3 gráficos pequenos, um embaixo do outro, mesma régua de tempo) */
+  .periodo { display: inline-flex; gap: 3px; background: var(--linha2); padding: 3px; border-radius: 10px; }
+  .periodo button { border: 0; background: transparent; border-radius: 8px; padding: 4px 10px; font-weight: 700; color: var(--suave); }
+  .periodo button.sel { background: #fff; color: var(--verde-esc); box-shadow: 0 1px 3px #0002; }
+  .resumo-graf { font-size: 13px; display: grid; gap: 2px; margin: 8px 0; }
+  .viz { position: relative; margin-top: 10px; }
+  .viz h5 { margin: 0 0 2px; font-size: 13px; }
+  .viz .sub { font-size: 12px; color: var(--suave); }
+  .viz svg { display: block; width: 100%; overflow: visible; }
+  #grade-cat tr[data-id]:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cartao:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+  .viz svg:focus { outline: none; }
+  .viz svg:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; border-radius: 4px; }   /* só pelo teclado */
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--suave); margin: 2px 0 2px; }
+  .legenda span { display: inline-flex; align-items: center; gap: 5px; }
+  .legenda i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; }
+  .legenda i.caixa-leg { width: 10px; height: 10px; border-radius: 3px; }
+  .dica { position: absolute; pointer-events: none; background: #fff; border: 1px solid rgba(11,11,11,.12); border-radius: 8px; padding: 6px 9px;
+    box-shadow: 0 4px 14px #0002; font-size: 12px; z-index: 3; min-width: 140px; max-width: 260px; }
+  .dica .dt { color: var(--suave); margin-bottom: 3px; }
+  .dica .lin { display: flex; align-items: center; gap: 6px; }
+  .dica .lin i { display: inline-block; width: 12px; height: 2px; border-radius: 2px; flex: none; }
+  .dica .lin b { font-variant-numeric: tabular-nums; }
+  .dica .lin span { color: var(--suave); overflow-wrap: anywhere; }
+  .viz-vazio { font-size: 13px; color: var(--suave); padding: 14px 0 6px; }
+  .tabelas-graf { display: grid; gap: 10px; margin-top: 10px; }
+
+  @media (max-width: 899px) {
+    .grade-cat { display: none; }
+  }
+  @media (min-width: 900px) {
+    .cartoes { display: none; }
+  }
+  @media (max-width: 700px) {
+    .area { padding: 8px 10px 40px; }
+    .abas { width: 100%; } .abas button { flex: 1; padding: 6px 4px; }
+    .barra select { max-width: none; flex: 1 1 140px; min-width: 0; }
+    .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; } .acoes .btn { justify-content: center; padding: 7px 6px; }
+    .linha-massa { grid-template-columns: 1fr; gap: 4px; }
+    .dup-lin { grid-template-columns: 1fr 1fr; }
+    .dup-lin .n { grid-column: 1 / -1; }
+    .acoes-ficha .dir { margin-left: 0; }
+  }
+{% endblock %}
+{% block conteudo %}
+  <div class="barra">
+    <div class="linha">
+      <span class="abas" role="tablist" aria-label="Catálogo ou fornecedores">
+        <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
+        <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 Fornecedores</button>
+      </span>
+      <span class="nota-pc">Notas fiscais, contagens e sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
+    </div>
+    <div class="linha" id="barra-cat">
+      <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
+      <select id="f-cat" aria-label="Categoria"></select>
+      <select id="f-mostrar" aria-label="Mostrar"></select>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn prim" id="btn-novo">➕ <span class="txt">Novo produto</span><span class="curto">Novo</span></button>
+        <button class="btn" id="btn-cats" title="Criar, renomear e apagar categorias; % de royalties">⚙️ Categorias</button>
+        <button class="btn" id="btn-dup" title="Acha produtos cadastrados duas vezes (mesmo nome ou mesmo EAN) e junta">🔗 Duplicados</button>
+        <button class="btn" id="btn-nomes" title="Sugere nomes limpos (sem códigos e pontos) para os produtos da lista">🧹 <span class="txt">Nomes limpos</span><span class="curto">Nomes</span></button>
+      </span>
+    </div>
+    <div class="linha" id="barra-forn" hidden>
+      <input type="search" id="busca-forn" placeholder="🔎 Buscar: nome ou CNPJ" aria-label="Buscar fornecedor">
+      <button class="btn prim" id="btn-novo-forn">➕ Novo fornecedor</button>
+    </div>
+  </div>
+
+  <main class="area" id="area-cat">
+    <div class="total" id="total">Carregando…</div>
+    <div class="selbar" id="selbar" hidden>
+      <b id="sel-n"></b>
+      <button class="btn" id="sel-editar" title="Mudar categoria, unidade ou estoque mínimo de todos os marcados">✏️ Editar juntos</button>
+      <button class="btn" id="sel-juntar" title="Juntar os marcados num produto só (são o mesmo produto)">🔗 Juntar</button>
+      <button class="btn" id="sel-nomes">🧹 Nomes limpos</button>
+      <button class="btn" id="sel-ativo">💤 Inativar</button>
+      <button class="btn fechar" id="sel-limpar" title="Desmarcar todos (Esc)">✕ Desmarcar</button>
+    </div>
+    <div class="grade-cat" id="grade-cat"></div>
+    <div class="cartoes" id="cartoes"></div>
+  </main>
+
+  <main class="area" id="area-forn" hidden>
+    <div class="total" id="total-forn"></div>
+    <div class="grade-cat" id="grade-forn"></div>
+    <div class="cartoes" id="cartoes-forn"></div>
+  </main>
+  <datalist id="lista-unidades"></datalist>
+{% endblock %}
+{% block script %}
+const API_E = '/api/gestao/estoque';
+const E = {
+  aba: 'catalogo', dados: null, porId: new Map(), sel: new Set(), ultimoMarcado: null,
+  ordem: {col: 'nome', dir: 1}, busca: '', cat: '', mostrar: 'todos',
+  forn: null, buscaForn: '', carga: null, cargaDeNovo: false,
+};
+const CELULAR = window.matchMedia('(max-width: 899px)');
+const ROTULO_SIT = {sem_custo: ['⚠️ sem custo', 'forte'], custo_manual: ['✍️ manual', ''], sem_compra_90: ['💤 +90 dias', '']};
+const UNIDADES = ['UN', 'KG', 'G', 'L', 'ML', 'CX', 'PCT', 'FD', 'DZ', 'GL', 'RL', 'SC', 'BD', 'PT'];
+
+// ------------------------------------------------------------------ formatos
+const semAcento = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function qtd(n) { return n == null ? '—' : Number(n).toLocaleString('pt-BR', {maximumFractionDigits: 3, useGrouping: false}); }
+function rs(v) { return v == null ? '—' : reais(Math.round(Number(v) * 100)); }
+function dataCurta(iso) { if (!iso) return '—'; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a.slice(2)}`; }
+function diaMes(iso) { const [, m, d] = iso.split('-'); return `${d}/${m}`; }
+function cnpjBonito(c) {
+  c = String(c || '');
+  if (c.length === 14) return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
+  if (c.length === 11) return `${c.slice(0, 3)}.${c.slice(3, 6)}.${c.slice(6, 9)}-${c.slice(9)}`;
+  return c;
+}
+function numCampo(v) { return v == null ? '' : String(v).replace('.', ','); }
+function contagemTxt(p) {
+  if (!p.contagem) return '—';
+  return `${qtd(p.contagem.qtd)} ${p.unidade} (${diaMes(p.contagem.data)}` +
+         (p.contagem.varias > 1 ? `, soma de ${p.contagem.varias} contagens` : '') + ')';
+}
+function baratoTxt(p) {
+  if (p.barato) return `${p.barato.fornecedor.slice(0, 22)} ${rs(p.barato.custo)}`;
+  return p.fornecedor_ultimo || '—';
+}
+function situacaoHtml(p) {
+  if (!p.ativo) return `<span class="chip">💤 inativo${p.inativado_em ? ' desde ' + dataBR(p.inativado_em) : ''}</span>`;
+  return p.situacoes.filter(s => ROTULO_SIT[s]).map(s => `<span class="chip ${ROTULO_SIT[s][1]}">${ROTULO_SIT[s][0]}</span>`).join('');
+}
+
+// ------------------------------------------------------------------ abas
+function trocarAba(aba, semGravar) {
+  E.aba = aba === 'fornecedores' ? 'fornecedores' : 'catalogo';
+  document.querySelectorAll('.abas [data-aba]').forEach(b => {
+    const s = b.dataset.aba === E.aba;
+    b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false');
+  });
+  $('#barra-cat').hidden = $('#area-cat').hidden = E.aba !== 'catalogo';
+  $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
+  if (!semGravar) {
+    gravarLocal('gb_estoque_aba', E.aba);
+    const u = new URL(location.href); u.searchParams.set('aba', E.aba); history.replaceState(null, '', u);
+  }
+  if (E.aba === 'fornecedores' && !E.forn) carregarFornecedores();
+  if (E.aba === 'catalogo' && !E.dados) carregarCatalogo();
+}
+document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
+
+function aoEntrar() {
+  const pedida = new URL(location.href).searchParams.get('aba') || lerLocal('gb_estoque_aba', 'catalogo');
+  trocarAba(pedida, true);                         // cada aba carrega os seus dados quando abre
+}
+// janelas: 'largo' (ficha, gráfico, listas) ou 'estreito' (formulários pequenos)
+function janela(html, aoFechar, tamanho) {
+  abrirModal(html, aoFechar, tamanho === 'estreito');
+  $('#modal').classList.toggle('largo', tamanho === 'largo');
+}
+function aoEscape() { if (E.sel.size) { E.sel.clear(); desenharLista(); } }
+
+// ------------------------------------------------------------------ catálogo
+// Recarrega a lista. Se pedirem de novo enquanto uma carga está a caminho, ela dá mais uma volta no fim
+// (a resposta que chegaria antiga não apaga a mudança nova); quem espera (await) recebe a lista já atualizada.
+function carregarCatalogo() {
+  if (E.carga) { E.cargaDeNovo = true; return E.carga; }
+  E.carga = (async () => {
+    try {
+      do { E.cargaDeNovo = false; await carregarUmaVez(); } while (E.cargaDeNovo);
+    } finally { E.carga = null; }
+  })();
+  return E.carga;
+}
+async function carregarUmaVez() {
+  try {
+    const d = await api('GET', `${API_E}/catalogo`);
+    E.dados = d;
+    E.porId = new Map(d.produtos.map(p => [p.id, p]));
+    for (const id of [...E.sel]) if (!E.porId.has(id)) E.sel.delete(id);
+    montarFiltros();
+    desenharLista();
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) {
+      $('#total').textContent = '';
+      $('#grade-cat').innerHTML = $('#cartoes').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" onclick="carregarCatalogo()">🔄 Tentar de novo</button></div>`;
+    }
+  }
+}
+function montarFiltros() {
+  const d = E.dados;
+  if (E.cat && !d.categorias.includes(E.cat)) E.cat = '';
+  $('#f-cat').innerHTML = '<option value="">Categoria: todas</option>' +
+    d.categorias.map(c => `<option value="${esc(c)}"${c === E.cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#f-mostrar').innerHTML = d.filtros.map(f => `<option value="${f.chave}"${f.chave === E.mostrar ? ' selected' : ''}>Mostrar: ${esc(f.rotulo)}</option>`).join('');
+  const uns = new Set(UNIDADES);
+  d.produtos.forEach(p => uns.add(p.unidade));
+  $('#lista-unidades').innerHTML = [...uns].sort().map(u => `<option value="${esc(u)}">`).join('');
+}
+$('#busca').addEventListener('input', () => { clearTimeout(E._tBusca); E._tBusca = setTimeout(() => { E.busca = $('#busca').value; desenharLista(); }, 120); });
+$('#f-cat').onchange = () => { E.cat = $('#f-cat').value; desenharLista(); };
+$('#f-mostrar').onchange = () => { E.mostrar = $('#f-mostrar').value; desenharLista(); };
+
+// Os mesmos filtros do programa: inativo só aparece em "💤 Inativos"; busca por várias palavras no nome e no ID
+function visiveis() {
+  if (!E.dados) return [];
+  const palavras = semAcento(E.busca).split(/\s+/).filter(Boolean);
+  const lista = E.dados.produtos.filter(p => {
+    if (!p.ativo !== (E.mostrar === 'inativos')) return false;
+    if (E.cat && p.categoria !== E.cat) return false;
+    if (palavras.length) { const alvo = semAcento(`${p.nome} ${p.id}`); if (!palavras.every(w => alvo.includes(w))) return false; }
+    if (E.mostrar !== 'todos' && E.mostrar !== 'inativos' && !p.situacoes.includes(E.mostrar)) return false;
+    return true;
+  });
+  const {col, dir} = E.ordem;
+  const chave = {
+    id: p => p.id, nome: p => semAcento(p.nome), unidade: p => p.unidade, categoria: p => semAcento(p.categoria),
+    minimo: p => p.minimo ?? -1, custo: p => p.custo ?? -1, ultima: p => p.ultima_compra || '', barato: p => semAcento(baratoTxt(p)),
+    contagem: p => (p.contagem ? p.contagem.data : ''), situacao: p => (p.ativo ? p.situacoes.filter(s => ROTULO_SIT[s]).join(' ') : 'zz' + (p.inativado_em || '')),
+  }[col] || (p => semAcento(p.nome));
+  return lista.sort((a, b) => { const x = chave(a), y = chave(b); return (x < y ? -1 : x > y ? 1 : a.id - b.id) * dir; });
+}
+const COLS = [['id', 'ID', 'num'], ['nome', 'Nome', ''], ['unidade', 'UN', ''], ['categoria', 'Categoria', ''], ['minimo', 'Est. mín.', 'num'],
+  ['custo', 'Custo real', 'num'], ['ultima', 'Última compra', ''], ['barato', 'Mais barato (12 m)', ''], ['contagem', 'Última contagem', ''],
+  ['situacao', 'Situação', '']];
+
+function desenharLista() {
+  if (!E.dados) return;
+  const lista = visiveis();
+  E.visiveis = lista;
+  const total = E.dados.produtos.length;
+  const inativos = E.dados.produtos.filter(p => !p.ativo).length;
+  $('#total').innerHTML = `Total exibido: <b>${lista.length}</b> de ${total} produto(s)` +
+    (inativos && E.mostrar !== 'inativos' ? ` · 💤 ${inativos} inativo(s) escondido(s) (<button type="button" id="ver-inativos">Mostrar › 💤 Inativos</button>)` : '');
+  const vi = $('#ver-inativos');
+  if (vi) vi.onclick = () => { E.mostrar = 'inativos'; $('#f-mostrar').value = 'inativos'; desenharLista(); };
+  const vazio = `<div class="vazio">${total ? 'Nenhum produto com estes filtros.' : 'Nenhum produto no catálogo ainda. Use ➕ Novo produto.'}</div>`;
+  if (CELULAR.matches) { desenharCartoes(lista, vazio); $('#grade-cat').innerHTML = ''; }
+  else { desenharTabela(lista, vazio); $('#cartoes').innerHTML = ''; }
+  atualizarSelbar();
+  ajustarAltura();
+}
+// a tabela rola dentro da caixa, que vai até o fim da tela
+function ajustarAltura() {
+  for (const el of [$('#grade-cat'), $('#grade-forn')]) {
+    if (!el.offsetParent) continue;
+    el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
+  }
+}
+window.addEventListener('resize', () => { clearTimeout(E._tAlt); E._tAlt = setTimeout(ajustarAltura, 100); });
+function desenharTabela(lista, vazio) {
+  const todos = lista.length && lista.every(p => E.sel.has(p.id));
+  const cab = `<tr><th class="ck"><input type="checkbox" id="ck-todos" aria-label="Marcar todos os exibidos"${todos ? ' checked' : ''}></th>` +
+    COLS.map(([c, t, cls]) => `<th class="${cls}"><button type="button" data-ord="${c}" class="${E.ordem.col === c ? 'ord' : ''}">${t}${E.ordem.col === c ? (E.ordem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') +
+    '<th></th></tr>';
+  const linhas = lista.map(p => `<tr data-id="${p.id}" tabindex="0" class="${E.sel.has(p.id) ? 'sel' : ''}${p.ativo ? '' : ' inativo'}">
+    <td class="ck"><input type="checkbox" data-ck="${p.id}" aria-label="Marcar ${esc(p.nome)}"${E.sel.has(p.id) ? ' checked' : ''}></td>
+    <td class="num id">${p.id}</td><td class="nome">${esc(p.nome)}</td><td>${esc(p.unidade)}</td><td>${esc(p.categoria)}</td>
+    <td class="num">${qtd(p.minimo)}</td><td class="num" title="${esc(p.origem || '')}">${p.custo ? rs(p.custo) : '—'}</td>
+    <td>${dataBR2(p.ultima_compra)}</td><td>${esc(baratoTxt(p))}</td><td>${esc(contagemTxt(p))}</td><td>${situacaoHtml(p)}</td>
+    <td class="bts"><button type="button" data-graf="${p.id}" title="Gráfico de preço, estoque e consumo">📈</button></td></tr>`).join('');
+  $('#grade-cat').innerHTML = `<table><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? '' : vazio}`;
+}
+function dataBR2(iso) { return iso ? dataBR(iso) : '—'; }
+function desenharCartoes(lista, vazio) {
+  $('#cartoes').innerHTML = lista.length ? lista.map(p => `<div class="cartao${E.sel.has(p.id) ? ' sel' : ''}${p.ativo ? '' : ' inativo'}" data-id="${p.id}" tabindex="0">
+    <label class="ck"><input type="checkbox" data-ck="${p.id}" aria-label="Marcar ${esc(p.nome)}"${E.sel.has(p.id) ? ' checked' : ''}></label>
+    <div class="corpo"><div class="t"><b>${esc(p.nome)}</b><span class="sm">#${p.id}</span></div>
+      <div class="l">${esc(p.unidade)} · ${esc(p.categoria)} · mín. ${qtd(p.minimo)}</div>
+      <div class="l">${p.custo ? rs(p.custo) : 'sem custo'} · ${p.ultima_compra ? 'comprado ' + dataCurta(p.ultima_compra) : 'nunca comprado'}${p.contagem ? ' · contado ' + esc(contagemTxt(p)) : ''}</div>
+      ${situacaoHtml(p) ? `<div class="l">${situacaoHtml(p)}</div>` : ''}</div></div>`).join('') : vazio;
+}
+CELULAR.addEventListener('change', () => { desenharLista(); if (E.forn) desenharFornecedores(); });
+
+// cliques na lista (tabela e cartões)
+function cliqueLista(ev) {
+  const ord = ev.target.closest('[data-ord]');
+  if (ord) {
+    const c = ord.dataset.ord; E.ordem = {col: c, dir: E.ordem.col === c ? -E.ordem.dir : 1};
+    desenharLista(); return focar(`[data-ord="${c}"]`);
+  }
+  if (ev.target.id === 'ck-todos') {
+    const lista = E.visiveis || [];
+    if (ev.target.checked) lista.forEach(p => E.sel.add(p.id)); else lista.forEach(p => E.sel.delete(p.id));
+    desenharLista(); return focar('#ck-todos');
+  }
+  const ck = ev.target.closest('[data-ck]');
+  if (ck) {
+    const id = +ck.dataset.ck;
+    const ids = (E.visiveis || []).map(p => p.id);
+    const a = ev.shiftKey && E.ultimoMarcado != null ? ids.indexOf(E.ultimoMarcado) : -1, b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) {                                 // Shift + clique: marca (ou desmarca) do último até este
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => ck.checked ? E.sel.add(x) : E.sel.delete(x));
+    } else if (ck.checked) E.sel.add(id); else E.sel.delete(id);
+    E.ultimoMarcado = id;
+    desenharLista(); return focar(`[data-ck="${id}"]`);
+  }
+  const graf = ev.target.closest('[data-graf]');
+  if (graf) return abrirGrafico(+graf.dataset.graf);
+  if (ev.target.closest('label.ck, td.ck')) return;
+  const lin = ev.target.closest('[data-id]');
+  if (lin) abrirProduto(+lin.dataset.id);
+}
+$('#grade-cat').addEventListener('click', cliqueLista);
+$('#cartoes').addEventListener('click', cliqueLista);
+// teclado: Tab chega em cada produto; Enter abre a ficha
+function teclaLista(ev) {
+  if (ev.key !== 'Enter' || !ev.target.matches('[data-id]')) return;
+  ev.preventDefault(); abrirProduto(+ev.target.dataset.id);
+}
+$('#grade-cat').addEventListener('keydown', teclaLista);
+$('#cartoes').addEventListener('keydown', teclaLista);
+// depois de redesenhar, o foco volta para o mesmo controle (quem usa o teclado não perde o lugar)
+function focar(seletor) {
+  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #modal ${seletor}`);
+  if (el) el.focus({preventScroll: true});
+}
+
+function marcados() { return [...E.sel].map(id => E.porId.get(id)).filter(Boolean); }
+function atualizarSelbar() {
+  const sel = marcados();
+  $('#selbar').hidden = !sel.length;
+  if (!sel.length) return;
+  $('#sel-n').textContent = `${sel.length} marcado(s)`;
+  const reativar = sel.every(p => !p.ativo);
+  $('#sel-ativo').textContent = reativar ? '✅ Reativar' : '💤 Inativar';
+  $('#sel-juntar').disabled = sel.length < 2;
+  $('#sel-juntar').title = sel.length < 2 ? 'Marque pelo menos 2 produtos para juntar' : 'Juntar os marcados num produto só (são o mesmo produto)';
+}
+$('#sel-limpar').onclick = () => { E.sel.clear(); desenharLista(); };
+$('#sel-editar').onclick = () => abrirEdicaoEmMassa(marcados());
+$('#sel-juntar').onclick = () => abrirJuntar(marcados().map(p => p.id));
+$('#sel-nomes').onclick = () => abrirNomesLimpos(marcados().map(p => p.id), true);
+$('#sel-ativo').onclick = () => inativarOuReativar(marcados());
+$('#btn-dup').onclick = () => abrirJuntar(E.sel.size >= 2 ? [...E.sel] : []);
+$('#btn-nomes').onclick = () => {
+  if (E.sel.size) return abrirNomesLimpos([...E.sel], true);
+  abrirNomesLimpos((E.visiveis || []).map(p => p.id), false);
+};
+$('#btn-novo').onclick = () => abrirNovoProduto();
+$('#btn-cats').onclick = () => abrirCategorias();
+
+// ------------------------------------------------------------------ ficha do produto (editar)
+function opcoesCategoria(atual) {
+  const cats = (E.dados && E.dados.categorias) || ['Geral'];
+  const lista = cats.includes(atual) || !atual ? cats : [atual, ...cats];
+  return lista.map(c => `<option value="${esc(c)}"${c === atual ? ' selected' : ''}>${esc(c)}</option>`).join('');
+}
+async function abrirProduto(id) {
+  let p;
+  try { p = await api('GET', `${API_E}/produtos/${id}`); } catch (e) { if (e.status === 409) carregarCatalogo(); return falhou(e); }
+  const c = p.custo;
+  const vinc = !p.vinculos.length ? '' : CELULAR.matches ? `<div class="vinc-cel">${p.vinculos.map(v => `<div><b>${esc(v.fornecedor)}</b>${v.interno ? ' <span class="chip">custo manual</span>' : ''}
+      <div class="sm">${esc(v.descricao)}${v.ean ? ' · EAN ' + esc(v.ean) : ''} · Qtd/Cx ${qtd(v.fator)}</div>
+      ${v.interno ? '' : `<div class="sm">${v.compras} compra(s)${v.ultima ? ' · última ' + dataBR(v.ultima) + (v.custo_un == null ? '' : v.custo_un > 0 ? ' a ' + rs(v.custo_un) + '/' + esc(p.unidade) : ' (bonificação)') : ''}</div>`}</div>`).join('')}</div>
+      <div class="sm" style="margin-top:4px">Para mudar o Qtd/Cx ou desfazer um vínculo, use por enquanto o programa do PC (Catálogo › 🔗 Vínculos).</div>`
+    : `<div class="tabela-rolagem"><table class="grade"><thead><tr><th>Fornecedor</th><th>Como vem na nota</th><th>EAN</th>
+      <th class="num">Qtd/Cx</th><th class="num">Compras</th><th>Última compra</th><th class="num">R$ por ${esc(p.unidade)} (nota)</th></tr></thead><tbody>` +
+      p.vinculos.map(v => `<tr><td>${esc(v.fornecedor)}${v.interno ? ' <span class="chip">custo manual</span>' : ''}</td><td>${esc(v.descricao)}</td>
+        <td>${esc(v.ean || '—')}</td><td class="num">${qtd(v.fator)}</td><td class="num">${v.interno ? '—' : v.compras}</td>
+        <td>${v.ultima && !v.interno ? dataBR(v.ultima) : '—'}</td><td class="num">${v.interno ? '—' : v.custo_un == null ? '—' : v.custo_un > 0 ? rs(v.custo_un) : 'bonificação'}</td></tr>`).join('') +
+      '</tbody></table></div><div class="sm" style="margin-top:4px">Para mudar o Qtd/Cx ou desfazer um vínculo, use por enquanto o programa do PC (Catálogo › 🔗 Vínculos).</div>';
+  const vincHtml = vinc || '<div class="sm">Nenhum fornecedor ligado a este produto ainda (ele entra aqui quando chegar uma nota dele).</div>';
+  janela(`<h3>✏️ Produto <span class="suave">#${p.id}</span></h3>
+    ${p.ativo ? '' : `<div class="aviso-inativo">💤 Inativo${p.inativado_em ? ' desde ' + dataBR(p.inativado_em) : ''}: não aparece na contagem, na sugestão de compra nem no app de compras. O histórico continua.</div>`}
+    <form id="f-prod" class="form" autocomplete="off">
+      <label>Nome do produto <input id="fp-nome" maxlength="200" value="${esc(p.nome)}"></label>
+      <div class="dupla">
+        <label>Unidade (como você conta) <input id="fp-un" maxlength="10" list="lista-unidades" value="${esc(p.unidade)}"></label>
+        <label>Categoria <select id="fp-cat">${opcoesCategoria(p.categoria)}</select></label>
+      </div>
+      <div class="dupla">
+        <label>Estoque mínimo <input id="fp-min" inputmode="decimal" value="${esc(numCampo(p.minimo))}"></label>
+        ${c.editavel ? `<label>${esc(c.rotulo)} <input id="fp-custo" inputmode="decimal" value="${esc(c.valor ? numCampo(c.valor) : '')}" placeholder="0,00"></label>`
+                     : `<label>${esc(c.rotulo)} <input readonly value="${esc(c.valor ? rs(c.valor) : '—')}" style="background:#F6F8F7"></label>`}
+      </div>
+      <div class="info-custo">${esc(c.info)}</div>
+      <div class="acoes-ficha">
+        <button class="btn prim" type="submit" id="fp-salvar">💾 Salvar</button>
+        <button class="btn" type="button" id="fp-graf">📈 Gráfico</button>
+        <span class="dir">
+          <button class="btn" type="button" id="fp-ativo">${p.ativo ? '💤 Inativar' : '✅ Reativar'}</button>
+          <button class="btn perigo" type="button" id="fp-excluir">🗑️ Excluir</button>
+        </span>
+      </div>
+    </form>
+    <h4>🏭 Fornecedores deste produto</h4>${vincHtml}
+    <div class="sm" style="margin-top:8px">Histórico: ${p.historico.compras} compra(s) por nota · ${p.historico.contagens} contagem(ns).</div>`, null, 'largo');
+  $('#fp-un').addEventListener('input', e => { const s = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(s, s); });
+  $('#f-prod').onsubmit = async ev => {
+    ev.preventDefault();
+    const corpo = {nome: $('#fp-nome').value, unidade: $('#fp-un').value, categoria: $('#fp-cat').value, minimo: $('#fp-min').value};
+    if (c.editavel) corpo.custo = $('#fp-custo').value;
+    $('#fp-salvar').disabled = true;
+    try {
+      const r = await enviarProduto(`${API_E}/produtos/${p.id}`, corpo);
+      if (!r) return;
+      status(r.mensagem, r.aviso ? 'aviso' : '');
+      fecharModal(); carregarCatalogo();
+    } catch (e) { if (e.status === 409) { fecharModal(); carregarCatalogo(); } falhou(e); }
+    finally { const b = $('#fp-salvar'); if (b) b.disabled = false; }
+  };
+  $('#fp-graf').onclick = () => abrirGrafico(p.id);
+  $('#fp-ativo').onclick = () => {
+    const daLista = E.porId.get(p.id) || {id: p.id, nome: p.nome, unidade: p.unidade, ativo: p.ativo, contagem: null};
+    inativarOuReativar([daLista]);
+  };
+  $('#fp-excluir').onclick = async () => {
+    if (!confirm(`Excluir o produto '${p.nome}' (ID ${p.id})?\n\nNão dá para desfazer.\n\n(Se ele já tem compras ou contagens, o sistema não deixa: aí use 💤 Inativar.)`)) return;
+    try {
+      const r = await api('POST', `${API_E}/produtos/${p.id}/excluir`);
+      status(r.mensagem); E.sel.delete(p.id); fecharModal(); carregarCatalogo();
+    } catch (e) { falhou(e); if (e.status === 409 && /não encontrado/i.test(e.message)) { fecharModal(); carregarCatalogo(); } }
+  };
+}
+
+// Salvar produto: o servidor pode perguntar "já existe com esse nome" ou "existe INATIVO com esse nome"
+async function enviarProduto(url, corpo) {
+  const confirmar = [];
+  corpo = Object.assign({}, corpo);
+  for (let i = 0; i < 6; i++) {
+    const r = await api('POST', url, Object.assign({}, corpo, {confirmar}));
+    if (r.inativo_igual) {
+      const escolha = await escolherInativo(r.inativo_igual);
+      if (!escolha) return null;
+      corpo.inativo = escolha;
+      continue;
+    }
+    if (r.perguntas) {
+      for (const q of r.perguntas) { if (!confirm(`${q.titulo}\n\n${q.texto}`)) return null; confirmar.push(q.chave); }
+      continue;
+    }
+    return r;
+  }
+  return null;
+}
+function escolherInativo(inativo) {
+  return new Promise(resolver => {
+    const velho = $('#modal .escolha');
+    if (velho) velho.remove();
+    const caixa = document.createElement('div');
+    caixa.className = 'escolha';
+    caixa.innerHTML = `<b>💤 Já existe o produto "${esc(inativo.nome)}" (ID ${inativo.id}), só que INATIVO.</b>
+      <div class="mini">Se é o mesmo produto, reative o antigo: ele volta para o Catálogo com o histórico de compras e contagens.</div>
+      <div class="bts"><button type="button" class="btn prim" data-r="reativar">✅ Reativar o antigo</button>
+        <button type="button" class="btn" data-r="criar">➕ Criar um novo mesmo assim</button>
+        <button type="button" class="btn" data-r="">Voltar</button></div>`;
+    $('#modal').prepend(caixa);
+    $('#modal').scrollTop = 0;
+    caixa.querySelectorAll('button').forEach(b => b.onclick = () => { caixa.remove(); resolver(b.dataset.r || null); });
+    caixa.querySelector('button').focus();
+  });
+}
+
+async function abrirNovoProduto() {
+  if (!E.dados) await carregarCatalogo();
+  const cats = (E.dados && E.dados.categorias) || ['Geral'];
+  const cat = E.cat ? E.cat : (cats.includes('Geral') ? 'Geral' : cats[0]);
+  janela(`<h3>➕ Novo produto</h3>
+    <form id="f-novo" class="form" autocomplete="off">
+      <label>Nome do produto <input id="fn-nome" maxlength="200" placeholder="Ex: Leite condensado 395 g"></label>
+      <div class="dupla">
+        <label>Unidade (como você conta) <input id="fn-un" maxlength="10" list="lista-unidades" value="UN"></label>
+        <label>Categoria <select id="fn-cat">${opcoesCategoria(cat)}</select></label>
+      </div>
+      <div class="dupla">
+        <label>Estoque mínimo <input id="fn-min" inputmode="decimal" value="0"></label>
+        <label>Custo inicial (R$, opcional) <input id="fn-custo" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <div class="info-custo">O custo inicial é o usado no Valor do Estoque enquanto o produto não chega por nota fiscal. Quando chegar a primeira nota, o custo passa a vir das notas.</div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="fn-salvar">💾 Criar produto</button></div>
+    </form>`, null, 'estreito');
+  $('#fn-nome').focus();
+  $('#fn-un').addEventListener('input', e => { const s = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(s, s); });
+  $('#f-novo').onsubmit = async ev => {
+    ev.preventDefault();
+    const corpo = {nome: $('#fn-nome').value, unidade: $('#fn-un').value, categoria: $('#fn-cat').value, minimo: $('#fn-min').value, custo: $('#fn-custo').value};
+    $('#fn-salvar').disabled = true;
+    try {
+      const r = await enviarProduto(`${API_E}/produtos`, corpo);
+      if (!r) return;
+      status(r.mensagem);
+      fecharModal();
+      if (r.reativado && E.mostrar === 'inativos') { E.mostrar = 'todos'; $('#f-mostrar').value = 'todos'; }
+      await carregarCatalogo();
+    } catch (e) { falhou(e); }
+    finally { const b = $('#fn-salvar'); if (b) b.disabled = false; }
+  };
+}
+
+// ------------------------------------------------------------------ 💤 inativar / ✅ reativar
+async function inativarOuReativar(sel) {
+  if (!sel.length) return;
+  const reativar = sel.every(p => !p.ativo);
+  const alvo = reativar ? sel : sel.filter(p => p.ativo);
+  const nomes = alvo.slice(0, 8).map(p => `  • ${p.nome}`).join('\n') + (alvo.length > 8 ? `\n  ... e mais ${alvo.length - 8}` : '');
+  let pergunta;
+  if (reativar) {
+    pergunta = `Reativar ${alvo.length} produto(s)?\n\n${nomes}\n\nEles voltam para o Catálogo, a contagem, a sugestão de compra e o app de compras.`;
+  } else {
+    const comEstoque = alvo.filter(p => p.contagem && p.contagem.qtd > 0);
+    let aviso = '';
+    if (comEstoque.length) {
+      aviso = `\n\n⚠️ ${comEstoque.length} ainda tinha(m) estoque na última contagem:\n` +
+        comEstoque.slice(0, 5).map(p => `  • ${p.nome}: ${qtd(p.contagem.qtd)} ${p.unidade} em ${dataBR(p.contagem.data)}`).join('\n') +
+        '\nSe acabou mesmo, tudo bem. Se ainda tem na loja, conte antes (ou lance 0 na próxima contagem).';
+    }
+    pergunta = `Inativar ${alvo.length} produto(s)? (não trabalha mais com eles)\n\n${nomes}\n\n` +
+      'Eles SOMEM do Catálogo, da contagem, da sugestão de compra, da folha de contagem, do app de compras, dos avisos de estoque e do cadastro da franquia.\n' +
+      'O histórico continua (notas, contagens, relatórios, Valor do Estoque).\n\n' +
+      'Para ver ou reativar: Mostrar › 💤 Inativos. Se chegar NOTA de um deles, ele volta sozinho.' + aviso;
+  }
+  if (!confirm(pergunta)) return;
+  try {
+    const r = await api('POST', `${API_E}/produtos/ativos`, {ids: alvo.map(p => p.id), ativo: reativar});
+    status(r.mensagem);
+    alvo.forEach(p => E.sel.delete(p.id));
+    if (!$('#fundo-modal').hidden) fecharModal();
+    carregarCatalogo();
+  } catch (e) { falhou(e); }
+}
+
+// ------------------------------------------------------------------ ✏️ editar vários juntos
+function abrirEdicaoEmMassa(sel) {
+  if (!sel.length) return;
+  const nomes = sel.slice(0, 8).map(p => `<li>${esc(p.nome)}</li>`).join('') + (sel.length > 8 ? `<li>... e mais ${sel.length - 8}</li>` : '');
+  janela(`<h3>✏️ Editar ${sel.length} produto(s) juntos</h3>
+    <div class="sm">Marque o que quer mudar. O que não estiver marcado fica como está em cada produto.</div>
+    <ul class="lista-nomes">${nomes}</ul>
+    <form id="f-massa" class="form" style="margin-top:10px">
+      <div class="linha-massa"><label><input type="checkbox" id="fm-c-cat"> Mudar a categoria</label><select id="fm-cat">${opcoesCategoria(sel[0].categoria)}</select></div>
+      <div class="linha-massa"><label><input type="checkbox" id="fm-c-un"> Mudar a unidade</label><input id="fm-un" maxlength="10" list="lista-unidades" placeholder="Ex: UN, KG, CX"></div>
+      <div class="linha-massa"><label><input type="checkbox" id="fm-c-min"> Mudar o estoque mínimo</label><input id="fm-min" inputmode="decimal" placeholder="Ex: 10"></div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="fm-salvar">💾 Salvar nos ${sel.length}</button></div>
+    </form>`, null, 'estreito');
+  // escolher um valor já marca a caixinha (como no programa)
+  $('#fm-cat').onchange = () => { $('#fm-c-cat').checked = true; };
+  $('#fm-un').oninput = e => { e.target.value = e.target.value.toUpperCase(); $('#fm-c-un').checked = true; };
+  $('#fm-min').oninput = () => { $('#fm-c-min').checked = true; };
+  $('#f-massa').onsubmit = async ev => {
+    ev.preventDefault();
+    const corpo = {ids: sel.map(p => p.id), mudar_categoria: $('#fm-c-cat').checked, categoria: $('#fm-cat').value,
+                   mudar_unidade: $('#fm-c-un').checked, unidade: $('#fm-un').value, mudar_minimo: $('#fm-c-min').checked, minimo: $('#fm-min').value};
+    if (!corpo.mudar_categoria && !corpo.mudar_unidade && !corpo.mudar_minimo) return alert('Marque pelo menos um campo para mudar.');
+    $('#fm-salvar').disabled = true;
+    try {
+      const r = await comPerguntas(`${API_E}/produtos/massa`, corpo);
+      if (!r) return;
+      status(r.mensagem); fecharModal(); carregarCatalogo();
+    } catch (e) { falhou(e); }
+    finally { const b = $('#fm-salvar'); if (b) b.disabled = false; }
+  };
+}
+
+// ------------------------------------------------------------------ 🧹 nomes limpos
+async function abrirNomesLimpos(ids, marcadosPorVoce) {
+  if (!ids.length) return status('Nenhum produto na lista.', 'aviso');
+  let d;
+  try { d = await api('POST', `${API_E}/produtos/nomes`, {ids}); } catch (e) { return falhou(e); }
+  if (!d.sugestoes.length) return alert(`Nenhum nome para limpar: os ${ids.length} produto(s) já estão no padrão. 👍`);
+  janela(`<h3>🧹 Nomes limpos (${d.sugestoes.length})</h3>
+    <div class="sm">Sugestão sem códigos, pontos e espaços repetidos. Você pode corrigir o nome sugerido antes de salvar. Marque os que quer trocar.</div>
+    <div class="linha" style="display:flex;gap:6px;margin:8px 0">
+      <button class="btn" type="button" id="nl-todos">☑️ Marcar todos</button><button class="btn" type="button" id="nl-nenhum">⬜ Desmarcar todos</button></div>
+    <div class="tabela-rolagem"><table class="grade"><thead><tr><th></th><th>Nome atual</th><th>Nome novo</th></tr></thead><tbody>
+      ${d.sugestoes.map((s, i) => `<tr><td><input type="checkbox" data-nl="${i}"${marcadosPorVoce ? ' checked' : ''} aria-label="Trocar"></td>
+        <td>${esc(s.atual)} <span class="sm">#${s.id}</span></td><td><input class="nm-sug" data-nn="${i}" maxlength="200" value="${esc(s.novo)}"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="acoes-ficha" style="margin-top:10px"><button class="btn prim" type="button" id="nl-salvar">💾 Renomear os marcados</button></div>`, null, 'largo');
+  document.querySelectorAll('[data-nn]').forEach(el => el.oninput = () => { document.querySelector(`[data-nl="${el.dataset.nn}"]`).checked = true; });
+  $('#nl-todos').onclick = () => document.querySelectorAll('[data-nl]').forEach(c => { c.checked = true; });
+  $('#nl-nenhum').onclick = () => document.querySelectorAll('[data-nl]').forEach(c => { c.checked = false; });
+  $('#nl-salvar').onclick = async () => {
+    const nomes = [...document.querySelectorAll('[data-nl]')].filter(c => c.checked)
+      .map(c => ({id: d.sugestoes[+c.dataset.nl].id, nome: document.querySelector(`[data-nn="${c.dataset.nl}"]`).value}));
+    if (!nomes.length) return alert('Marque os nomes que quer trocar.');
+    $('#nl-salvar').disabled = true;
+    try {
+      const r = await api('POST', `${API_E}/produtos/renomear`, {nomes});
+      if (r.erros.length) alert(r.mensagem + '\n\n' + r.erros.join('\n'));
+      else status(r.mensagem);
+      fecharModal(); carregarCatalogo();
+    } catch (e) { falhou(e); }
+    finally { const b = $('#nl-salvar'); if (b) b.disabled = false; }
+  };
+}
+
+// ------------------------------------------------------------------ 🔗 duplicados / juntar
+async function abrirJuntar(ids) {
+  let d;
+  try { d = await api('POST', `${API_E}/produtos/duplicados`, ids.length >= 2 ? {ids} : {}); } catch (e) { if (e.status === 409) carregarCatalogo(); return falhou(e); }
+  if (!d.grupos.length) {
+    return alert('Não encontrei produtos duplicados (mesmo nome ou mesmo EAN). 👍\n\nDica: para juntar dois produtos de nomes diferentes, ' +
+                 'marque os dois na lista e use 🔗 Juntar na barra dos marcados.');
+  }
+  const estado = d.grupos.map(g => ({g, fica: g.manter, ocupado: false, juntar: new Set(g.produtos.map(p => p.id).filter(id => id !== g.manter))}));
+  function desenhar() {
+    $('#dup-grupos').innerHTML = estado.map((e, gi) => {
+      const unidades = new Set(e.g.produtos.filter(p => p.id === e.fica || e.juntar.has(p.id)).map(p => p.unidade.trim().toUpperCase()));
+      const fica = e.g.produtos.find(p => p.id === e.fica);
+      const travado = e.ocupado ? ' disabled' : '';
+      const ficaInativo = !fica.ativo && e.g.produtos.some(p => e.juntar.has(p.id) && p.ativo);
+      return `<div class="grupo-dup"><div class="cab"><b>Grupo ${gi + 1} · ${e.g.produtos.length} produtos · ${esc(e.g.motivo)}</b>
+          ${unidades.size > 1 ? '<span class="chip forte">⚠️ unidades diferentes</span>' : ''}
+          <button class="btn prim" type="button" data-juntar="${gi}"${e.juntar.size && !e.ocupado ? '' : ' disabled'}>${e.ocupado ? '⏳ Juntando…' : '🔗 Juntar este grupo'}</button></div>
+        ${unidades.size > 1 ? `<div class="sm">⚠️ As quantidades das contagens serão SOMADAS como se fossem ${esc(fica.unidade)}. Confira antes!</div>` : ''}
+        ${ficaInativo ? `<div class="sm">⚠️ O que fica (${esc(fica.nome)}) está 💤 inativo e continua inativo depois de juntar: some da lista, da contagem
+          e do app. Escolha outro para ficar ou reative depois em Mostrar › 💤 Inativos.</div>` : ''}
+        ${e.g.produtos.map(p => `<div class="dup-lin${p.id === e.fica ? ' fica' : ''}">
+          <label><input type="radio" name="fica-${gi}" data-fica="${gi}:${p.id}"${p.id === e.fica ? ' checked' : ''}${travado}> ${p.id === e.fica ? '✅ ' : ''}Fica este</label>
+          <label${p.id === e.fica ? ' style="visibility:hidden"' : ''}><input type="checkbox" data-jt="${gi}:${p.id}"${e.juntar.has(p.id) ? ' checked' : ''}${travado}> juntar</label>
+          <div class="n"><b>${esc(p.nome)}</b> <span class="sm">#${p.id} · ${esc(p.unidade)} · ${esc(p.categoria)} · ${p.compras} compra(s) · ${p.vinculos} fornecedor(es)${p.ativo ? '' : ' · 💤 inativo'}</span></div></div>`).join('')}
+      </div>`;
+    }).join('') || '<div class="vazio">Tudo juntado. 👍</div>';
+  }
+  janela(`<h3>🔗 Juntar produtos duplicados</h3>
+    <div class="sm">Cada grupo parece ser o MESMO produto cadastrado mais de uma vez. Juntar mantém o produto marcado "✅ Fica este":
+      os fornecedores e as compras dos outros passam para ele e, nas contagens, as quantidades são SOMADAS. Os outros são apagados. Não dá para desfazer.</div>
+    <div id="dup-grupos" style="display:grid;gap:10px;margin-top:10px"></div>`, null, 'largo');
+  desenhar();
+  $('#dup-grupos').onchange = ev => {
+    const f = ev.target.dataset.fica, j = ev.target.dataset.jt;
+    if (f) {
+      const [gi, id] = f.split(':').map(Number), e = estado[gi];
+      if (e.ocupado) return desenhar();
+      e.juntar.add(e.fica); e.fica = id; e.juntar.delete(id);
+    }
+    if (j) {
+      const [gi, id] = j.split(':').map(Number);
+      if (estado[gi].ocupado) return desenhar();
+      if (ev.target.checked) estado[gi].juntar.add(id); else estado[gi].juntar.delete(id);
+    }
+    desenhar();
+    focar(f ? `[data-fica="${f}"]` : `[data-jt="${j}"]`);
+  };
+  $('#dup-grupos').onclick = async ev => {
+    const b = ev.target.closest('[data-juntar]');
+    if (!b) return;
+    const e = estado[+b.dataset.juntar];
+    if (e.ocupado) return;
+    const fica = e.g.produtos.find(p => p.id === e.fica);
+    const outros = e.g.produtos.filter(p => e.juntar.has(p.id));
+    if (!outros.length) return;
+    if (!confirm(`Juntar ${outros.length} produto(s) em:\n'${fica.nome}' (ID ${fica.id})?\n\n` +
+                 outros.slice(0, 8).map(p => `  • ${p.nome} (ID ${p.id})`).join('\n') +
+                 (fica.ativo ? '' : `\n\n⚠️ '${fica.nome}' está INATIVO e continua inativo depois de juntar.`) + '\n\nNão dá para desfazer.')) return;
+    const enviados = new Set(outros.map(p => p.id));
+    e.ocupado = true; desenhar();                    // enquanto junta, o grupo fica travado (nada de mandar 2 vezes)
+    try {
+      const r = await comPerguntas(`${API_E}/produtos/juntar`, {manter: fica.id, outros: [...enviados]});
+      if (!r) return;
+      status(r.mensagem);
+      enviados.forEach(id => E.sel.delete(id));
+      E.sel.delete(fica.id);                         // terminou: o que ficou também sai dos marcados
+      // tira do grupo só os que foram juntados de verdade (um grupo com 1 produto só some)
+      e.g.produtos = e.g.produtos.filter(p => !enviados.has(p.id));
+      e.juntar.clear();
+      for (let i = estado.length - 1; i >= 0; i--) if (estado[i].g.produtos.length < 2) estado.splice(i, 1);
+      carregarCatalogo();
+    } catch (err) {
+      falhou(err);
+      if (err.status === 409) { e.ocupado = false; fecharModal(); carregarCatalogo(); return; }
+    } finally {
+      e.ocupado = false;
+      if ($('#dup-grupos')) desenhar();
+    }
+  };
+}
+
+// ------------------------------------------------------------------ ⚙️ categorias
+// "rascunho": o que estava digitado nas outras linhas (não se perde quando a tabela é redesenhada);
+// "foco": {nome, campo: 'cn' | 'cp'} ou o seletor do campo que recebe o foco depois de redesenhar.
+async function abrirCategorias(rascunho, foco) {
+  let d;
+  try { d = await api('GET', `${API_E}/categorias`); } catch (e) { return falhou(e); }
+  if (rascunho && !$('#f-cat-nova')) return;          // fecharam a janela enquanto o pedido ia e voltava: não reabre
+  janela(`<h3>⚙️ Categorias</h3>
+    <div class="sm">% de royalties: um custo a mais sobre o custo da nota (ex: Sorvetes +45%). Entra no custo real dos produtos da categoria.
+      Dica: para apagar uma categoria, mude antes os produtos dela para outra.</div>
+    <form id="f-cat-nova" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
+      <input id="fc-nova" maxlength="100" placeholder="Nome da nova categoria" style="flex:1 1 200px">
+      <button class="btn prim" type="submit">➕ Nova categoria</button></form>
+    <div class="tabela-rolagem" style="max-height:56vh"><table class="grade"><thead><tr><th>Categoria</th><th class="num">Produtos</th><th>% sobre o custo da nota</th><th></th></tr></thead>
+    <tbody>${d.categorias.map((c, i) => `<tr class="cat-lin">
+      <td><input data-cn="${i}" maxlength="100" value="${esc(c.nome)}" aria-label="Nome da categoria"></td>
+      <td class="num">${c.produtos}</td>
+      <td><span class="pct"><input data-cp="${i}" inputmode="decimal" value="${c.pct ? esc(numCampo(c.pct)) : ''}" placeholder="0" aria-label="Percentual"> %
+        <button class="btn ico" type="button" data-salvar-pct="${i}" title="Salvar o %">💾</button></span></td>
+      <td style="white-space:nowrap"><button class="btn ico" type="button" data-renomear="${i}" title="Salvar o nome novo">✏️ Renomear</button>
+        <button class="btn ico perigo" type="button" data-excluir-cat="${i}" title="Apagar a categoria"${c.produtos ? ' disabled' : ''}>🗑️</button></td></tr>`).join('')}
+    </tbody></table></div>`, () => carregarCatalogo(), 'largo');
+  const cats = d.categorias;
+  if (rascunho) cats.forEach((c, i) => {
+    const r = rascunho.get(c.nome);
+    if (r) { $(`[data-cn="${i}"]`).value = r.nome; $(`[data-cp="${i}"]`).value = r.pct; }
+  });
+  if (foco && typeof foco === 'object') {
+    const i = cats.findIndex(c => c.nome === foco.nome);
+    if (i >= 0) $(`[data-${foco.campo}="${i}"]`).focus();
+  } else if (foco) $(foco).focus();
+  const aberta = () => !!$('#f-cat-nova');
+  // o que está digitado e ainda não foi salvo (menos a linha que acabou de ser salva)
+  const guardar = exceto => {
+    const r = new Map();
+    cats.forEach((c, i) => {
+      if (c.nome === exceto) return;
+      const n = $(`[data-cn="${i}"]`), p = $(`[data-cp="${i}"]`);
+      if (n && p && (n.value !== c.nome || p.value !== (c.pct ? numCampo(c.pct) : ''))) r.set(c.nome, {nome: n.value, pct: p.value});
+    });
+    return r;
+  };
+  $('#f-cat-nova').onsubmit = async ev => {
+    ev.preventDefault();
+    const r0 = guardar(null);
+    try {
+      const r = await api('POST', `${API_E}/categorias/nova`, {nome: $('#fc-nova').value});
+      status(r.mensagem);
+      if (aberta()) abrirCategorias(r0, '#fc-nova');
+    } catch (e) { falhou(e); }
+  };
+  $('#modal').querySelector('tbody').onclick = async ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    try {
+      if (b.dataset.salvarPct != null) {
+        const c = cats[+b.dataset.salvarPct];
+        const r0 = guardar(c.nome);
+        const r = await api('POST', `${API_E}/categorias/custo`, {nome: c.nome, pct: $(`[data-cp="${b.dataset.salvarPct}"]`).value});
+        alert(r.mensagem);
+        if (aberta()) abrirCategorias(r0, {nome: c.nome, campo: 'cp'});
+      } else if (b.dataset.renomear != null) {
+        const c = cats[+b.dataset.renomear];
+        const novo = $(`[data-cn="${b.dataset.renomear}"]`).value.trim();
+        if (!novo || novo === c.nome) return status('Mude o nome no campo e clique em ✏️ Renomear.', 'aviso');
+        if (!confirm(`Renomear a categoria '${c.nome}' para '${novo}'?\n\nIsso muda também a categoria dos ${c.produtos} produto(s) dela, automaticamente.`)) return;
+        const r0 = guardar(c.nome);
+        const r = await api('POST', `${API_E}/categorias/renomear`, {antigo: c.nome, novo});
+        status(r.mensagem); if (E.cat === c.nome) E.cat = novo;
+        if (aberta()) abrirCategorias(r0, {nome: novo, campo: 'cn'});
+      } else if (b.dataset.excluirCat != null) {
+        const c = cats[+b.dataset.excluirCat];
+        if (!confirm(`Apagar a categoria '${c.nome}'?`)) return;
+        const r0 = guardar(c.nome);
+        const r = await api('POST', `${API_E}/categorias/excluir`, {nome: c.nome});
+        status(r.mensagem);
+        if (aberta()) abrirCategorias(r0, '#fc-nova');
+      }
+    } catch (e) { falhou(e); if (e.status === 409 && aberta()) abrirCategorias(guardar(null)); }
+  };
+}
+
+// ------------------------------------------------------------------ 📈 gráfico do produto
+// 3 gráficos pequenos na mesma régua de tempo (nunca dois eixos no mesmo gráfico): preço pago por fornecedor,
+// estoque contado (com o mínimo tracejado) e comprado × consumido por mês. Cores: paleta categórica fixa, validada.
+const CORES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const TINTA = {texto: '#16201F', sec: '#55625F', grade: '#e7e7e7', base: '#c2c2c2', sup: '#ffffff', outros: '#9aa5a2'};
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const G = {id: null, meses: 12, dados: null, cores: new Map(), tabela: false, pedido: 0};
+
+function diaNum(iso) { const [a, m, d] = iso.split('-').map(Number); return Date.UTC(a, m - 1, d) / 86400000; }
+function proxMes(ym) { let [a, m] = ym.split('-').map(Number); m++; if (m > 12) { m = 1; a++; } return `${a}-${String(m).padStart(2, '0')}`; }
+function mesTxt(ym, curto) { const [a, m] = ym.split('-'); return `${MESES[+m - 1]}${curto ? '' : '/' + a.slice(2)}`; }
+function passoBonito(bruto) {
+  const p = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function escala(min, max, zero) {
+  if (zero) min = 0;
+  if (!(max > min)) { max = min + (min === 0 ? 1 : Math.abs(min) * 0.2); if (!zero) min = Math.max(0, min - Math.abs(min) * 0.2); }
+  const passo = passoBonito((max - min) / 4);
+  const ini = Math.floor(min / passo) * passo, fim = Math.ceil(max / passo) * passo;
+  const ticks = [];
+  for (let v = ini; v <= fim + passo / 1000; v += passo) ticks.push(+v.toFixed(6));
+  return {min: ini, max: fim, ticks};
+}
+function corForn(nome) {
+  if (!G.cores.has(nome)) G.cores.set(nome, G.cores.size < CORES.length ? CORES[G.cores.size] : TINTA.outros);
+  return G.cores.get(nome);
+}
+function svgEl(tag, at) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); return e; }
+
+async function abrirGrafico(id, meses) {
+  const pedido = ++G.pedido, m = meses || G.meses || 12;
+  let d;
+  try { d = await api('GET', `${API_E}/produtos/${id}/grafico?meses=${m}`); } catch (e) { if (pedido === G.pedido) falhou(e); return; }
+  if (pedido !== G.pedido) return;                   // outro clique pediu outro período (ou a janela foi fechada) no meio do caminho
+  if (meses && !$('#g-corpo')) return;               // trocar o período só vale com o gráfico ainda aberto
+  if (G.id !== id) { G.cores = new Map(); G.tabela = false; }
+  G.id = id; G.meses = m; G.dados = d;
+  // cores por fornecedor na ordem em que aparecem (e ficam as mesmas ao trocar o período)
+  d.compras.filter(c => !c.bonificacao).forEach(c => corForn(c.fornecedor));
+  janela(`<h3>📈 ${esc(d.produto)} <span class="suave mini">(${esc(d.unidade)})</span></h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="periodo" role="group" aria-label="Período">${[6, 12, 24].map(m => `<button type="button" data-meses="${m}" class="${m === d.meses ? 'sel' : ''}">${m} meses</button>`).join('')}</span>
+      <button class="btn" type="button" id="g-tabela">${G.tabela ? '📈 Ver o gráfico' : '📋 Ver em tabela'}</button>
+    </div>
+    <div class="resumo-graf">${d.resumo.map(l => `<div>${esc(l)}</div>`).join('')}</div>
+    <div id="g-corpo"></div>`, () => { G.id = null; G.pedido++; window.removeEventListener('resize', redesenharGrafico); }, 'largo');
+  document.querySelectorAll('[data-meses]').forEach(b => b.onclick = () => abrirGrafico(id, +b.dataset.meses));
+  $('#g-tabela').onclick = () => {                   // só troca a vista: os dados já estão aqui
+    G.tabela = !G.tabela;
+    $('#g-tabela').textContent = G.tabela ? '📈 Ver o gráfico' : '📋 Ver em tabela';
+    redesenharGrafico();
+  };
+  window.removeEventListener('resize', redesenharGrafico);
+  window.addEventListener('resize', redesenharGrafico);
+  redesenharGrafico();
+}
+function redesenharGrafico() {
+  const corpo = $('#g-corpo');
+  if (!corpo || !G.dados) return;
+  if (G.tabela) return desenharTabelasGrafico(corpo, G.dados);
+  corpo.innerHTML = '';
+  const d = G.dados;
+  const largura = Math.max(280, corpo.clientWidth);
+  const ini = diaNum(d.por_mes[0].mes + '-01'), fim = diaNum(proxMes(d.por_mes[d.por_mes.length - 1].mes) + '-01');
+  const M = {e: largura < 500 ? 50 : 62, d: 16, c: 8, b: 22};
+  const x = dia => M.e + (dia - ini) / (fim - ini) * (largura - M.e - M.d);
+  const comum = {largura, x, M, ini, fim};
+  const pagas = d.compras.filter(c => !c.bonificacao);
+  const forns = [...new Set(pagas.map(c => c.fornecedor))];
+  graficoLinhas(corpo, comum, {
+    titulo: `Custo real pago (R$ por ${d.unidade}, nota + royalties da categoria)`,
+    sub: forns.length === 1 ? forns[0] : '', vazio: 'Sem compras pagas no período (bonificação não entra).',
+    series: forns.map(f => ({nome: f, cor: corForn(f), pontos: pagas.filter(c => c.fornecedor === f).map(c => ({dia: diaNum(c.data), v: c.custo, c}))})),
+    legenda: forns.length > 1, fmt: v => rs(v), fmtEixo: (v, ticks) => (ticks.every(Number.isInteger) ? 'R$ ' + v.toLocaleString('pt-BR') : rs(v)),
+    zero: false, rotuloFim: forns.length === 1,
+    dica: pts => ({data: pts[0].c.data, linhas: pts.map(p => ({cor: corForn(p.c.fornecedor), valor: `${rs(p.c.custo)}/${d.unidade}`,
+      rotulo: `${p.c.fornecedor} · ${qtd(p.c.qtd)} ${d.unidade}`}))}),
+  });
+  graficoLinhas(corpo, comum, {
+    titulo: `Estoque contado (${d.unidade})`, sub: d.estoque_minimo > 0 ? `tracejado: estoque mínimo (${qtd(d.estoque_minimo)} ${d.unidade})` : '',
+    vazio: 'Sem contagens no período.', referencia: d.estoque_minimo > 0 ? {v: d.estoque_minimo, nome: `mínimo ${qtd(d.estoque_minimo)}`} : null,
+    series: [{nome: 'Contado', cor: CORES[0], pontos: d.contagens.map(c => ({dia: diaNum(c.data), v: c.qtd, c}))}],
+    legenda: false, fmt: v => qtd(v), zero: true, rotuloFim: true,
+    dica: pts => ({data: pts[0].c.data, linhas: [{cor: CORES[0], valor: `${qtd(pts[0].c.qtd)} ${d.unidade}`, rotulo: 'contado'}]
+      .concat(d.estoque_minimo > 0 ? [{cor: null, valor: `${qtd(d.estoque_minimo)} ${d.unidade}`, rotulo: 'estoque mínimo'}] : [])}),
+  });
+  graficoBarras(corpo, comum, d);
+}
+function cabecalhoViz(corpo, titulo, sub, legenda) {
+  const viz = document.createElement('figure');
+  viz.className = 'viz'; viz.style.margin = '10px 0 0';
+  const h = document.createElement('h5'); h.textContent = titulo; viz.appendChild(h);
+  if (sub) { const s = document.createElement('div'); s.className = 'sub'; s.textContent = sub; viz.appendChild(s); }
+  if (legenda && legenda.length) {
+    const l = document.createElement('div'); l.className = 'legenda';
+    legenda.forEach(it => { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = it.cor;
+      if (it.caixa) i.className = 'caixa-leg'; sp.appendChild(i); sp.appendChild(document.createTextNode(it.nome)); l.appendChild(sp); });
+    viz.appendChild(l);
+  }
+  corpo.appendChild(viz);
+  return viz;
+}
+function eixos(svg, comum, esc_, y, alto, fmt, d) {
+  const {largura, M, x} = comum;
+  esc_.ticks.forEach(t => {
+    const yy = y(t);
+    svg.appendChild(svgEl('line', {x1: M.e, x2: largura - M.d, y1: yy, y2: yy, stroke: t === esc_.min ? TINTA.base : TINTA.grade, 'stroke-width': 1, 'shape-rendering': 'crispEdges'}));
+    const tx = svgEl('text', {x: M.e - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: TINTA.sec, style: 'font-variant-numeric: tabular-nums'});
+    tx.textContent = fmt(t, esc_.ticks); svg.appendChild(tx);
+  });
+  // meses embaixo (um sim, um não quando não cabe)
+  const n = d.por_mes.length, cabe = (largura - M.e - M.d) / n;
+  const pulo = cabe < 22 ? 3 : cabe < 40 ? 2 : 1;
+  d.por_mes.forEach((m, i) => {
+    const a = x(diaNum(m.mes + '-01')), b = x(diaNum(proxMes(m.mes) + '-01'));
+    if (i > 0) svg.appendChild(svgEl('line', {x1: a, x2: a, y1: M.c, y2: alto - M.b, stroke: TINTA.grade, 'stroke-width': 1, 'shape-rendering': 'crispEdges', opacity: 0.6}));
+    if ((n - 1 - i) % pulo) return;
+    const tx = svgEl('text', {x: (a + b) / 2, y: alto - 6, 'text-anchor': 'middle', 'font-size': 11, fill: TINTA.sec});
+    tx.textContent = mesTxt(m.mes, cabe < 40 && m.mes.slice(5) !== '01'); svg.appendChild(tx);
+  });
+}
+function graficoLinhas(corpo, comum, o) {
+  const viz = cabecalhoViz(corpo, o.titulo, o.sub, o.legenda ? o.series.map(s => ({nome: s.nome, cor: s.cor})) : null);
+  const todos = o.series.flatMap(s => s.pontos);
+  if (!todos.length) { const v = document.createElement('div'); v.className = 'viz-vazio'; v.textContent = o.vazio; viz.appendChild(v); return; }
+  const {largura, M, x} = comum, alto = 170;
+  const vals = todos.map(p => p.v).concat(o.referencia ? [o.referencia.v] : []);
+  let mn = Math.min(...vals), mx = Math.max(...vals);
+  if (!o.zero) { const folga = (mx - mn) * 0.15 || mx * 0.1; mn = Math.max(0, mn - folga); mx = mx + folga; }
+  const es = escala(mn, mx, o.zero);
+  const y = v => M.c + (1 - (v - es.min) / (es.max - es.min)) * (alto - M.c - M.b);
+  const svg = svgEl('svg', {viewBox: `0 0 ${largura} ${alto}`, height: alto, role: 'img', tabindex: 0,
+    'aria-label': `${o.titulo}: ${todos.length} ponto(s). Use as setas para ver cada um.`});
+  eixos(svg, comum, es, y, alto, o.fmtEixo || o.fmt, G.dados);
+  let rotuloRef = null;
+  if (o.referencia) {                                   // linha de referência: tracejada, na cor do texto secundário, com nome e número
+    const ry = y(o.referencia.v);
+    svg.appendChild(svgEl('line', {x1: M.e, x2: largura - M.d, y1: ry, y2: ry, stroke: TINTA.sec, 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}));
+    rotuloRef = svgEl('text', {x: M.e + 4, y: ry - 5, 'text-anchor': 'start', 'font-size': 11, fill: TINTA.sec,
+      style: 'paint-order: stroke; stroke: #fff; stroke-width: 3px'});
+    rotuloRef.textContent = o.referencia.nome;
+  }
+  o.series.forEach(s => {
+    const pts = s.pontos.slice().sort((a, b) => a.dia - b.dia);
+    if (pts.length > 1) svg.appendChild(svgEl('polyline', {points: pts.map(p => `${x(p.dia)},${y(p.v)}`).join(' '), fill: 'none', stroke: s.cor,
+      'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+    pts.forEach(p => svg.appendChild(svgEl('circle', {cx: x(p.dia), cy: y(p.v), r: 4, fill: s.cor, stroke: TINTA.sup, 'stroke-width': 2})));
+  });
+  if (o.rotuloFim) {                                    // só o último ponto ganha número (o resto fica na dica e na tabela)
+    const pts = todos.slice().sort((a, b) => a.dia - b.dia), ult = pts[pts.length - 1], ant = pts[pts.length - 2];
+    const embaixo = ant && y(ant.v) < y(ult.v) - 2 && y(ult.v) + 18 < alto - M.b;    // a linha vem de cima: o número vai embaixo
+    const t = svgEl('text', {x: Math.min(x(ult.dia), largura - M.d), y: embaixo ? y(ult.v) + 18 : y(ult.v) - 9,
+      'text-anchor': x(ult.dia) > largura - 80 ? 'end' : 'middle', 'font-size': 11, 'font-weight': 700, fill: TINTA.texto,
+      style: 'paint-order: stroke; stroke: #fff; stroke-width: 3px'});
+    t.textContent = o.fmt(ult.v); svg.appendChild(t);
+  }
+  if (rotuloRef) svg.appendChild(rotuloRef);
+  viz.appendChild(svg);
+  // dica: a linha vertical acha a data mais perto do mouse e mostra tudo daquela data
+  const dias = [...new Set(todos.map(p => p.dia))].sort((a, b) => a - b);
+  ligarDica(viz, svg, dias.map(dd => x(dd)), i => o.dica(todos.filter(p => p.dia === dias[i])), alto, comum, 'linha');
+}
+function graficoBarras(corpo, comum, d) {
+  const viz = cabecalhoViz(corpo, `Por mês (${d.unidade}) · consumo calculado pelas contagens`, '',
+    [{nome: 'Comprado', cor: CORES[0], caixa: true}, {nome: 'Consumido', cor: CORES[1], caixa: true}]);
+  const {largura, M, x} = comum, alto = 170;
+  const vals = d.por_mes.flatMap(m => [m.comprado || 0, m.consumido || 0]);
+  if (!vals.some(v => v > 0)) { const v = document.createElement('div'); v.className = 'viz-vazio'; v.textContent = 'Nada comprado nem consumido no período.'; viz.appendChild(v); return; }
+  const es = escala(0, Math.max(...vals), true);
+  const y = v => M.c + (1 - (v - es.min) / (es.max - es.min)) * (alto - M.c - M.b);
+  const svg = svgEl('svg', {viewBox: `0 0 ${largura} ${alto}`, height: alto, role: 'img', tabindex: 0,
+    'aria-label': `Comprado e consumido por mês: ${d.por_mes.length} meses. Use as setas para ver cada mês.`});
+  eixos(svg, comum, es, y, alto, v => qtd(v), d);
+  const centros = [];
+  d.por_mes.forEach(m => {
+    const a = x(diaNum(m.mes + '-01')), b = x(diaNum(proxMes(m.mes) + '-01')), meio = (a + b) / 2;
+    centros.push(meio);
+    const w = Math.max(3, Math.min(24, (b - a - 8) / 2 - 1));      // barras finas (até 24 px) com 2 px de espaço entre elas
+    [[m.comprado, CORES[0], meio - 1 - w], [m.consumido, CORES[1], meio + 1]].forEach(([v, cor, x0]) => {
+      if (!(v > 0)) return;
+      const y0 = y(v), h = y(0) - y0, r = Math.min(4, w / 2, h);
+      svg.appendChild(svgEl('path', {fill: cor, d: `M${x0},${y(0)} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + w - r} Q${x0 + w},${y0} ${x0 + w},${y0 + r} V${y(0)} Z`}));
+    });
+  });
+  viz.appendChild(svg);
+  ligarDica(viz, svg, centros, i => {
+    const m = d.por_mes[i];
+    return {data: null, titulo: mesTxt(m.mes) , linhas: [{cor: CORES[0], caixa: true, valor: `${qtd(m.comprado)} ${d.unidade}`, rotulo: 'comprado'},
+      {cor: CORES[1], caixa: true, valor: m.consumido == null ? '—' : `${qtd(m.consumido)} ${d.unidade}`, rotulo: m.consumido == null ? 'consumido: sem contagens para calcular' : 'consumido'}]};
+  }, alto, comum, 'faixa');
+}
+function ligarDica(viz, svg, xs, montar, alto, comum, modo) {
+  const {M, largura} = comum;
+  const guia = modo === 'linha' ? svgEl('line', {y1: M.c, y2: alto - M.b, stroke: TINTA.sec, 'stroke-width': 1, opacity: 0, 'pointer-events': 'none'})
+                                : svgEl('rect', {y: M.c, height: alto - M.c - M.b, fill: '#16201F', opacity: 0, 'pointer-events': 'none', rx: 4});
+  svg.insertBefore(guia, svg.firstChild);
+  const dica = document.createElement('div'); dica.className = 'dica'; dica.hidden = true; viz.appendChild(dica);
+  let atual = -1;
+  function mostrar(i) {
+    if (i < 0 || i >= xs.length) return;
+    atual = i;
+    const info = montar(i);
+    if (modo === 'linha') { guia.setAttribute('x1', xs[i]); guia.setAttribute('x2', xs[i]); guia.setAttribute('opacity', 0.6); }
+    else {
+      const meia = xs.length > 1 ? (xs[1] - xs[0]) / 2 : 20;
+      guia.setAttribute('x', xs[i] - meia + 1); guia.setAttribute('width', Math.max(2, meia * 2 - 2)); guia.setAttribute('opacity', 0.06);
+    }
+    dica.textContent = '';
+    const dt = document.createElement('div'); dt.className = 'dt'; dt.textContent = info.data ? dataBR(info.data) : info.titulo; dica.appendChild(dt);
+    info.linhas.forEach(l => {
+      const lin = document.createElement('div'); lin.className = 'lin';
+      const k = document.createElement('i'); if (l.cor) k.style.background = l.cor; else { k.style.borderTop = `2px dashed ${TINTA.sec}`; k.style.height = '0'; }
+      if (l.caixa) { k.style.height = '8px'; k.style.width = '8px'; k.style.borderRadius = '2px'; }
+      const b = document.createElement('b'); b.textContent = l.valor;
+      const s = document.createElement('span'); s.textContent = l.rotulo;
+      lin.append(k, b, s); dica.appendChild(lin);
+    });
+    dica.hidden = false;
+    const escalaSvg = svg.getBoundingClientRect().width / largura;
+    const px = xs[i] * escalaSvg, larguraDica = dica.offsetWidth;
+    dica.style.left = (px + 14 + larguraDica > viz.clientWidth ? Math.max(0, px - 14 - larguraDica) : px + 14) + 'px';
+    dica.style.top = (svg.getBoundingClientRect().top - viz.getBoundingClientRect().top + 6) + 'px';
+  }
+  function esconder() { dica.hidden = true; guia.setAttribute('opacity', 0); }   // guarda "atual": as setas continuam dali
+  function pertoDe(ev) {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * largura / r.width;
+    let melhor = 0;
+    xs.forEach((v, i) => { if (Math.abs(v - px) < Math.abs(xs[melhor] - px)) melhor = i; });
+    mostrar(melhor);
+  }
+  svg.style.touchAction = 'pan-y';                   // arrastar o dedo para o lado percorre os pontos; para cima e para baixo rola
+  svg.addEventListener('pointerdown', pertoDe);
+  svg.addEventListener('pointermove', pertoDe);
+  svg.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'touch') esconder(); });
+  svg.addEventListener('focus', () => mostrar(atual >= 0 ? atual : xs.length - 1));
+  svg.addEventListener('blur', esconder);
+  svg.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); mostrar(Math.min(xs.length - 1, Math.max(0, (atual < 0 ? xs.length - 1 : atual) + (ev.key === 'ArrowLeft' ? -1 : 1)))); }
+  });
+}
+function desenharTabelasGrafico(corpo, d) {
+  const pagas = d.compras;
+  corpo.innerHTML = `<div class="tabelas-graf">
+    <div><h5 style="margin:0 0 4px">Compras (custo real por ${esc(d.unidade)})</h5>${pagas.length ? `<div class="tabela-rolagem"><table class="grade"><thead><tr><th>Data</th><th>Fornecedor</th>
+      <th class="num">Qtd</th><th class="num">R$ por ${esc(d.unidade)}</th></tr></thead><tbody>${pagas.slice().reverse().map(c => `<tr><td>${dataBR(c.data)}</td><td>${esc(c.fornecedor)}</td>
+      <td class="num">${qtd(c.qtd)}</td><td class="num">${c.bonificacao ? 'bonificação' : rs(c.custo)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sm">Sem compras no período.</div>'}</div>
+    <div><h5 style="margin:0 0 4px">Contagens (${esc(d.unidade)})${d.estoque_minimo > 0 ? ` · estoque mínimo ${qtd(d.estoque_minimo)}` : ''}</h5>${d.contagens.length ? `<div class="tabela-rolagem"><table class="grade">
+      <thead><tr><th>Data</th><th class="num">Contado</th></tr></thead><tbody>${d.contagens.slice().reverse().map(c => `<tr><td>${dataBR(c.data)}</td><td class="num">${qtd(c.qtd)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="sm">Sem contagens no período.</div>'}</div>
+    <div><h5 style="margin:0 0 4px">Por mês (${esc(d.unidade)})</h5><div class="tabela-rolagem"><table class="grade"><thead><tr><th>Mês</th><th class="num">Comprado</th>
+      <th class="num">Consumido</th></tr></thead><tbody>${d.por_mes.slice().reverse().map(m => `<tr><td>${mesTxt(m.mes)}</td><td class="num">${qtd(m.comprado)}</td>
+      <td class="num">${m.consumido == null ? '<span class="sm">sem contagens</span>' : qtd(m.consumido)}</td></tr>`).join('')}</tbody></table></div></div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ 🏭 fornecedores
+async function carregarFornecedores() {
+  try {
+    const d = await api('GET', `${API_E}/fornecedores`);
+    E.forn = d.fornecedores;
+    desenharFornecedores();
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) $('#grade-forn').innerHTML = $('#cartoes-forn').innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
+  }
+}
+$('#busca-forn').addEventListener('input', () => { E.buscaForn = $('#busca-forn').value; desenharFornecedores(); });
+$('#btn-novo-forn').onclick = () => abrirFornecedor(null);
+function desenharFornecedores() {
+  if (!E.forn) return;
+  const palavras = semAcento(E.buscaForn).split(/\s+/).filter(Boolean);
+  const lista = E.forn.filter(f => { const alvo = semAcento(`${f.nome} ${f.cnpj} ${cnpjBonito(f.cnpj)} ${f.id}`); return palavras.every(w => alvo.includes(w)); });
+  E.fornVisiveis = lista;
+  $('#total-forn').innerHTML = `Total exibido: <b>${lista.length}</b> de ${E.forn.length} fornecedor(es)`;
+  const vazio = `<div class="vazio">${E.forn.length ? 'Nenhum fornecedor com esta busca.' : 'Nenhum fornecedor ainda.'}</div>`;
+  if (CELULAR.matches) {
+    $('#grade-forn').innerHTML = '';
+    $('#cartoes-forn').innerHTML = lista.length ? lista.map(f => `<div class="cartao" data-forn="${f.id}" style="grid-template-columns:minmax(0,1fr);padding-left:12px">
+      <div class="corpo"><div class="t"><b>${esc(f.nome)}</b><span class="sm">#${f.id}</span></div>
+      <div class="l cnpj">${esc(cnpjBonito(f.cnpj))}${f.interno ? ' · <span class="chip">interno (custo manual)</span>' : ''}</div>
+      <div class="l">${f.notas} nota(s)${f.ultima_nota ? ' · última ' + dataCurta(f.ultima_nota) : ''} · ${f.vinculos} produto(s) vinculado(s)</div></div></div>`).join('') : vazio;
+  } else {
+    $('#cartoes-forn').innerHTML = '';
+    $('#grade-forn').innerHTML = `<table><thead><tr><th class="num">ID</th><th>Nome fantasia</th><th>CNPJ / CPF</th><th class="num">Notas</th><th>Última nota</th>
+      <th class="num">Produtos vinculados</th><th></th></tr></thead><tbody>${lista.map(f => `<tr data-forn="${f.id}">
+      <td class="num id">${f.id}</td><td class="nome">${esc(f.nome)}${f.interno ? ' <span class="chip">interno (custo manual)</span>' : ''}</td>
+      <td class="cnpj">${esc(cnpjBonito(f.cnpj))}</td><td class="num">${f.notas}</td><td>${f.ultima_nota ? dataBR(f.ultima_nota) : '—'}</td>
+      <td class="num">${f.vinculos}</td><td class="bts"><button type="button" title="Editar">✏️</button></td></tr>`).join('')}</tbody></table>${lista.length ? '' : vazio}`;
+  }
+  ajustarAltura();
+}
+function cliqueForn(ev) { const l = ev.target.closest('[data-forn]'); if (l) abrirFornecedor(E.forn.find(f => f.id === +l.dataset.forn)); }
+$('#grade-forn').addEventListener('click', cliqueForn);
+$('#cartoes-forn').addEventListener('click', cliqueForn);
+
+function abrirFornecedor(f) {
+  janela(`<h3>${f ? '✏️ Fornecedor <span class="suave">#' + f.id + '</span>' : '➕ Novo fornecedor'}</h3>
+    ${f && f.interno ? '<div class="aviso-inativo">Este é o fornecedor interno do sistema: guarda o custo manual dos produtos do Catálogo. Só o nome pode mudar.</div>' : ''}
+    <form id="f-forn" class="form" autocomplete="off">
+      <label>Nome fantasia <input id="ff-nome" maxlength="150" value="${f ? esc(f.nome) : ''}"></label>
+      <label>CNPJ (ou CPF de produtor) <input id="ff-cnpj" inputmode="numeric" maxlength="20" value="${f ? esc(cnpjBonito(f.cnpj)) : ''}"${f && f.interno ? ' readonly style="background:#F6F8F7"' : ''}
+        placeholder="00.000.000/0000-00"></label>
+      <div class="sm">Só os números ficam gravados (é assim que o sistema reconhece o fornecedor no XML da nota).</div>
+      ${f ? `<div class="sm">${f.notas} nota(s) fiscal(is)${f.ultima_nota ? ', a última em ' + dataBR(f.ultima_nota) : ''} · ${f.vinculos} produto(s) vinculado(s).</div>` : ''}
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="ff-salvar">💾 Salvar</button>
+        ${f && !f.interno ? `<span class="dir"><button class="btn perigo" type="button" id="ff-excluir">🗑️ Excluir</button></span>` : ''}</div>
+    </form>`, null, 'estreito');
+  $('#ff-nome').focus();
+  $('#f-forn').onsubmit = async ev => {
+    ev.preventDefault();
+    $('#ff-salvar').disabled = true;
+    try {
+      const r = await comPerguntas(`${API_E}/fornecedores${f ? '/' + f.id : ''}`, {nome: $('#ff-nome').value, cnpj: $('#ff-cnpj').value});
+      if (!r) return;
+      status(r.mensagem); fecharModal(); carregarFornecedores();
+    } catch (e) { falhou(e); if (e.status === 409) { fecharModal(); carregarFornecedores(); } }
+    finally { const b = $('#ff-salvar'); if (b) b.disabled = false; }
+  };
+  const ex = $('#ff-excluir');
+  if (ex) ex.onclick = async () => {
+    if (f.notas || f.vinculos) return alert(`'${f.nome}' tem ${f.notas} nota(s) e ${f.vinculos} produto(s) vinculado(s): não dá para apagar ` +
+      '(as notas e os vínculos ficariam sem fornecedor). Só dá para apagar um fornecedor sem nenhuma nota e sem produtos vinculados.');
+    if (!confirm(`Excluir o fornecedor '${f.nome}'?\n\nNão dá para desfazer.`)) return;
+    try { const r = await api('POST', `${API_E}/fornecedores/${f.id}/excluir`); status(r.mensagem); fecharModal(); carregarFornecedores(); }
+    catch (e) { falhou(e); if (e.status === 409) { fecharModal(); carregarFornecedores(); } }
+  };
+}
+{% endblock %}
