@@ -11,7 +11,7 @@ usado a versão Web em paralelo por alguns dias.
 - O servidor fica **na loja** → a área de Gestão começa abrindo **só na rede da loja** (como o
   painel hoje). Pela internet, só depois da etapa de segurança e se vocês quiserem.
 - A área nova se chama **Gestão** (`/gestao`), feita para tela de computador (larga). O app de
-  compras (`/compras`, celular) continua como está.
+  compras (`/compras`, celular) continua como está (12/2026: ganhou um layout de computador; no celular nada mudou).
 - Os programas do PC continuam funcionando durante toda a migração.
 
 Legenda: ✅ já existe na Web/app (só conferir) · 🧪 pronto na Web, falta vocês usarem e aprovarem · 🟡 existe em parte · ⬜ falta fazer
@@ -895,6 +895,23 @@ conferir; Estoque: produtos que acabam em até 2 dias). A Gestão abre na últim
   fornecedores) e os relatórios Categorias, Inflação, Mais barato, Preços e Cupons.
 - **📦 Estoque**: Resumo (acabam em até 2 dias, abaixo do mínimo, preços que subiram) e Consumo.
 
+### App de compras — layout de computador (12/2026, versão 41)
+O mesmo endereço (`/compras`) se arruma sozinho pelo tamanho da tela: **celular igual a antes** (conferido foto a foto,
+pixel por pixel, nas 30 telas, no tamanho de celular e numa janela de 900 px) e, a partir de **1000 px de largura**:
+- O menu de baixo vira um **menu na lateral esquerda**, com a marca, as abas (Início, Estoque, Listas, Receber, Orçar,
+  Gestão), os atalhos **Gestão da loja** (só gestor) e, no pé, o nome de quem está usando e o **Sair**.
+- O menu aparece **em todas as telas**, também nas de dentro (uma lista, uma nota, um orçamento, rotinas, balanço…), com
+  a aba de onde a tela veio marcada. Só o **login** e a **contagem** (teclado grande) ficam sem menu, numa coluna no meio.
+- **Abas principais** (Início, Estoque, Listas, Receber, Orçar, Gestão) usam até 1160 px; **telas de dentro**, uma coluna de
+  920 px no meio. Cartões **dois por linha** em Listas, Receber, Orçar, Estoque, Rotinas e Frente; no Início o cartão de
+  hoje fica ao lado do checklist e dos atalhos e os números ficam numa linha só. Gestão › Loja: atalhos em 2 colunas;
+  Compras: os 4 números numa linha; Estoque: "devem acabar" e "abaixo do mínimo" lado a lado.
+- Notebook pequeno (1000 a 1199 px): menu mais estreito (220 px) e margens menores.
+- **Teclado**: no login o PIN pode ser digitado (números da fileira de cima ou do teclado numérico; ⌫ apaga; Esc volta para
+  os nomes). **Esc fecha** qualquer janela aberta (como tocar fora dela). Janelas abrem no meio da tela.
+- Feito só no `templates/compras_app.html` (CSS em `@media (min-width: 1000px)`; o corpo marca a tela em
+  `body[data-tela-atual]`; telas de dentro ganham `<nav class="navbar so-pc">`, escondido no celular).
+
 ## 4. Gestão de Pessoas — RH (`gestao_pessoas_main.py` — 1.800 linhas)
 
 Dados sensíveis: fica **por último**, com a segurança já testada.
@@ -945,6 +962,11 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
 3. **Agendamentos**: botão do lembrete + login → desliga `agendamentos_main.py`.
 4. **Gestão de Estoque**: Catálogo → Fornecedores → Notas/Vínculos → Contagens/Valor do
    Estoque → Sugestão/Buffet → Solicitações → Consultas → Administração.
+   Ordem combinada em 12/2026 (depois do layout de computador do app = etapa 1 ✅): **2** Catálogo e Fornecedores →
+   **3** Notas e vínculos → **4** Contagens e 💰 Valor do estoque → **5** Sugestão de compra, 🍦 Buffet e pedido por
+   fornecedor → **6** Consultas e 🏷️ Cadastro Franquia → **7** Administração. As telas vão para a Gestão
+   (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
+   lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
 5. **Painel do Gestor** (gamificação).
 6. **Gestão de Pessoas (RH)**.
 

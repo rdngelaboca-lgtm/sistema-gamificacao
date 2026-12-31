@@ -280,7 +280,7 @@
   /* [COMPUTADOR] No celular nada muda. Na tela larga (computador) o menu de baixo vira um menu na lateral esquerda (com a
      marca, os atalhos da Gestão e o Sair), o conteúdo usa a largura da tela e os cartões ficam lado a lado. As telas sem
      menu (contagem, leitor, login) continuam numa coluna no meio, como no celular. */
-  .menu-marca, .menu-grupo, .menu-link, .menu-pe { display: none; }
+  .menu-marca, .menu-grupo, .menu-link, .menu-pe, .navbar.so-pc { display: none; }
   /* Início: no celular a ordem continua a mesma (o bloco do lado não existe: o checklist e os botões voltam para o lugar deles) */
   .topo.ini-topo { padding: 20px 16px 4px; align-items: flex-start; }
   .ini-lado { display: contents; }
@@ -289,10 +289,14 @@
   .ini-principal { order: 1; } .ini-lado, .ini-frente { order: 2; } .ini-tiles { order: 3; } .ini-btns { order: 4; }
   .ini-hoje { order: 5; } .ini-rotinas { order: 6; } .ini-pe { order: 7; }
   @media (min-width: 1000px) {
+    :root { --menu: 256px; }
     #app { max-width: 560px; }
-    body.com-menu #app { max-width: none; margin: 0; padding-left: 256px; }
-    body.com-menu #app > :not(.navbar) { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
-    body.com-menu #app > .navbar { position: fixed; top: 0; bottom: 0; left: 0; width: 256px; z-index: 20; display: flex;
+    body.com-menu #app { max-width: none; margin: 0; padding-left: var(--menu); }
+    /* telas de dentro (uma lista, uma nota, um orçamento): coluna de 920 px no meio; as abas principais usam a largura toda */
+    body.com-menu #app > :not(.navbar) { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto; }
+    body.com-menu:is([data-tela-atual="inicio"], [data-tela-atual="estoque"], [data-tela-atual="listas"], [data-tela-atual="receber"],
+      [data-tela-atual="orcamentos"], [data-tela-atual="gestao"]) #app > :not(.navbar) { max-width: 1160px; }
+    body.com-menu #app > .navbar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--menu); z-index: 20; display: flex;
       flex-direction: column; align-items: stretch; gap: 2px; padding: 18px 12px 14px; border-top: 0; border-right: 1px solid var(--linha);
       overflow-y: auto; }
     body.com-menu #app > .navbar > button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px;
@@ -308,8 +312,6 @@
     .menu-link { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: 10px; color: var(--texto);
       text-decoration: none; font-size: 14px; font-weight: 600; flex-shrink: 0; }
     .menu-link .ic { width: 22px; text-align: center; }
-    .menu-link .breve { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--laranja-esc); background: var(--laranja-claro);
-      border-radius: 99px; padding: 2px 8px; }
     .menu-pe { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 6px 0; border-top: 1px solid var(--linha2);
       flex-shrink: 0; }
     .menu-pe .quadrado { width: 36px; height: 36px; border-radius: 99px; font-weight: 800; }
@@ -318,12 +320,12 @@
     body.com-menu .topo [data-acao="sair"] { display: none; }        /* o Sair fica no pé do menu */
     body.com-menu .corpo { padding: 12px 32px 40px; gap: 22px; }
     body.com-menu .rodape { padding-left: 32px; padding-right: 32px; }
-    body.com-menu .toast { left: calc(50% + 128px); bottom: 28px; }
-    body.com-menu .modal-fundo { padding-left: 256px; }
+    body.com-menu .toast { left: calc(50% + var(--menu) / 2); bottom: 28px; }
+    body.com-menu .modal-fundo { padding-left: var(--menu); }
     .modal-fundo { align-items: center; }
     .modal { border-radius: 22px; padding: 22px; }
     .tile:hover, button.cartao:hover, .opcao:hover { border-color: var(--verde-borda); }
-    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }   /* 4 lado a lado (3 para quem não é gestor) */
     .tile { min-height: 104px; padding: 14px 16px; }
     /* Início: o cartão de hoje ao lado do checklist e dos atalhos; os números numa linha só; as rotinas em 2 colunas */
     .corpo.inicio { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; align-content: start; gap: 22px; }
@@ -333,6 +335,27 @@
     .corpo.inicio > .ini-principal:empty + .ini-lado { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ini-rotinas .lista-cartoes, .ini-hoje { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .ini-hoje > .rotulo, .ini-rotinas .lista-cartoes > .vazio { grid-column: 1 / -1; }
+    /* listas de cartões (Listas, Receber, Orçar, Estoque, Rotinas, Frente): dois cartões por linha; título e avisos na largura toda */
+    body.com-menu:is([data-tela-atual="listas"], [data-tela-atual="receber"], [data-tela-atual="orcamentos"], [data-tela-atual="estoque"],
+      [data-tela-atual="rotinas"], [data-tela-atual="frente"]) .lista-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.com-menu:is([data-tela-atual="listas"], [data-tela-atual="receber"], [data-tela-atual="orcamentos"], [data-tela-atual="estoque"],
+      [data-tela-atual="rotinas"], [data-tela-atual="frente"]) .lista-cartoes > :not(.cartao) { grid-column: 1 / -1; }
+    /* Gestão › Loja: atalhos em duas colunas · Compras: os 4 números numa linha · Estoque: as duas listas lado a lado */
+    .linhas.atalhos-loja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .linhas.atalhos-loja > .lin:nth-child(2) { border-top: 0; }
+    .linhas.atalhos-loja > .lin:nth-child(odd) { border-right: 1px solid var(--linha2); }
+    .linhas > a.lin:hover { background: var(--linha2); }
+    body.com-menu .pilula { white-space: nowrap; }
+    .corpo:is([data-secao="compras"], [data-secao="estoque"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start; align-items: start; column-gap: 12px; }
+    .corpo:is([data-secao="compras"], [data-secao="estoque"]) > * { grid-column: 1 / -1; }
+    .corpo[data-secao="compras"] > .linha-btns, .corpo[data-secao="estoque"] > .est-lado { grid-column: auto; }
+  }
+  @media (min-width: 1000px) and (max-width: 1199px) {
+    :root { --menu: 220px; }
+    body.com-menu .topo { padding-left: 24px; padding-right: 24px; }
+    body.com-menu .corpo, body.com-menu .rodape { padding-left: 24px; padding-right: 24px; }
+    .corpo.inicio > .ini-lado .ini-btns { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -349,7 +372,7 @@
 
 // ---------------------------------------------------------------- utilidades
 const CHAVE = 'gb_compras_v1';
-const VERSAO_APP = '40';   // aparece no rodapé do início: confira se o celular pegou a versão nova
+const VERSAO_APP = '41';   // aparece no rodapé do início: confira se o celular pegou a versão nova
 const $app = document.getElementById('app');
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];            // 1=Dom ... 7=Sáb (padrão do sistema)
 const FRACIONADAS = ['KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'];
@@ -558,10 +581,25 @@ function ir(nome, p) { document.querySelectorAll('.toast').forEach(t => t.remove
 function desenhar() {
   if (!E.usuario && T.nome !== 'login') { T = {nome: 'login', p: {}}; setTimeout(carregarUsuarios, 0); }
   const f = TELAS[T.nome] || TELAS.inicio;
-  $app.innerHTML = f(T.p);
-  // [COMPUTADOR] tela com menu: no computador o menu vai para a lateral; sem menu (contagem, leitor): coluna no meio
+  let html = f(T.p);
+  // [COMPUTADOR] tela de dentro (sem o menu de baixo): no computador o menu da lateral continua, com a aba de onde ela veio
+  // marcada (no celular esse menu fica escondido). Login e contagem ficam sem menu: no computador, numa coluna no meio.
+  const aba = E.usuario ? abaDaTela(T.nome, T.p) : null;
+  if (aba && !html.includes('<nav class="navbar')) html += navbar(aba, true);
+  $app.innerHTML = html;
   document.body.classList.toggle('com-menu', !!$app.querySelector(':scope > .navbar'));
+  document.body.dataset.telaAtual = T.nome;
   if (TELAS_DEPOIS[T.nome]) TELAS_DEPOIS[T.nome](T.p);
+}
+const ABA_DA_TELA = {lista: 'listas', carrinho: 'listas', finalizar: 'listas', conferencia: 'receber', orcamento: 'orcamentos',
+                     balanco: 'estoque', diferencas: 'estoque', contagemSalva: 'estoque', frenteFreezer: 'estoque',
+                     novaIda: 'inicio', rotinas: 'inicio', rotina: 'inicio', cupom: 'inicio', leitor: 'inicio'};
+function abaDaTela(nome, p) {
+  if (nome === 'novaIda') {                                       // contagem de estoque começa pela aba Estoque
+    const r = p && E.rotinas.find(x => x.id === p.rotina_id);
+    return (p && p.selCats) || (r && r.so_contagem) ? 'estoque' : 'inicio';
+  }
+  return ABA_DA_TELA[nome] || null;
 }
 function toast(msg) {
   const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = msg;
@@ -583,7 +621,7 @@ function topo(titulo, sub, voltar, extra) {
     ${voltar ? `<button class="icone-btn" data-acao="${voltar}" aria-label="Voltar">${ICONES.voltar}</button>` : ''}
     <div class="grow"><h1>${esc(titulo)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>${extra || ''}</div>`;
 }
-function navbar(ativa) {
+function navbar(ativa, soComputador) {
   const b = (id, ic, txt) => `<button class="${ativa === id ? 'ativo' : ''}" data-acao="nav" data-tela="${id}" ${ativa === id ? 'aria-current="page"' : ''}>${ic}${txt}</button>`;
   // [PAINEL DO GESTOR] relatórios só para o gestor: o operacional vê Início e Listas
   const gestor = E.usuario && E.usuario.gestor;
@@ -591,11 +629,10 @@ function navbar(ativa) {
   // [COMPUTADOR] marca, atalhos da Gestão e Sair: só aparecem no menu da lateral (tela larga); no celular ficam escondidos
   const marca = '<div class="menu-marca"><img src="/compras/arquivos/icone-192.png" alt=""><div><b>Gela Boca</b><span>Compras</span></div></div>';
   const atalhos = gestor ? `<div class="menu-grupo">Gestão da loja</div>${ATALHOS_GESTAO_WEB.map(([href, ic, txt]) =>
-      `<a class="menu-link" href="${href}"><span class="ic" aria-hidden="true">${ic}</span>${txt}</a>`).join('')}
-    <a class="menu-link" href="#" aria-disabled="true"><span class="ic" aria-hidden="true">📦</span>Estoque<span class="breve">em breve</span></a>` : '';
+      `<a class="menu-link" href="${href}"><span class="ic" aria-hidden="true">${ic}</span>${txt}</a>`).join('')}` : '';
   const pe = E.usuario ? `<div class="menu-pe"><div class="quadrado">${esc(E.usuario.nome.slice(0, 1))}</div>
       <div class="grow nome">${esc(E.usuario.nome)}</div><button class="icone-btn" data-acao="sair" aria-label="Sair (trocar de usuário)">${ICONES.sair}</button></div>` : '';
-  return `<nav class="navbar">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
+  return `<nav class="navbar${soComputador ? ' so-pc' : ''}">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
 }
 function abrirModal(html) {
   fecharModal();
@@ -1908,7 +1945,7 @@ TELAS.gestao = p => {
     corpo = conteudoLoja(E.folha);
   }
   return `${faixaRede()}${topo('Gestão', 'Loja, compras e estoque (só o gestor vê)')}
-    <div class="corpo"><div class="segmento tres" role="group" aria-label="Área da gestão">${areas}</div>${subs}${corpo}</div>${navbar('gestao')}`;
+    <div class="corpo" data-secao="${esc(secao)}"><div class="segmento tres" role="group" aria-label="Área da gestão">${areas}</div>${subs}${corpo}</div>${navbar('gestao')}`;
 };
 function carregarSecaoGestao(s) {
   if (s === 'loja' || s === 'compras' || s === 'estoque') carregarPainel();
@@ -1933,7 +1970,7 @@ const ATALHOS_GESTAO_WEB = [
 function conteudoLoja(f) {
   return `${cartaoFolha(f)}
     <div class="rotulo">Gestão da loja</div>
-    <div class="linhas">${ATALHOS_GESTAO_WEB.map(([href, ic, txt, sub]) => `<a class="lin" href="${href}"><span class="atalho-ic" aria-hidden="true">${ic}</span>
+    <div class="linhas atalhos-loja">${ATALHOS_GESTAO_WEB.map(([href, ic, txt, sub]) => `<a class="lin" href="${href}"><span class="atalho-ic" aria-hidden="true">${ic}</span>
       <div class="grow"><div style="font-weight:700">${txt}</div><div class="mini suave">${sub}</div></div>${ICONES.seta}</a>`).join('')}</div>
     <div class="mini suave" style="text-align:center">Abrem no navegador (Gestão Web), com o mesmo login do app ·
       <button class="icone-btn" style="width:auto;display:inline;color:var(--verde);font-weight:700" data-acao="gestao-atualizar">atualizar</button></div>`;
@@ -2056,9 +2093,9 @@ function conteudoEstoque(pn) {
   const linhasEst = (arr, fn) => arr.map(a => `<div class="lin" style="padding:8px 10px"><div class="grow pequeno" style="font-weight:700">${esc(a.produto)}</div>
       <div class="mini" style="text-align:right">${fn(a)}</div></div>`).join('');
   return `
-    ${est ? `<div class="cartao"><div class="titulo-sec" style="color:${est.qtd_acabando ? 'var(--laranja)' : 'var(--texto)'}">Devem acabar em até 2 dias (${est.qtd_acabando})</div>
+    ${est ? `<div class="cartao est-lado"><div class="titulo-sec" style="color:${est.qtd_acabando ? 'var(--laranja)' : 'var(--texto)'}">Devem acabar em até 2 dias (${est.qtd_acabando})</div>
       ${est.acabando.length ? `<div class="linhas" style="border:0">${linhasEst(est.acabando, a => `tem ≈ ${fmtQtd(a.estoque)} ${esc(unCurta(a.unidade))}<br>${a.dias < 0.5 ? '<b>acabou</b>' : 'dura ~' + fmtQtd(a.dias) + ' dia(s)'}`)}</div>` : '<div class="mini suave">Nenhum item.</div>'}</div>
-    <div class="cartao"><div class="titulo-sec">Abaixo do estoque mínimo (${est.qtd_abaixo})</div>
+    <div class="cartao est-lado"><div class="titulo-sec">Abaixo do estoque mínimo (${est.qtd_abaixo})</div>
       ${est.abaixo.length ? `<div class="linhas" style="border:0">${linhasEst(est.abaixo, a => `tem ≈ ${fmtQtd(a.estoque)}<br>mínimo ${fmtQtd(a.minimo)} ${esc(unCurta(a.unidade))}`)}</div>` : '<div class="mini suave">Nenhum item.</div>'}</div>` : ''}
     ${pn.aumentos && pn.aumentos.length ? `<div class="cartao"><div class="titulo-sec">Preços que subiram (30 dias)</div>
       ${pn.aumentos.map(t => `<div class="mini" style="padding:4px 0">• ${esc(t)}</div>`).join('')}</div>` : ''}
@@ -4282,6 +4319,15 @@ document.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const f = acoes[el.dataset.acao];
   if (f) { e.preventDefault(); f(el.dataset, el); }
+});
+// [COMPUTADOR] teclado: no login o PIN pode ser digitado (números e ⌫; Esc volta para a lista de nomes); Esc fecha a janela aberta
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  if (e.key === 'Escape' && document.getElementById('modal')) { e.preventDefault(); fecharModal(); return; }
+  if (T.nome !== 'login' || !T.p.usuario || document.getElementById('modal')) return;
+  if (/^\d$/.test(e.key)) { e.preventDefault(); acoes['pin-tecla']({k: e.key}); }
+  else if (e.key === 'Backspace') { e.preventDefault(); acoes['pin-tecla']({k: '⌫'}); }
+  else if (e.key === 'Escape') { e.preventDefault(); acoes['login-trocar'](); }
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-acao-change]');
