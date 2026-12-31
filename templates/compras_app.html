@@ -277,6 +277,63 @@
   .fr-btns .btn { height: 48px; font-size: 14px; line-height: 1.15; padding: 0 8px; }
   .fr-aviso { font-size: 14px; color: var(--suave); line-height: 1.45; }
   .fr-ok { color: var(--verde); font-weight: 800; flex-shrink: 0; }
+  /* [COMPUTADOR] No celular nada muda. Na tela larga (computador) o menu de baixo vira um menu na lateral esquerda (com a
+     marca, os atalhos da Gestão e o Sair), o conteúdo usa a largura da tela e os cartões ficam lado a lado. As telas sem
+     menu (contagem, leitor, login) continuam numa coluna no meio, como no celular. */
+  .menu-marca, .menu-grupo, .menu-link, .menu-pe { display: none; }
+  /* Início: no celular a ordem continua a mesma (o bloco do lado não existe: o checklist e os botões voltam para o lugar deles) */
+  .topo.ini-topo { padding: 20px 16px 4px; align-items: flex-start; }
+  .ini-lado { display: contents; }
+  .ini-principal { display: flex; flex-direction: column; gap: 18px; }
+  .ini-principal:empty { display: none; }
+  .ini-principal { order: 1; } .ini-lado, .ini-frente { order: 2; } .ini-tiles { order: 3; } .ini-btns { order: 4; }
+  .ini-hoje { order: 5; } .ini-rotinas { order: 6; } .ini-pe { order: 7; }
+  @media (min-width: 1000px) {
+    #app { max-width: 560px; }
+    body.com-menu #app { max-width: none; margin: 0; padding-left: 256px; }
+    body.com-menu #app > :not(.navbar) { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
+    body.com-menu #app > .navbar { position: fixed; top: 0; bottom: 0; left: 0; width: 256px; z-index: 20; display: flex;
+      flex-direction: column; align-items: stretch; gap: 2px; padding: 18px 12px 14px; border-top: 0; border-right: 1px solid var(--linha);
+      overflow-y: auto; }
+    body.com-menu #app > .navbar > button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px;
+      border-radius: 12px; font-size: 15px; flex-shrink: 0; }
+    body.com-menu #app > .navbar > button:hover, .menu-link:hover { background: var(--linha2); }
+    body.com-menu #app > .navbar > button.ativo { background: var(--verde-claro); color: var(--verde-esc); }
+    .menu-marca { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
+    .menu-marca img { width: 40px; height: 40px; border-radius: 11px; }
+    .menu-marca b { display: block; font-size: 16px; font-weight: 800; }
+    .menu-marca span { font-size: 13px; font-weight: 600; color: var(--suave); }
+    .menu-grupo { display: block; margin: 20px 12px 6px; font-size: 12px; font-weight: 800; color: var(--suave); text-transform: uppercase;
+      letter-spacing: .06em; }
+    .menu-link { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: 10px; color: var(--texto);
+      text-decoration: none; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+    .menu-link .ic { width: 22px; text-align: center; }
+    .menu-link .breve { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--laranja-esc); background: var(--laranja-claro);
+      border-radius: 99px; padding: 2px 8px; }
+    .menu-pe { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 6px 0; border-top: 1px solid var(--linha2);
+      flex-shrink: 0; }
+    .menu-pe .quadrado { width: 36px; height: 36px; border-radius: 99px; font-weight: 800; }
+    .menu-pe .nome { font-size: 15px; }
+    body.com-menu .topo { padding: 28px 32px 8px; }
+    body.com-menu .topo [data-acao="sair"] { display: none; }        /* o Sair fica no pé do menu */
+    body.com-menu .corpo { padding: 12px 32px 40px; gap: 22px; }
+    body.com-menu .rodape { padding-left: 32px; padding-right: 32px; }
+    body.com-menu .toast { left: calc(50% + 128px); bottom: 28px; }
+    body.com-menu .modal-fundo { padding-left: 256px; }
+    .modal-fundo { align-items: center; }
+    .modal { border-radius: 22px; padding: 22px; }
+    .tile:hover, button.cartao:hover, .opcao:hover { border-color: var(--verde-borda); }
+    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tile { min-height: 104px; padding: 14px 16px; }
+    /* Início: o cartão de hoje ao lado do checklist e dos atalhos; os números numa linha só; as rotinas em 2 colunas */
+    .corpo.inicio { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; align-content: start; gap: 22px; }
+    .corpo.inicio > * { grid-column: 1 / -1; }
+    .corpo.inicio > .ini-principal { grid-column: 1; }
+    .corpo.inicio > .ini-lado { display: flex; flex-direction: column; gap: 14px; grid-column: 2; }
+    .corpo.inicio > .ini-principal:empty + .ini-lado { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ini-rotinas .lista-cartoes, .ini-hoje { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ini-hoje > .rotulo, .ini-rotinas .lista-cartoes > .vazio { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
@@ -502,6 +559,8 @@ function desenhar() {
   if (!E.usuario && T.nome !== 'login') { T = {nome: 'login', p: {}}; setTimeout(carregarUsuarios, 0); }
   const f = TELAS[T.nome] || TELAS.inicio;
   $app.innerHTML = f(T.p);
+  // [COMPUTADOR] tela com menu: no computador o menu vai para a lateral; sem menu (contagem, leitor): coluna no meio
+  document.body.classList.toggle('com-menu', !!$app.querySelector(':scope > .navbar'));
   if (TELAS_DEPOIS[T.nome]) TELAS_DEPOIS[T.nome](T.p);
 }
 function toast(msg) {
@@ -529,7 +588,14 @@ function navbar(ativa) {
   // [PAINEL DO GESTOR] relatórios só para o gestor: o operacional vê Início e Listas
   const gestor = E.usuario && E.usuario.gestor;
   const gestao = gestor ? b('orcamentos', ICONES.orcamento, 'Orçar') + b('gestao', ICONES.grafico, 'Gestão') : '';
-  return `<nav class="navbar">${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}</nav>`;
+  // [COMPUTADOR] marca, atalhos da Gestão e Sair: só aparecem no menu da lateral (tela larga); no celular ficam escondidos
+  const marca = '<div class="menu-marca"><img src="/compras/arquivos/icone-192.png" alt=""><div><b>Gela Boca</b><span>Compras</span></div></div>';
+  const atalhos = gestor ? `<div class="menu-grupo">Gestão da loja</div>${ATALHOS_GESTAO_WEB.map(([href, ic, txt]) =>
+      `<a class="menu-link" href="${href}"><span class="ic" aria-hidden="true">${ic}</span>${txt}</a>`).join('')}
+    <a class="menu-link" href="#" aria-disabled="true"><span class="ic" aria-hidden="true">📦</span>Estoque<span class="breve">em breve</span></a>` : '';
+  const pe = E.usuario ? `<div class="menu-pe"><div class="quadrado">${esc(E.usuario.nome.slice(0, 1))}</div>
+      <div class="grow nome">${esc(E.usuario.nome)}</div><button class="icone-btn" data-acao="sair" aria-label="Sair (trocar de usuário)">${ICONES.sair}</button></div>` : '';
+  return `<nav class="navbar">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
 }
 function abrirModal(html) {
   fecharModal();
@@ -683,32 +749,33 @@ TELAS.inicio = () => {
   const destaqueId = !ida && hoje.length ? (hoje.find(x => !listaDeHoje(x.id)) || hoje[0]).id : null;
   const deHoje = compra.filter(r => r.hoje && !(ida && ida.rotina_id === r.id) && r.id !== destaqueId);
   const outras = compra.filter(r => !r.hoje);
+  const frente = frenteCartaoInicio();
   const cartaoRotina = r => `<button class="cartao item-rotina" data-acao="nova-ida" data-id="${r.id}">
       <div class="quadrado">${ICONES.carrinho}</div>
       <div class="grow"><div class="nome">${esc(r.nome)}</div><div class="pequeno suave">${r.qtd_itens} itens · ${esc(textoDias(r.dias_semana))}</div></div>
       <div class="mini" style="font-weight:800;color:${r.hoje && !listaDeHoje(r.id) ? 'var(--laranja)' : 'var(--suave)'}">${r.hoje ? (listaDeHoje(r.id) ? 'HOJE ✓' : 'HOJE') : r.pulada_hoje ? 'PULADA HOJE' : (r.proxima ? dataBR(r.proxima) : '')}</div></button>`;
   return `${faixaRede()}
-    <div class="topo" style="padding:20px 16px 4px;align-items:flex-start">
+    <div class="topo ini-topo">
       <div class="grow"><div class="sub">Gela Boca · Compras</div><h1 style="font-size:26px">Olá, ${esc(u.nome)}</h1></div>
       <button class="icone-btn" data-acao="sair" aria-label="Sair (trocar de usuário)">${ICONES.sair}</button></div>
-    <div class="corpo">
-      ${principal}
-      ${frenteCartaoInicio()}
-      <div class="lista-cartoes"><div class="rotulo">Para fazer agora</div>
-        <div class="tiles">${tilesHtml}</div></div>
-      <div class="linha-btns">
+    <div class="corpo inicio">
+      <div class="ini-principal">${principal}</div>
+      <div class="ini-lado">${frente ? `<div class="ini-frente">${frente}</div>` : ''}
+        <div class="linha-btns ini-btns">
         <button class="btn claro medio" data-acao="cupom-ler">${ICONES.qr} Cupom fiscal</button>
         ${u.gestor ? `<button class="btn claro medio" data-acao="orc-novo-inicio">${ICONES.orcamento} Novo orçamento</button>`
-                   : `<button class="btn claro medio" data-acao="nav" data-tela="listas">${ICONES.listas} Minhas listas</button>`}</div>
-      ${deHoje.length ? `<div class="lista-cartoes"><div class="rotulo">Outras contagens de hoje</div>${deHoje.map(cartaoRotina).join('')}</div>` : ''}
-      <details class="cartao" ${T.p.rotinasAbertas ? 'open' : ''} data-acao-toggle="rotinas">
+                   : `<button class="btn claro medio" data-acao="nav" data-tela="listas">${ICONES.listas} Minhas listas</button>`}</div></div>
+      <div class="lista-cartoes ini-tiles"><div class="rotulo">Para fazer agora</div>
+        <div class="tiles">${tilesHtml}</div></div>
+      ${deHoje.length ? `<div class="lista-cartoes ini-hoje"><div class="rotulo">Outras contagens de hoje</div>${deHoje.map(cartaoRotina).join('')}</div>` : ''}
+      <details class="cartao ini-rotinas" ${T.p.rotinasAbertas ? 'open' : ''} data-acao-toggle="rotinas">
         <summary style="font-weight:700;cursor:pointer;min-height:28px;display:flex;justify-content:space-between;align-items:center">
           <span>Contagem para lista de compras (${compra.length})</span>
           ${u.gestor ? '<span class="link-btn" data-acao="nav" data-tela="rotinas">Gerenciar</span>' : ''}</summary>
         <div class="lista-cartoes" style="margin-top:10px">${compra.map(cartaoRotina).join('')
           || `<div class="vazio">Nenhuma rotina criada ainda.${u.gestor ? '<br>Toque em <b>Gerenciar</b> para criar a primeira.' : '<br>Peça ao gestor para criar.'}</div>`}</div>
       </details>
-      <div class="mini suave" style="text-align:center"><button class="link-btn" style="color:var(--suave)" data-acao="abrir-leitor">Testar leitor de código de barras</button> · versão ${VERSAO_APP}</div>
+      <div class="mini suave ini-pe" style="text-align:center"><button class="link-btn" style="color:var(--suave)" data-acao="abrir-leitor">Testar leitor de código de barras</button> · versão ${VERSAO_APP}</div>
     </div>${navbar('inicio')}`;
 };
 // lista de compra feita HOJE para esta rotina (não conta a cancelada)
