@@ -9819,9 +9819,37 @@ class AppGestaoEstoque:
         # Inverte o estado da ordenação para o próximo clique no mesmo cabeçalho
         tree.heading(col, command=lambda: self.ordenar_coluna_treeview(tree, col, not reverse))      
 
+# [APOSENTADO 01/2027] O estoque agora é pela Web (Gestão › 📦 Estoque). Este programa fica só para o ☢️ "Apagar tudo e
+# recomeçar o estoque" (aba 6), que de propósito não existe na Web. Ao abrir, avisa e pergunta; o padrão é NÃO abrir.
+# O texto do aviso não tem emoji nem símbolos: na janela de aviso do Linux eles podem sair em branco.
+def texto_aviso_aposentado(tem_rascunho=False):
+    partes = ["Este programa foi aposentado em 01/2027.",
+              "O estoque agora é pela Web: Gestão › Estoque (no navegador ou no app de compras).",
+              "Aqui fica só o \"Apagar tudo e recomeçar o estoque\" (aba 6. Administração / Reset), "
+              "que de propósito não existe na Web."]
+    if tem_rascunho:
+        partes.append("Atenção: tem uma contagem começada neste programa e ainda não salva. "
+                      "Clique em Sim para salvar ou descartar.")
+    partes.append("Abrir mesmo assim?")
+    return "\n\n".join(partes)
+
+
+def confirmar_abrir_aposentado(root):
+    """True = abre o programa; False = fecha sem abrir (Não, Enter ou fechar o aviso)."""
+    root.withdraw()                       # sem a janela vazia atrás do aviso
+    abrir = messagebox.askyesno("Programa aposentado", texto_aviso_aposentado(os.path.exists(ARQUIVO_RASCUNHO_CONTAGEM)),
+                                icon='warning', default='no', parent=root)
+    if abrir:
+        root.deiconify()
+    return abrir
+
+
 # --- Bloco de Execução Principal ---
 if __name__ == "__main__":
     root = tk.Tk()
+    if not confirmar_abrir_aposentado(root):
+        root.destroy()
+        sys.exit(0)
     app = AppGestaoEstoque(root)
     root.mainloop()
 

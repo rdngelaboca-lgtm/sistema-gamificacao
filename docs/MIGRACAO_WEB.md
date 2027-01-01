@@ -12,30 +12,41 @@ usado a versão Web em paralelo por alguns dias.
   painel hoje). Pela internet, só depois da etapa de segurança e se vocês quiserem.
 - A área nova se chama **Gestão** (`/gestao`), feita para tela de computador (larga). O app de
   compras (`/compras`, celular) continua como está (12/2026: ganhou um layout de computador; no celular nada mudou).
-- Os programas do PC continuam funcionando durante toda a migração.
+- Os programas do PC continuam funcionando durante toda a migração (o do Estoque foi aposentado em 01/2027: abre com
+  um aviso e fica só para o ☢️ Apagar tudo).
 
-Legenda: ✅ já existe na Web/app (só conferir) · 🧪 pronto na Web, falta vocês usarem e aprovarem · 🟡 existe em parte · ⬜ falta fazer
+Legenda: ✅ já existe na Web/app (só conferir; no Estoque, aprovado e o programa do PC aposentado em 01/2027) · 🧪 pronto na Web, falta vocês usarem e aprovarem · 🟡 existe em parte · ⬜ falta fazer
 
 ---
 
-## 1. Gestão de Estoque (`gestao_estoque_main.py` — 7.900 linhas, 94 botões, 23 janelas)
+## 1. Gestão de Estoque (`gestao_estoque_main.py` — 7.900 linhas, 94 botões, 23 janelas) — ✅ aposentado em 01/2027
+
+**✅ Programa do PC aposentado em 01/2027.** O Rodrigo usou a Web junto com o programa do PC por alguns dias e
+liberou ("pode aposentar o pc"): o estoque agora é só pela Web (Gestão › 📦 Estoque). O `gestao_estoque_main.py`
+continua na pasta do servidor só para o ☢️ Apagar tudo (aba 6). Ao abrir, mostra o aviso "Programa aposentado"
+(Sim abre; Não, que é o padrão, Enter, Esc ou fechar o aviso fecham sem abrir) e, se houver uma contagem do PC não
+salva (`rascunho_contagem.json`), avisa também. O texto do aviso não tem emoji nem símbolos (na janela de aviso do
+Linux eles podem sair em branco). Testado com o Tk 8.6 do Ubuntu numa tela virtual. O programa não recebe mais
+melhorias; ao mexer no `database.py`, manter funcionando o que ele usa para abrir (as listas do começo: produtos,
+fornecedores, contagens e categorias) e o ☢️ Apagar tudo (`resetar_dados_estoque_completo()` e o backup em Excel da
+própria tela).
 
 ### 1.1 Catálogo Mestre
 | Função | Na Web | Status |
 |---|---|---|
-| Cadastrar / editar / excluir / 💤 inativar produto (nome, unidade, categoria, mínimo, custo manual) | Gestão › 📦 Estoque › Catálogo | 🧪 |
-| Lista com busca, custo atual, mais barato (12m), situação | Gestão › 📦 Estoque › Catálogo | 🧪 |
-| Categorias (⚙️) e % de custo adicional (royalties) | Gestão › 📦 Estoque › Catálogo › ⚙️ Categorias | 🧪 |
-| Editar vários produtos de uma vez | Gestão › 📦 Estoque › Catálogo (marcar › ✏️ Editar juntos) | 🧪 |
-| Sugerir nomes limpos | Gestão › 📦 Estoque › Catálogo › 🧹 Nomes limpos | 🧪 |
-| Juntar produtos duplicados | Gestão › 📦 Estoque › Catálogo › 🔗 Duplicados | 🧪 |
-| Gráfico de preço do produto | Gestão › 📦 Estoque › Catálogo › 📈 | 🧪 |
-| Vínculos do produto | Gestão › 📦 Estoque › Catálogo (ficha: clicar no fornecedor abre o vínculo; 🔗 mostra só os do produto) | 🧪 |
+| Cadastrar / editar / excluir / 💤 inativar produto (nome, unidade, categoria, mínimo, custo manual) | Gestão › 📦 Estoque › Catálogo | ✅ |
+| Lista com busca, custo atual, mais barato (12m), situação | Gestão › 📦 Estoque › Catálogo | ✅ |
+| Categorias (⚙️) e % de custo adicional (royalties) | Gestão › 📦 Estoque › Catálogo › ⚙️ Categorias | ✅ |
+| Editar vários produtos de uma vez | Gestão › 📦 Estoque › Catálogo (marcar › ✏️ Editar juntos) | ✅ |
+| Sugerir nomes limpos | Gestão › 📦 Estoque › Catálogo › 🧹 Nomes limpos | ✅ |
+| Juntar produtos duplicados | Gestão › 📦 Estoque › Catálogo › 🔗 Duplicados | ✅ |
+| Gráfico de preço do produto | Gestão › 📦 Estoque › Catálogo › 📈 | ✅ |
+| Vínculos do produto | Gestão › 📦 Estoque › Catálogo (ficha: clicar no fornecedor abre o vínculo; 🔗 mostra só os do produto) | ✅ |
 
 ### 1.2 Fornecedores
 | Função | Na Web | Status |
 |---|---|---|
-| Cadastrar / editar / excluir fornecedor | Gestão › 📦 Estoque › 🏭 Fornecedores | 🧪 |
+| Cadastrar / editar / excluir fornecedor | Gestão › 📦 Estoque › 🏭 Fornecedores | ✅ |
 
 **Como ficou na Web (etapa 2, 12/2026: Gestão › 📦 Estoque, `/gestao/estoque`, só gestor).** As abas 📋 Catálogo e
 🏭 Fornecedores do programa do PC, com as mesmas regras e as mesmas gravações (as funções do `database.py` são as mesmas).
@@ -76,15 +87,15 @@ No computador, tabela; no celular (menos de 900 px), cartões.
 | Vincular item / criar produto e vincular | App › Receber e Gestão › 📦 Estoque › 🧾 Notas | ✅ |
 | Lançar no estoque (com a quantidade conferida; várias de uma vez; incompleta e completar depois) | App › Receber e Gestão › 📦 Estoque › 🧾 Notas | ✅ |
 | "Já está no estoque: tirar da lista" | App › Receber (dispensar) e Gestão › 📦 Estoque › 🧾 Notas › 🗂️ Tirar da lista | ✅ |
-| Importar XML de outra pasta (e-mail, download) | Gestão › 📦 Estoque › 🧾 Notas › 📤 Enviar XML | 🧪 |
-| Conferir Qtd/Cx pelo custo anterior ao vincular | Gestão › 📦 Estoque › 🧾 Notas › 🔗 Vincular ("Confira o fator" + 💡 dica do XML) | 🧪 |
+| Importar XML de outra pasta (e-mail, download) | Gestão › 📦 Estoque › 🧾 Notas › 📤 Enviar XML | ✅ |
+| Conferir Qtd/Cx pelo custo anterior ao vincular | Gestão › 📦 Estoque › 🧾 Notas › 🔗 Vincular ("Confira o fator" + 💡 dica do XML) | ✅ |
 | Aviso de aumento de preço ao salvar | já sai no Telegram / app e no resultado do 💾 Salvar da Gestão | ✅ |
-| Recalcular custos de notas já salvas (ST/frete) | Gestão › 📦 Estoque › 🧾 Notas › 🧾 Recalcular custos | 🧪 |
-| Ajustar notas antigas pelo valor total (sem XML) | Gestão › 📦 Estoque › 🧾 Notas › 🧮 Ajustar notas antigas | 🧪 |
-| Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
-| ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
-| Juntar vínculos duplicados | Gestão › 📦 Estoque › 🔗 Vínculos › 🧹 Juntar duplicados | 🧪 |
-| Histórico e correção de compras do produto / corrigir NF (janela da Sugestão de compra) | 🔗 Vínculos › ✏️ Corrigir quantidade / preço, e a janela do produto na 🛒 Sugestão de compra (📜 duplo clique no produto › ✏️ Corrigir; etapa 5) | 🧪 |
+| Recalcular custos de notas já salvas (ST/frete) | Gestão › 📦 Estoque › 🧾 Notas › 🧾 Recalcular custos | ✅ |
+| Ajustar notas antigas pelo valor total (sem XML) | Gestão › 📦 Estoque › 🧾 Notas › 🧮 Ajustar notas antigas | ✅ |
+| Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › 📦 Estoque › 🔗 Vínculos | ✅ |
+| ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › 📦 Estoque › 🔗 Vínculos | ✅ |
+| Juntar vínculos duplicados | Gestão › 📦 Estoque › 🔗 Vínculos › 🧹 Juntar duplicados | ✅ |
+| Histórico e correção de compras do produto / corrigir NF (janela da Sugestão de compra) | 🔗 Vínculos › ✏️ Corrigir quantidade / preço, e a janela do produto na 🛒 Sugestão de compra (📜 duplo clique no produto › ✏️ Corrigir; etapa 5) | ✅ |
 
 **Como ficou na Web (etapa 3A, 12/2026: Gestão › 📦 Estoque › 🔗 Vínculos, só gestor).** A janela de vínculos do
 programa do PC, com as mesmas regras e as mesmas gravações (as funções do `database.py` são as mesmas). No computador,
@@ -170,13 +181,13 @@ celular, cartões.
 |---|---|---|
 | Fazer contagem (busca, embalagem, somar locais, rascunho) | App › Início / Estoque | ✅ |
 | Painel do balanço e diferenças em R$ | App › Estoque | ✅ |
-| Histórico de contagens (ver itens) | Gestão › 📦 Estoque › 📝 Contagens | 🧪 |
-| Editar contagem (inserir, mudar qtd, remover) | Gestão › 📦 Estoque › 📝 Contagens (clicar na contagem) | 🧪 |
-| Consolidar contagens | Gestão › 📦 Estoque › 📝 Contagens › 🗜️ Juntar as marcadas | 🧪 |
-| Resolver itens avulsos (produto normal / desmembrar caixa) | Gestão › 📦 Estoque › 📝 Contagens › ⚠️ Itens avulsos | 🧪 |
-| Exportar folha de contagem (Excel) | Gestão › 📦 Estoque › 📝 Contagens › 📊 Folha de contagem | 🧪 |
-| 💰 Valor do Estoque: recalcular, fechar/reabrir valor, copiar total, Excel | Gestão › 📦 Estoque › 📝 Contagens › 💰 Valor do estoque | 🧪 |
-| Lançar contagem pelo computador (teclado e leitor de código de barras) | Gestão › 📦 Estoque › ✍️ Lançar contagem | 🧪 |
+| Histórico de contagens (ver itens) | Gestão › 📦 Estoque › 📝 Contagens | ✅ |
+| Editar contagem (inserir, mudar qtd, remover) | Gestão › 📦 Estoque › 📝 Contagens (clicar na contagem) | ✅ |
+| Consolidar contagens | Gestão › 📦 Estoque › 📝 Contagens › 🗜️ Juntar as marcadas | ✅ |
+| Resolver itens avulsos (produto normal / desmembrar caixa) | Gestão › 📦 Estoque › 📝 Contagens › ⚠️ Itens avulsos | ✅ |
+| Exportar folha de contagem (Excel) | Gestão › 📦 Estoque › 📝 Contagens › 📊 Folha de contagem | ✅ |
+| 💰 Valor do Estoque: recalcular, fechar/reabrir valor, copiar total, Excel | Gestão › 📦 Estoque › 📝 Contagens › 💰 Valor do estoque | ✅ |
+| Lançar contagem pelo computador (teclado e leitor de código de barras) | Gestão › 📦 Estoque › ✍️ Lançar contagem | ✅ |
 
 **Como ficou na Web (etapa 4A, 01/2027: Gestão › 📦 Estoque › 📝 Contagens, só gestor).** O "Histórico de Contagens
 Realizadas" da aba 4 do programa do PC e a janela 💰 Valor do Estoque, com as mesmas regras e as mesmas gravações (as
@@ -260,11 +271,11 @@ perguntas e a mesma gravação (uma contagem nova, como o botão Salvar do PC). 
 ### 1.5 Sugestão de compra
 | Função | Na Web | Status |
 |---|---|---|
-| Gerar sugestão (pontos A/B, janela de dias), ver o cálculo | Gestão › 📦 Estoque › 🛒 Sugestão de compra (o app usa o automático na lista) | 🧪 |
-| Exportar sugestão (Excel) e 🖨️ imprimir (PDF) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📊 Excel / 🖨️ Imprimir | 🧪 |
-| Pedido por fornecedor + mensagem WhatsApp + Excel | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📤 Pedido por fornecedor (o app › Orçar continua) | 🧪 |
-| 📜 Histórico de compras do produto e ✏️ correção (duplo clique) | Gestão › 📦 Estoque › 🛒 Sugestão de compra (duplo clique ou Enter no produto) | 🧪 |
-| 🍦 Buffet: top sabores e seleção de sabores (depurado 11/2026 no PC: litros 5L×10L, sabor novo, inativo, empate, erro do banco; regra em `database.ranking_buffet`) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 🍦 Buffet | 🧪 |
+| Gerar sugestão (pontos A/B, janela de dias), ver o cálculo | Gestão › 📦 Estoque › 🛒 Sugestão de compra (o app usa o automático na lista) | ✅ |
+| Exportar sugestão (Excel) e 🖨️ imprimir (PDF) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📊 Excel / 🖨️ Imprimir | ✅ |
+| Pedido por fornecedor + mensagem WhatsApp + Excel | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📤 Pedido por fornecedor (o app › Orçar continua) | ✅ |
+| 📜 Histórico de compras do produto e ✏️ correção (duplo clique) | Gestão › 📦 Estoque › 🛒 Sugestão de compra (duplo clique ou Enter no produto) | ✅ |
+| 🍦 Buffet: top sabores e seleção de sabores (depurado 11/2026 no PC: litros 5L×10L, sabor novo, inativo, empate, erro do banco; regra em `database.ranking_buffet`) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 🍦 Buffet | ✅ |
 
 **Como ficou na Web (etapa 5, 01/2027: Gestão › 📦 Estoque › 🛒 Sugestão de compra, só gestor).** A aba "5. Sugestão de
 Compra" do programa do PC com a MESMA conta: `database.calcular_sugestao_compra` (a do programa e do app) e a
@@ -321,8 +332,8 @@ iguais. No computador, tabela e o "🧮 Como calculei" embaixo; no celular, cart
 ### 1.7 Consultas
 | Função | Na Web | Status |
 |---|---|---|
-| Consulta por produto (cartões, comparação por fornecedor, compras, exportar) | Gestão › 📦 Estoque › 🔎 Consultas › 📦 Produto (o app tem o histórico de preços) | 🧪 |
-| Consulta por nota fiscal (itens + resumo do valor por categoria, com royalties) e 📄 DANFE | Gestão › 📦 Estoque › 🔎 Consultas › 🧾 Nota Fiscal | 🧪 |
+| Consulta por produto (cartões, comparação por fornecedor, compras, exportar) | Gestão › 📦 Estoque › 🔎 Consultas › 📦 Produto (o app tem o histórico de preços) | ✅ |
+| Consulta por nota fiscal (itens + resumo do valor por categoria, com royalties) e 📄 DANFE | Gestão › 📦 Estoque › 🔎 Consultas › 🧾 Nota Fiscal | ✅ |
 | Relatórios: gasto por categoria, inflação, mais barato | App › Gestão | ✅ |
 
 **Como ficou na Web (etapa 6, 01/2027: Gestão › 📦 Estoque › 🔎 Consultas, só gestor).** A aba "Consultas" do programa
@@ -357,9 +368,9 @@ cima e cartões.
 ### 1.8 Administração
 | Função | Na Web | Status |
 |---|---|---|
-| Excluir notas / excluir contagens | Gestão › 📦 Estoque › ⚙️ Administração (com confirmação dupla) | 🧪 |
-| Backup do estoque em Excel | Gestão › 📦 Estoque › ⚙️ Administração (💾 baixar) | 🧪 |
-| 🔍 Auditoria de cadastros | o botão abre 🔗 Vínculos em "Precisa de atenção" (a auditoria está lá desde a etapa 3A) | 🧪 |
+| Excluir notas / excluir contagens | Gestão › 📦 Estoque › ⚙️ Administração (com confirmação dupla) | ✅ |
+| Backup do estoque em Excel | Gestão › 📦 Estoque › ⚙️ Administração (💾 baixar) | ✅ |
+| 🔍 Auditoria de cadastros | o botão abre 🔗 Vínculos em "Precisa de atenção" (a auditoria está lá desde a etapa 3A) | ✅ |
 | ☢️ Apagar tudo e recomeçar o estoque | **Só no programa do PC** (decidido: não existe na Web, de propósito) | — |
 
 **Como ficou na Web (etapa 7, 01/2027: Gestão › 📦 Estoque › ⚙️ Administração, só gestor).** A aba "6. Administração /
@@ -404,11 +415,11 @@ Excluir" presa no alto enquanto rola.
 ### 1.9 🏷️ Cadastro Franquia (no programa do PC desde 11/2026)
 | Função | Na Web | Status |
 |---|---|---|
-| Lista do que mandar para a franquia (📝 para enviar, 🚚 chegando nas notas novas, 📤 enviados, ✅ cadastrados, 🚫 não vende), com os avisos do que falta | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
-| Editar nome, código de barras, NCM, custo, markup e preço de venda (custo × markup, terminando em ,90); ↺ Voltar à sugestão | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (editor embaixo; no celular, numa janela) | 🧪 |
-| Markup nos selecionados e ⚙️ Markup por categoria | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
-| 📤 Planilha para a franquia e marcar como enviados; ✅ Já cadastrado, 🚫 Não vende, 📝 Voltar para 'Para enviar' | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
-| 🔎 Códigos de barras da unidade pelas notas antigas | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (lê em segundo plano) | 🧪 |
+| Lista do que mandar para a franquia (📝 para enviar, 🚚 chegando nas notas novas, 📤 enviados, ✅ cadastrados, 🚫 não vende), com os avisos do que falta | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | ✅ |
+| Editar nome, código de barras, NCM, custo, markup e preço de venda (custo × markup, terminando em ,90); ↺ Voltar à sugestão | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (editor embaixo; no celular, numa janela) | ✅ |
+| Markup nos selecionados e ⚙️ Markup por categoria | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | ✅ |
+| 📤 Planilha para a franquia e marcar como enviados; ✅ Já cadastrado, 🚫 Não vende, 📝 Voltar para 'Para enviar' | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | ✅ |
+| 🔎 Códigos de barras da unidade pelas notas antigas | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (lê em segundo plano) | ✅ |
 
 **Como ficou na Web (etapa 6, 01/2027: Gestão › 📦 Estoque › 🏷️ Cadastro Franquia, só gestor).** A aba do programa com
 o MESMO `cadastro_franquia.py` (o do programa e do aviso de produto novo do robô): a mesma lista, as mesmas contas e a
@@ -1447,8 +1458,8 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
    lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
    **Instaladas no servidor e conferidas pelo Rodrigo em 01/01/2027** (as etapas 1 a 7 de uma vez, com o `.bak136`:
-   "tudo funcionando"). Agora: usar em paralelo com o programa do PC por alguns dias → marcar ✅ aqui → desligar o
-   `gestao_estoque_main.py`.
+   "tudo funcionando"). ✅ Usadas em paralelo com o programa do PC e **aposentado o `gestao_estoque_main.py` em
+   01/2027** (abre com um aviso e fica só para o ☢️ Apagar tudo; ver o começo da seção 1).
 5. ~~**Painel do Gestor** (gamificação)~~ — **não migrar**: desligada em 01/2027 (a loja usa outro programa; ver a seção 2;
    instalada e conferida em 01/01/2027, com o `.bak137`).
 6. **Gestão de Pessoas (RH)**.
@@ -1492,14 +1503,15 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 48 | 8 | 39 | 0 | 1 |
+| Gestão de Estoque (programa do PC aposentado em 01/2027) | 48 | 47 | 0 | 0 | 1 |
 | ~~Painel do Gestor~~ (gamificação desligada em 01/2027: não migrar) | 18 | — | — | — | — |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** (sem o Painel do Gestor) | **105** | **11** | **76** | **2** | **16** |
+| **Total** (sem o Painel do Gestor) | **105** | **50** | **37** | **2** | **16** |
 
 Estoque (01/2027): o ⬜ que sobrou é Solicitações dos líderes (desligadas no PC desde 10/2026); o ☢️ Apagar tudo fica
 só no programa do PC (decidido) e não entra na conta. Conferido botão por botão em 01/2027 (as 9 abas, 27 janelas e ~120
 botões do `gestao_estoque_main.py`): tudo o mais está na Web. "Selecionar pasta / Reprocessar pasta" virou 📤 Enviar XML
-(os XML da SEFAZ já estão no servidor).
+(os XML da SEFAZ já estão no servidor). Aprovado pelo Rodrigo e o programa do PC aposentado em 01/2027: as 39 linhas
+🧪 viraram ✅.
