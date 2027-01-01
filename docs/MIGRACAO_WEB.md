@@ -26,7 +26,8 @@ liberou ("pode aposentar o pc"): o estoque agora é só pela Web (Gestão › �
 continua na pasta do servidor só para o ☢️ Apagar tudo (aba 6). Ao abrir, mostra o aviso "Programa aposentado"
 (Sim abre; Não, que é o padrão, Enter, Esc ou fechar o aviso fecham sem abrir) e, se houver uma contagem do PC não
 salva (`rascunho_contagem.json`), avisa também. O texto do aviso não tem emoji nem símbolos (na janela de aviso do
-Linux eles podem sair em branco). Testado com o Tk 8.6 do Ubuntu numa tela virtual. O programa não recebe mais
+Linux eles podem sair em branco). Testado com o Tk 8.6 do Ubuntu numa tela virtual. Instalado e conferido pelo
+Rodrigo em 01/2027 (`.bak141`): o aviso aparece ao abrir. O programa não recebe mais
 melhorias; ao mexer no `database.py`, manter funcionando o que ele usa para abrir (as listas do começo: produtos,
 fornecedores, contagens e categorias) e o ☢️ Apagar tudo (`resetar_dados_estoque_completo()` e o backup em Excel da
 própria tela).
@@ -1459,7 +1460,8 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
    **Instaladas no servidor e conferidas pelo Rodrigo em 01/01/2027** (as etapas 1 a 7 de uma vez, com o `.bak136`:
    "tudo funcionando"). ✅ Usadas em paralelo com o programa do PC e **aposentado o `gestao_estoque_main.py` em
-   01/2027** (abre com um aviso e fica só para o ☢️ Apagar tudo; ver o começo da seção 1).
+   01/2027** (abre com um aviso, instalado e conferido com o `.bak141`, e fica só para o ☢️ Apagar tudo; ver o começo
+   da seção 1).
 5. ~~**Painel do Gestor** (gamificação)~~ — **não migrar**: desligada em 01/2027 (a loja usa outro programa; ver a seção 2;
    instalada e conferida em 01/01/2027, com o `.bak137`).
 6. **Gestão de Pessoas (RH)**.
