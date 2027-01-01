@@ -1229,7 +1229,9 @@ botão, custo, quem decidiu) e `AtendimentoIALicoes`.
   as aprovadas podem ser tiradas depois. Como a lição vai junto em **todas** as sugestões, ela é guardada sem os dados
   daquele cliente: o nome vira `[nome]`, telefones/CPF viram `[número]` e e-mails `[e-mail]` (também no texto que a
   gestão ajusta ao aprovar). Telefone, Pix e endereço da loja vão no "O que o Claude sabe".
-- **Chave e gasto:** a chave da API (Claude Console, cobrança separada da assinatura do Claude) é colada só na página
+- **Chave e gasto:** a chave da API (Claude Console › Obter chave de API › "Em outro lugar"; o uso da API não é cobrado na
+  assinatura do Claude, mas os planos Max/Team trazem créditos mensais de API, vinculados no Console, que servem aqui;
+  sem cartão, quando o crédito acaba o Claude só pausa até renovar) é colada só na página
   (campo de senha), fica **só no banco** e nunca volta para a tela nem para o log; 🧪 testar pede a lista de modelos (não
   gasta). Sem chave não liga; apagar a chave desliga. Modelo: **Opus 5.6** (padrão), Sonnet 5.6 ou Haiku 5.5 — estimativa
   com ~150 respostas por dia ≈ US$ 85 / 40 / 4 por mês. Gasto de hoje e do mês, média por pedido e um **limite do mês** (padrão
@@ -1258,7 +1260,9 @@ botão, custo, quem decidiu) e `AtendimentoIALicoes`.
   cliente), fio com a biblioteca de verdade nas duas versões, navegador (Gestão › 🤖 Claude e o cartão na Central,
   computador e celular, 79 conferências) e as suítes antigas da Central. Revisão adversarial em 01/2027 (7 pontos + 3
   menores, todos corrigidos antes de instalar).
-- 🧪 Pronto para instalar (`.bak140`): falta o Rodrigo criar a conta no Claude Console, pôr crédito e colar a chave.
+- ✅ Instalado e conferido em 01/01/2027 (`.bak140`): chave guardada pela página, Claude ligado em "Só sugerir" e a
+  primeira sugestão apareceu na Central. Créditos: os de API do plano do Claude, vinculados no Console. Próximo passo:
+  umas 2 semanas de placar (e as lições revisadas) antes de falar da etapa 2.
 
 ### Novo (só na Web) — 🧊 Frente: checklist semanal dos freezers do atendimento (11/2026: Gestão › 🧊 Frente + app › Estoque)
 Para o produto que chega e fica esquecido na câmara fria (o repositor não repõe) e para os campeões nunca faltarem na frente.
