@@ -719,6 +719,15 @@ body {
 
 .cronograma-header h2 { font-size: 1.1em; margin: 0; color: #333; }
 
+/* [GAMIFICAÇÃO DESLIGADA 01/2027] sem a aba Operacional, os Próximos Agendamentos ficam no alto desta coluna */
+.coluna-cronograma .agendamentos-no-mapa {
+    flex: 0 0 auto;
+    max-height: 230px;
+    box-shadow: none;
+    border-radius: 0;
+    border-bottom: 2px solid #dee2e6;
+}
+
 .lista-pausas-scroll {
     overflow-y: auto;
     flex: 1;
@@ -978,6 +987,8 @@ body {
     }
     .mapa-container { height: 320px; }
     .coluna-cronograma { height: auto; max-height: 500px; }
+    .coluna-cronograma:has(.agendamentos-no-mapa) { max-height: 720px; }
+    .coluna-cronograma .agendamentos-no-mapa .agendamentos-lista { max-height: 170px; }
 
     .barra-hora { font-size: 0.65em; }
     .barra-valor { font-size: 0.75em; }

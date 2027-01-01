@@ -439,8 +439,37 @@ janela).
 
 ## 2. Painel do Gestor — gamificação (`main.py` — 3.800 linhas, 14 abas)
 
+> **🔕 GAMIFICAÇÃO DESLIGADA (01/2027) — não migrar.** A loja passou a usar outro programa de gamificação e o Rodrigo
+> pediu para desligar a do Telegram por completo (e o bot, porque holerites, onboarding, canal confidencial, fotos de NF
+> e `/lancar` também não são mais usados). Uma chave nova, **`GAMIFICACAO_ATIVA`** (não existe no config.py = **desligada**),
+> lida na hora por `database.gamificacao_ativa()`, `agendador.gamificacao_ativa()` e `telegram_bot.bot_ativo()`:
+> - **Para:** missões, início/fim de jornada e lembretes, fechamento do mês (pódio), drop, fotos de entrega/NF do bot e o
+>   lembrete das 09:00 dos comunicados do Telegram (agendador); o bot fica parado sem falar com o Telegram (e o serviço
+>   `gamificacao-bot` é desligado no servidor: `sudo systemctl disable --now gamificacao-bot.service`); pontos da meta
+>   (`verificar_e_premiar_meta_diaria` não faz nada — vale para a Web, o PC e o bot); a tarefa escondida que cada
+>   agendamento criava; na TV a aba 📋 Operacional (tarefas, pódio, feed, resgates) e a barra de progresso (a TV abre
+>   no 🗺️ Mapa, com os 📅 Próximos Agendamentos em cima da escala); nos 👔 Fixos: 📋 Tarefas, 📢 Faltou hoje, 🔁
+>   Transferir, 🧹 Zerar pontos e "Notificar às" (as rotas respondem 409 "desligada"); os ⭐ pontos dos 📨 Comunicados e
+>   do 🧭 Perfil (também dos antigos que tinham pontos).
+> - **Continua igual:** 📅 agendamentos (carrinho, festas de aniversário…: criar, editar, excluir, aviso no grupo do
+>   Telegram, WhatsApp de confirmação e pós-venda, lembretes do `agendador_lembretes`; excluir ainda solta a tarefa dos
+>   agendamentos antigos), tudo o que o sistema **manda** pelo Telegram (escala, folgas do mês, avisos da gestão, resumo
+>   da folha…: não dependem do bot), metas e lucro na TV, comunicados e perfil (sem pontos), o cadastro dos 👔 Fixos.
+> - **Fixos sem o bot:** o ID do Telegram e o horário de notificação ficam opcionais (o Telegram só serve para mandar as
+>   folgas do mês pelo Telegram); funcionário novo sem Telegram ganha o horário 08:00 e o ID vem do próprio banco
+>   (`SCOPE_IDENTITY`; antes era achado pelo Telegram, e vazio acharia outra pessoa).
+> - **Faturamento sem o PC:** ao lançar pela Gestão › 📊 Folha um dia sem meta, a **meta do mês nasce sozinha**
+>   ("Meta MM/AAAA", do dia 1 ao último dia, valor e setor copiados da última meta, 0 pontos, Ativa, descrição vazia
+>   como a do PC — a TV mostra); a janela avisa antes ("nova: é criada ao lançar"). O valor pode ser mudado no programa
+>   do PC (Metas), como antes. Dia de um mês antigo sem meta ganha a meta daquele mês
+>   (não soma na meta do mês de hoje, que é a da TV). Dois lançamentos juntos criam uma meta só (trava + confere de novo).
+> - **Para ligar de novo:** `GAMIFICACAO_ATIVA = True` no config.py, reiniciar a API e o agendador e
+>   `sudo systemctl enable --now gamificacao-bot.service`. Nenhum dado foi apagado (tarefas, pontos, ranking e metas
+>   antigas continuam no banco).
+> Teste: `teste_gami_servico.py` (o banco de mentira `gami_banco.py`), com a chave desligada e ligada.
+
 O painel Web de hoje (`/`) **mostra** tarefas, validação, feed, resgates, metas e lucro (tela de TV),
-mas não deixa **mexer**. Os funcionários usam o bot do Telegram (continua igual).
+mas não deixa **mexer**. Os funcionários usam o bot do Telegram (continua igual). *(Até 01/2027; ver o quadro acima.)*
 
 | Função | Na Web | Status |
 |---|---|---|
@@ -583,7 +612,8 @@ de salvar (se o PC e a Web mexerem no mesmo dia, a última gravação confere de
 ### Novo (só na Web) — 📊 Folha × Faturamento × Clima (10/2026: Gestão › 📊 Folha)
 Meta: folha (fixos + freelancers) em até **18% do faturamento** (a meta muda na tela). Para cada dia:
 - **Faturamento** = o lançado na Gamificação (Metas → Lançar Apuração Diária). Só há uma meta por vez;
-  se o mesmo dia aparecer em duas, vale o maior (não soma duas vezes).
+  se o mesmo dia aparecer em duas, vale o maior (não soma duas vezes). *(01/2027: com a gamificação desligada, lançado
+  pela 💰 Lançar faturamento daqui; a meta do mês nasce sozinha — ver o quadro da seção 2.)*
 - **Fixos** = folha do mês (salários + encargos + benefícios), informada em ⚙️ Folha fixa e meta e
   dividida pelos dias do mês (custa igual com o funcionário de folga ou a loja fechada). Mês sem valor
   usa o mês informado mais perto (marcado com *).
@@ -617,7 +647,8 @@ semana × sáb/dom/feriado). Também aparece:
 - **💰 Lançar faturamento** pela Gestão (e pelo app, que abre a mesma janela): MESMA regra da Gamificação e do
   `/lancar` do Telegram — `database.lancar_apuracao_diaria` + `verificar_e_premiar_meta_diaria` (pontos da meta,
   com estorno se corrigir para menos). Meta: a do lançamento que já existe no dia; senão a meta cujo período tem o
-  dia; senão a ativa hoje. Lançar de novo o mesmo dia substitui o valor.
+  dia; senão a ativa hoje. Lançar de novo o mesmo dia substitui o valor. **Gamificação desligada (01/2027):** sem
+  pontos; sem meta no dia, cria a meta do mês do dia (não usa "a ativa hoje"); o lembrete das 09:15 fala só da Web.
 - **Telegram** (agendador): 09:15 lembrete de faturamento não lançado (últimos 7 dias, sem os atípicos); 09:20 do
   dia 1 ao 5 o fechamento do mês anterior (espera os atrasados até o dia 5); 10:00 **boletim de previsão e escala**
   (todo dia): hoje e os próximos 3 dias com clima, faturamento e freelancers de dias parecidos × escalados; alertas de
@@ -704,7 +735,8 @@ WhatsApp, ⛔ encerrado; filtros Todos / Leram / Faltam. Ações: **🔔 Lembrar
 turno com "Lembrete"), **📤 Agora** (manda já, fora do turno — para uma pessoa ou para todos que esperam) e
 **⛔ Encerrar** (para de mandar). O link usa o endereço da internet gravado em 📢 Clientes › ⚙️ Ajustes (sem ele a
 tela não deixa criar); pela internet só ficam abertos `/comunicado/` e `/api/comunicado/`. Os comunicados antigos do
-Telegram (Painel do Gestor) continuam como estavam.
+Telegram (Painel do Gestor) continuam como estavam. *(01/2027: gamificação desligada — sem o campo ⭐ pontos, sem pontos
+ao confirmar, nem nos antigos; os do Telegram pararam com o bot.)*
 Arquivos: `comunicados_equipe.py`, `templates/gestao_comunicados.html`, `templates/comunicado.html`; tabelas
 `ComunicadosEquipe`, `ComunicadosEquipeDestinos` (criadas sozinhas na primeira vez).
 
@@ -1312,7 +1344,7 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    **Instaladas no servidor e conferidas pelo Rodrigo em 01/01/2027** (as etapas 1 a 7 de uma vez, com o `.bak136`:
    "tudo funcionando"). Agora: usar em paralelo com o programa do PC por alguns dias → marcar ✅ aqui → desligar o
    `gestao_estoque_main.py`.
-5. **Painel do Gestor** (gamificação).
+5. ~~**Painel do Gestor** (gamificação)~~ — **não migrar**: desligada em 01/2027 (a loja usa outro programa; ver a seção 2).
 6. **Gestão de Pessoas (RH)**.
 
 Antes de abrir qualquer parte da Gestão **pela internet**: projeto privado no GitHub, senhas
@@ -1340,11 +1372,11 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
 | Gestão de Estoque | 48 | 8 | 39 | 0 | 1 |
-| Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
+| ~~Painel do Gestor~~ (gamificação desligada em 01/2027: não migrar) | 18 | — | — | — | — |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **123** | **11** | **81** | **7** | **24** |
+| **Total** (sem o Painel do Gestor) | **105** | **11** | **76** | **2** | **16** |
 
 Estoque (01/2027): o ⬜ que sobrou é Solicitações dos líderes (desligadas no PC desde 10/2026); o ☢️ Apagar tudo fica
 só no programa do PC (decidido) e não entra na conta. Conferido botão por botão em 01/2027 (as 9 abas, 27 janelas e ~120

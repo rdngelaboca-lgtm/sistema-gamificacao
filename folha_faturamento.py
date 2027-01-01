@@ -23,10 +23,16 @@
 # Web (mesma regra da Gamificação, com os pontos da meta); e os textos dos avisos (Telegram ou
 # WhatsApp, ver alertas_estoque.enviar): boletim das 10h (previsão × escala), lembrete de
 # faturamento e fechamento do mês.
+#
+# [GAMIFICAÇÃO DESLIGADA 01/2027] com a gamificação desligada (o padrão; database.gamificacao_ativa) o
+# faturamento lançado pela Web não dá pontos, e quando nenhuma meta cobre o dia o sistema cria sozinho a
+# do mês ("Meta MM/AAAA", com o valor da última meta, 0 pontos): ninguém precisa mais criar a meta
+# no programa do PC. A meta continua servindo à Folha e à TV (Meta Faturamento Mensal).
 # ==============================================================================
 import calendar
 import logging
 import re
+import threading
 import time
 import unicodedata
 from datetime import date, datetime, timedelta
@@ -62,6 +68,7 @@ CACHE_ESCALA_SEG = 600
 
 _tabelas_ok = False
 _cache_hist = {}
+_trava_meta_mes = threading.Lock()    # [GAMIFICAÇÃO DESLIGADA] dois lançamentos juntos não criam 2 metas do mês
 
 
 class ErroFolha(Exception):
@@ -1025,10 +1032,12 @@ def salvar_resumo_freelas_dia(dados, usuario):
 # database.lancar_apuracao_diaria + database.verificar_e_premiar_meta_diaria (pontos da meta do dia,
 # com estorno se o valor for corrigido para baixo).
 # ------------------------------------------------------------------------------
-def _meta_para(cur, d, hoje):
+def _meta_para(cur, d, hoje, como_no_pc=True):
     """
     Meta da apuração: (1) a do lançamento que já existe nesse dia (corrigir = mesma meta, não duplica);
     (2) a meta cujo período tem o dia (de preferência 'Ativa'); (3) a meta ativa hoje (como no PC).
+    Com a gamificação desligada (como_no_pc=False) não usa a (3): um dia de um mês sem meta ganha a meta DO MÊS dele
+    (_criar_meta_do_mes), senão somaria na meta do mês de hoje e a TV mostraria um valor a mais.
     Devolve (id, nome) ou None.
     """
     cur.execute("SELECT MetaPrincipalID FROM MetasDiariasApuracoes WHERE DataApuracao >= ? AND DataApuracao < ?",
@@ -1041,12 +1050,58 @@ def _meta_para(cur, d, hoje):
         return ja[0], nomes.get(ja[0], f"Meta {ja[0]}")
     def cobre(m, dia):
         return m[2] and m[3] and m[2] <= dia <= m[3]
-    for filtro in (lambda m: cobre(m, d) and m[4] == 'Ativa', lambda m: cobre(m, d), lambda m: cobre(m, hoje) and m[4] == 'Ativa'):
+    filtros = [lambda m: cobre(m, d) and m[4] == 'Ativa', lambda m: cobre(m, d)]
+    if como_no_pc:
+        filtros.append(lambda m: cobre(m, hoje) and m[4] == 'Ativa')
+    for filtro in filtros:
         achadas = [m for m in metas if filtro(m)]
         if achadas:
             m = max(achadas, key=lambda m: m[2])
             return m[0], m[1]
     return None
+
+
+def _nome_meta_mes(d):
+    """Nome curto e descrição vazia, como o programa do PC grava (as colunas do banco podem ser pequenas)."""
+    return f"Meta {d:%m/%Y}"
+
+
+def _criar_meta_do_mes(d, hoje):
+    """
+    [GAMIFICAÇÃO DESLIGADA] Nenhuma meta cobre o dia: cria a do mês do dia (1º ao último dia), com o valor da
+    última meta cadastrada (a TV mostra a meta mensal) e 0 pontos. Devolve (id, nome) como o _meta_para.
+    """
+    with _trava_meta_mes:
+        conn = _conexao()
+        try:
+            cur = conn.cursor()
+            achada = _meta_para(cur, d, hoje, como_no_pc=False)   # outro lançamento (ou o PC) pode ter criado agora
+            if achada:
+                return achada
+            cur.execute("SELECT TOP 1 ValorMetaTotal, SetorAlvo FROM MetasPrincipais "
+                        "ORDER BY DataFim DESC, MetaPrincipalID DESC")
+            ultima = cur.fetchone()
+            valor = float(ultima[0]) if ultima and ultima[0] else 0.0
+            setor = ultima[1] if ultima and ultima[1] else 'Equipe'       # as opções do PC: Equipe, Caixa, Atendimento
+            ini = d.replace(day=1)
+            fim = d.replace(day=calendar.monthrange(d.year, d.month)[1])
+            nome = _nome_meta_mes(d)
+            cur.execute("INSERT INTO MetasPrincipais (NomeMeta, Descricao, ValorMetaTotal, DataInicio, DataFim, PontosPremio, "
+                        "SetorAlvo, Status) VALUES (?, ?, ?, ?, ?, 0, ?, 'Ativa'); SELECT SCOPE_IDENTITY();",
+                        nome, "", valor,
+                        ini.isoformat(), fim.isoformat(), setor)
+            cur.nextset()
+            linha = cur.fetchone()
+            if not linha or linha[0] is None:
+                conn.rollback()
+                raise ErroFolha("O banco não confirmou a meta do mês. Tente lançar de novo.")
+            novo = int(linha[0])
+            conn.commit()
+        finally:
+            conn.close()
+    logger.info(f"Folha × Faturamento: meta do mês criada sozinha: {nome} (ID {novo}, {ini:%d/%m} a {fim:%d/%m/%Y}, "
+                f"valor R$ {valor:.2f} copiado da última meta).")
+    return novo, nome
 
 
 def consultar_faturamento(data_txt, hoje=None):
@@ -1055,19 +1110,22 @@ def consultar_faturamento(data_txt, hoje=None):
     d = database._como_data(data_txt)
     if not d:
         raise ErroFolha("Data inválida.")
+    gamificacao = database.gamificacao_ativa()
     conn = _conexao()
     try:
         cur = conn.cursor()
         atual = _faturamento(cur, d, d).get(d)
-        meta_id = _meta_para(cur, d, hoje)
+        meta_id = _meta_para(cur, d, hoje, como_no_pc=gamificacao)
     finally:
         conn.close()
     return {'data': d.isoformat(), 'valor': _num(atual), 'meta': meta_id[1] if meta_id else None,
-            'futuro': d > hoje}
+            'futuro': d > hoje,
+            # [GAMIFICAÇÃO DESLIGADA] sem meta no dia: a do mês é criada ao lançar (a tela avisa)
+            'meta_nova': _nome_meta_mes(d) if not meta_id and not gamificacao else None}
 
 
 def lancar_faturamento(data_txt, valor_txt, usuario, hoje=None, em_segundo_plano=True):
-    """Lança (ou corrige) o faturamento do dia, com os pontos da meta como na Gamificação."""
+    """Lança (ou corrige) o faturamento do dia (com os pontos da meta só se a Gamificação estiver ligada)."""
     hoje = hoje or date.today()
     d = database._como_data(data_txt)
     if not d:
@@ -1077,13 +1135,16 @@ def lancar_faturamento(data_txt, valor_txt, usuario, hoje=None, em_segundo_plano
     v = _valor(valor_txt, 'Faturamento')
     if v is None:
         raise ErroFolha("Digite o valor do faturamento do dia.")
+    gamificacao = database.gamificacao_ativa()
     conn = _conexao()
     try:
         cur = conn.cursor()
         antes = _faturamento(cur, d, d).get(d)
-        meta_id = _meta_para(cur, d, hoje)
+        meta_id = _meta_para(cur, d, hoje, como_no_pc=gamificacao)
     finally:
         conn.close()
+    if not meta_id and not gamificacao:
+        meta_id = _criar_meta_do_mes(d, hoje)             # [GAMIFICAÇÃO DESLIGADA] a meta do mês nasce sozinha
     if not meta_id:
         raise ErroFolha(f"Nenhuma meta da Gamificação cobre o dia {d:%d/%m/%Y}. Cadastre ou ative a meta na "
                         "Gamificação (aba Metas) e lance de novo.")
@@ -1097,8 +1158,9 @@ def lancar_faturamento(data_txt, valor_txt, usuario, hoje=None, em_segundo_plano
             database.verificar_e_premiar_meta_diaria(apuracao_id, d.isoformat(), float(v), meta_id[0])
         except Exception as e:
             logger.error(f"Folha × Faturamento: premiação da meta (ApuracaoID {apuracao_id}) falhou: {e}", exc_info=True)
-    if em_segundo_plano:
-        import threading
+    if not gamificacao:
+        pass                                              # [GAMIFICAÇÃO DESLIGADA] sem pontos
+    elif em_segundo_plano:
         threading.Thread(target=premiar, daemon=True).start()
     else:
         premiar()
@@ -1580,8 +1642,9 @@ def texto_lembrete(faltam, hoje=None):
         return ''
     nomes = [("ontem" if d == hoje - timedelta(days=1) else DIAS_SEMANA[d.weekday()]) + f" {d:%d/%m}" for d in faltam]
     return ("⏰ <b>Faturamento não lançado</b>: " + ", ".join(nomes) + "\n"
-            "Lance na Gestão › 📊 Folha (💰 Lançar faturamento), na Gamificação, ou no grupo com /lancar (só o de hoje).\n"
-            "Loja fechada nesse dia? Marque como 📌 dia atípico na tabela do dia a dia e o lembrete para.")
+            + ("Lance na Gestão › 📊 Folha (💰 Lançar faturamento), na Gamificação, ou no grupo com /lancar (só o de hoje).\n"
+               if database.gamificacao_ativa() else "Lance na Gestão › 📊 Folha (💰 Lançar faturamento).\n")
+            + "Loja fechada nesse dia? Marque como 📌 dia atípico na tabela do dia a dia e o lembrete para.")
 
 
 def fechamento_pendente(hoje=None, ultimo_enviado=None):

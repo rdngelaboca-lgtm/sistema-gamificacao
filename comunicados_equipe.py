@@ -276,6 +276,8 @@ def chamada_ou_padrao(titulo, chamada):
 
 def texto_mensagem(titulo, chamada, link, nome='', lembrete=False, pontos=0):
     """Só a chamada e o link: o comunicado em si a pessoa lê (e confirma) no link. pontos: só para fixos."""
+    if not database.gamificacao_ativa():                  # [GAMIFICAÇÃO DESLIGADA] sem a linha dos pontos
+        pontos = 0
     primeiro = _primeiro_nome(nome)
     return ((f"🔔 *Lembrete:* você ainda não confirmou a leitura deste comunicado.\n\n" if lembrete else "")
             + f"📢 *Comunicado — {_empresa()}*\n\n"
@@ -313,6 +315,8 @@ def _ler_dados(dados, agora):
         raise ErroComunicado("Os pontos não podem ser negativos.")
     if pontos > PONTOS_MAX:
         raise ErroComunicado(f"Pontos demais (máximo {PONTOS_MAX:,}).".replace(',', '.'))
+    if not database.gamificacao_ativa():                  # [GAMIFICAÇÃO DESLIGADA] comunicado novo não vale pontos
+        pontos = 0
     ids = dados.get('pessoas') or []
     if not isinstance(ids, list) or not ids:
         raise ErroComunicado("Escolha quem vai receber.")
@@ -670,7 +674,8 @@ def ver(token, agora=None):
         conn.close()
     nome = (d[1] or '').split()
     return {'nome': nome[0] if nome else '', 'titulo': d[7], 'texto': d[8], 'empresa': _empresa(), 'data': _quando(d[10]),
-            'lido': d[2] == ST_LIDO, 'lido_em': _quando(d[3]), 'pontos': d[9] if d[4] == 'func' else 0}
+            'lido': d[2] == ST_LIDO, 'lido_em': _quando(d[3]),
+            'pontos': d[9] if d[4] == 'func' and database.gamificacao_ativa() else 0}
 
 
 def confirmar_leitura(token, agora=None):
@@ -691,7 +696,7 @@ def confirmar_leitura(token, agora=None):
         conn.close()
     if novo:
         logger.info(f"[COMUNICADOS] {d[1]} confirmou a leitura de '{d[7]}'.")
-        if d[9] and d[4] == 'func':
+        if d[9] and d[4] == 'func' and database.gamificacao_ativa():   # [GAMIFICAÇÃO DESLIGADA] sem pontos
             try:                                          # igual aos comunicados do Telegram: histórico/ranking + saldo
                 database.registrar_pontos_por_leitura(int(d[5]), int(d[9]), d[7])
             except Exception as e:
@@ -705,7 +710,10 @@ def creditar_saldo(destino_id=None):
     Põe no SALDO de pontos (o que a pessoa troca por prêmios) os pontos de quem confirmou a leitura e ainda não recebeu.
     Uma vez só: marca SaldoOk antes de somar. Sem destino_id: acerta todos os que faltam (o robô chama a cada rodada;
     assim quem confirmou antes desta correção também recebe).
+    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada (os que faltam ficam marcados como estão).
     """
+    if not database.gamificacao_ativa():
+        return 0
     garantir_tabelas()
     conn = _conexao()
     try:

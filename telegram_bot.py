@@ -2205,7 +2205,31 @@ def botao_menu(texto: str):
     return filters.TEXT & filters.Regex(f'^{re.escape(texto)}$')
 
 
+def bot_ativo() -> bool:
+    """
+    [GAMIFICAÇÃO DESLIGADA 01/2027] O bot servia à gamificação e a funções que a loja não usa mais
+    (holerites, onboarding, canal confidencial, fotos de NF, /lancar). Ele só conversa com o Telegram
+    com GAMIFICACAO_ATIVA = True no config.py (o padrão é desligado). As mensagens que o sistema MANDA
+    pelo Telegram (escala, folgas, avisos da gestão, agendamentos) não dependem deste programa.
+    """
+    return bool(getattr(config, 'GAMIFICACAO_ATIVA', False))
+
+
+def ficar_parado() -> None:
+    """Bot desligado: fica parado sem falar com o Telegram (se o serviço for reiniciado sem querer, não
+    volta a responder nem fica reiniciando em loop)."""
+    import time
+    while True:
+        time.sleep(3600)
+
+
 def main() -> None:
+    if not bot_ativo():
+        logger.warning("Bot do Telegram DESLIGADO: a gamificação está desligada (GAMIFICACAO_ATIVA). Ele fica parado, "
+                       "sem falar com o Telegram. Para tirar o serviço de vez: sudo systemctl disable --now "
+                       "gamificacao-bot.service")
+        ficar_parado()
+        return
     application = (Application.builder()
                    .token(config.TELEGRAM_TOKEN)
                    .connect_timeout(30)

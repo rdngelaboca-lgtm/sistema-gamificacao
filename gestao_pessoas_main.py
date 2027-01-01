@@ -617,8 +617,9 @@ class AppGestaoPessoas:
             ok = enviar_texto_telegram(
                 chat_id,
                 "🎉 <b>PARABÉNS! SEU EXAME ADMISSIONAL FOI APROVADO!</b> 🎉\n\n"
-                "Seu acesso ao sistema de Gamificação está <b>TOTALMENTE LIBERADO</b>! "
-                "Você já pode usar todos os comandos (Tarefas, Ranking, Saldo). Bom trabalho! 🚀")
+                + ("Seu acesso ao sistema de Gamificação está <b>TOTALMENTE LIBERADO</b>! "
+                   "Você já pode usar todos os comandos (Tarefas, Ranking, Saldo). Bom trabalho! 🚀"
+                   if database.gamificacao_ativa() else "Seja bem-vindo(a) à equipe. Bom trabalho! 🚀"))
             if not ok:
                 aviso_telegram = "\n\n⚠️ Não foi possível avisar o funcionário pelo Telegram."
         else:

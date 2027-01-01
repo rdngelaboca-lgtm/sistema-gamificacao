@@ -96,7 +96,7 @@
       <div class="mini suave" style="margin-bottom:8px">Desligue o que não quer receber (vale na hora, para o WhatsApp e o Telegram).
         Erros da busca de notas e o vencimento do certificado sempre chegam.</div>
       <div class="tipos" id="tipos"><div class="mini suave">Carregando…</div></div>
-      <div class="mini suave" style="margin-top:10px">Continuam só no Telegram: os avisos da Gamificação (tarefas, comunicados, pontos) e os comandos do grupo (como /lancar).</div>
+      {% if gamificacao %}<div class="mini suave" style="margin-top:10px">Continuam só no Telegram: os avisos da Gamificação (tarefas, comunicados, pontos) e os comandos do grupo (como /lancar).</div>{% endif %}
     </div>
   </main>
 {% endblock %}

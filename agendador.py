@@ -12,6 +12,12 @@
 #   • 08:35 de segunda: resumo dos preços que subiram na semana.
 #   • de hora em hora: baixa os XMLs das notas de compra da SEFAZ (nfe_distribuicao.py).
 #
+# [GAMIFICAÇÃO DESLIGADA 01/2027] A loja usa outro programa para a gamificação: com
+# GAMIFICACAO_ATIVA desligada (o padrão; não precisa estar no config.py) o robô NÃO faz
+# as tarefas da gamificação (missões, jornada, fechamento do mês, drop, fotos de entrega,
+# lembrete dos comunicados do Telegram e fotos de NF do bot). Todo o resto continua.
+# Para ligar de novo: GAMIFICACAO_ATIVA = True no config.py e reiniciar o agendador.
+#
 # Como rodar:  python agendador.py        (para parar: Ctrl+C)
 #
 # Versão DEPURADA: procure por [DEPURAÇÃO] para ver cada correção.
@@ -102,6 +108,16 @@ DIAS_PARA_FECHAMENTO = 5        # o fechamento do mês anterior pode rodar do di
 download_semaphore = threading.BoundedSemaphore(value=3)
 _travas_de_tarefa = {}          # [DEPURAÇÃO] impede a MESMA tarefa rodar 2x ao mesmo tempo
 _trava_estado = threading.Lock()
+
+# --- [GAMIFICAÇÃO DESLIGADA 01/2027] a chave (lida na hora: o padrão é DESLIGADA) ---
+def gamificacao_ativa():
+    """True só com GAMIFICACAO_ATIVA = True no config.py (a loja usa outro programa para a gamificação)."""
+    return bool(getattr(config, 'GAMIFICACAO_ATIVA', False))
+
+
+MSG_GAMIFICACAO_DESLIGADA = ("A gamificação está desligada (a loja usa outro programa). "
+                             "Para ligar de novo: GAMIFICACAO_ATIVA = True no config.py.")
+
 
 # --- MAPA DE ROTEAMENTO DOS DROPS ---
 # [DEPURAÇÃO] getattr: se faltar um grupo no config.py, o main.py (que importa este
@@ -536,6 +552,8 @@ def forcar_drop_funcionario_especifico(funcionario_id):
     Usado pelo main.py (botão do gestor) quando alguém falta de última hora.
     Devolve (sucesso, mensagem_para_a_tela).
     """
+    if not gamificacao_ativa():                      # [GAMIFICAÇÃO DESLIGADA] não manda nada ao grupo
+        return False, MSG_GAMIFICACAO_DESLIGADA
     logger.info(f"--> Iniciando Drop Manual para FuncionarioID: {funcionario_id}...")
     try:
         funcionario = database.buscar_funcionario_por_id(funcionario_id)
@@ -1316,12 +1334,16 @@ def processar_downloads_notas_fiscais():
 # ==============================================================================
 def processar_minuto(momento):
     """Tarefas que dependem do MINUTO exato (podem ser recuperadas se o robô atrasar)."""
+    if not gamificacao_ativa():                      # [GAMIFICAÇÃO DESLIGADA] missões e início de jornada
+        return
     executar_com_seguranca(verificar_e_enviar_tarefas_de_grupo, momento)
     executar_com_seguranca(verificar_inicio_jornada, momento)
 
 
 def processar_minuto_atual():
     """Tarefas cujo horário é calculado pelo próprio banco (só valem no minuto atual)."""
+    if not gamificacao_ativa():                      # [GAMIFICAÇÃO DESLIGADA] lembretes e fim de jornada
+        return
     executar_com_seguranca(verificar_lembretes_intermediarios)
     executar_com_seguranca(verificar_fim_jornada)
 
@@ -1369,16 +1391,24 @@ def _passou_do_horario(hhmm, limite_horas=5):
 
 def configurar_agendamentos():
     """Registra as tarefas no 'schedule' (todas protegidas contra erros)."""
-    schedule.every().day.at(HORARIO_FECHAMENTO).do(executar_com_seguranca, verificar_e_executar_fechamento)
-    schedule.every().day.at(HORARIO_LEMBRETE_COMUNICADOS).do(executar_com_seguranca, verificar_e_enviar_lembretes_comunicados)
-    schedule.every().day.at(HORARIO_DROP).do(executar_com_seguranca, verificar_e_delegar_tarefas_de_folga)
+    gamificacao = gamificacao_ativa()
+    if gamificacao:
+        schedule.every().day.at(HORARIO_FECHAMENTO).do(executar_com_seguranca, verificar_e_executar_fechamento)
+        schedule.every().day.at(HORARIO_LEMBRETE_COMUNICADOS).do(executar_com_seguranca, verificar_e_enviar_lembretes_comunicados)
+        schedule.every().day.at(HORARIO_DROP).do(executar_com_seguranca, verificar_e_delegar_tarefas_de_folga)
+    else:
+        # [GAMIFICAÇÃO DESLIGADA] sem fechamento do mês (pódio), drop e lembrete dos comunicados do Telegram
+        # (a ciência era pelo bot, que também foi desligado); nem as fotos de entrega / NF do bot, abaixo.
+        logger.info("Agendador: gamificação DESLIGADA (GAMIFICACAO_ATIVA) - sem missões, jornada, fechamento do mês, "
+                    "drop, fotos de entrega e lembrete dos comunicados do Telegram. O resto continua.")
     schedule.every().day.at(HORARIO_AVISOS_ESTOQUE).do(executar_com_seguranca, verificar_avisos_estoque)
     schedule.every().day.at(HORARIO_RESUMO_PRECOS).do(executar_com_seguranca, verificar_resumo_precos)
 
     # Downloads em threads separadas (não travam o relógio do robô)
-    schedule.every(1).minutes.do(run_threaded, processar_downloads_pendentes_sync)
-    schedule.every(1).minutes.do(run_threaded, processar_downloads_notas_fiscais)
-    schedule.every(10).minutes.do(run_threaded, reenviar_avisos_de_entregas_pendentes)
+    if gamificacao:
+        schedule.every(1).minutes.do(run_threaded, processar_downloads_pendentes_sync)
+        schedule.every(1).minutes.do(run_threaded, processar_downloads_notas_fiscais)
+        schedule.every(10).minutes.do(run_threaded, reenviar_avisos_de_entregas_pendentes)
     # [XML SEFAZ] a SEFAZ pede no mínimo 1 hora entre consultas sem novidade
     schedule.every(1).hours.do(run_threaded, buscar_xml_sefaz)
     # [FOLHA × FATURAMENTO] clima + resumo do dia quando o faturamento é lançado
@@ -1403,11 +1433,12 @@ def configurar_agendamentos():
 
 def recuperar_tarefas_do_dia():
     """[DEPURAÇÃO] Se o robô foi aberto DEPOIS do horário, roda hoje o que ficou para trás."""
-    executar_com_seguranca(verificar_e_executar_fechamento)
-    if _passou_do_horario(HORARIO_LEMBRETE_COMUNICADOS):
-        executar_com_seguranca(verificar_e_enviar_lembretes_comunicados)
-    if _passou_do_horario(HORARIO_DROP):
-        executar_com_seguranca(verificar_e_delegar_tarefas_de_folga)
+    if gamificacao_ativa():                          # [GAMIFICAÇÃO DESLIGADA] nada disso ao ligar o robô
+        executar_com_seguranca(verificar_e_executar_fechamento)
+        if _passou_do_horario(HORARIO_LEMBRETE_COMUNICADOS):
+            executar_com_seguranca(verificar_e_enviar_lembretes_comunicados)
+        if _passou_do_horario(HORARIO_DROP):
+            executar_com_seguranca(verificar_e_delegar_tarefas_de_folga)
     if _passou_do_horario(HORARIO_AVISOS_ESTOQUE, limite_horas=12):
         executar_com_seguranca(verificar_avisos_estoque)
     if _passou_do_horario(HORARIO_RESUMO_PRECOS, limite_horas=12):
@@ -1430,8 +1461,11 @@ def recuperar_tarefas_do_dia():
 
 def main():
     print("--- 🤖 Robô Agendador 2.0 Iniciado 🤖 ---")
-    print(f"Verifica a cada minuto. Fechamento às {HORARIO_FECHAMENTO}, lembretes às "
-          f"{HORARIO_LEMBRETE_COMUNICADOS} e Drop às {HORARIO_DROP}. Para parar: Ctrl+C")
+    if gamificacao_ativa():
+        print(f"Verifica a cada minuto. Fechamento às {HORARIO_FECHAMENTO}, lembretes às "
+              f"{HORARIO_LEMBRETE_COMUNICADOS} e Drop às {HORARIO_DROP}. Para parar: Ctrl+C")
+    else:
+        print("Gamificação desligada (GAMIFICACAO_ATIVA): sem missões, jornada, fechamento e drop. Para parar: Ctrl+C")
     configurar_agendamentos()
     recuperar_tarefas_do_dia()
     relogio = RelogioDeMinutos()

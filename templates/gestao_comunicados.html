@@ -69,6 +69,7 @@
   </main>
 {% endblock %}
 {% block script %}
+const GAMI = {{ 'true' if gamificacao else 'false' }};   // [GAMIFICAÇÃO DESLIGADA 01/2027] sem pontos nos comunicados
 // [COMUNICADOS] comunicados para fixos e freelancers: WhatsApp só no turno de cada um, com confirmação de leitura pelo link
 const S = {lista: [], pessoas: null, det: null, filtro: 'todos'};
 function aoEntrar() { carregar(); }
@@ -99,7 +100,7 @@ function desenharLista() {
       <div class="cab"><span class="tit">${esc(c.titulo)}</span><span class="quando">${esc(c.criado)}${c.por ? ' · ' + esc(c.por) : ''}</span></div>
       ${barra(c.contagem)}${contas(c.contagem)}
       <div class="contas">${c.encerrado ? '<span class="tag fim">⛔ encerrado</span>' : c.vencido ? '<span class="tag fim">⌛ validade acabou</span>'
-        : `<span class="tag">vale até ${esc(c.valido_ate)}</span>`}${c.pontos ? `<span class="tag">⭐ ${c.pontos} pontos</span>` : ''}</div>
+        : `<span class="tag">vale até ${esc(c.valido_ate)}</span>`}${c.pontos && GAMI ? `<span class="tag">⭐ ${c.pontos} pontos</span>` : ''}</div>
     </button>`).join('')
     || '<div class="vazio-com">Nenhum comunicado ainda. Toque em ✍️ Novo comunicado.</div>';
 }
@@ -138,8 +139,8 @@ async function novo() {
     <div class="grade2">
       <label class="campo"><span>Vale até</span><input type="date" id="c-valido" value="${esc(r.validade_padrao)}" max="${esc(r.validade_max)}">
         <span class="mini suave">Quem não trabalhar até lá não recebe (⌛ expira).</span></label>
-      <label class="campo"><span>⭐ Pontos na gamificação (fixos)</span><input type="number" id="c-pontos" min="0" step="1" value="0">
-        <span class="mini suave">Só os fixos ganham, ao confirmar a leitura (o WhatsApp e o link avisam). 0 = sem pontos.</span></label>
+      {% if gamificacao %}<label class="campo"><span>⭐ Pontos na gamificação (fixos)</span><input type="number" id="c-pontos" min="0" step="1" value="0">
+        <span class="mini suave">Só os fixos ganham, ao confirmar a leitura (o WhatsApp e o link avisam). 0 = sem pontos.</span></label>{% endif %}
     </div>
     <details class="campo"><summary>👀 Ver como fica a mensagem no WhatsApp</summary><div class="previa-wpp" id="c-previa"></div></details>
     <div class="botoes"><button class="btn" id="c-cancelar">Cancelar</button><button class="btn prim" id="c-criar" title="Cada um recebe a partir de 30 min antes do seu turno">📨 Criar comunicado</button></div>`);
@@ -163,7 +164,7 @@ async function novo() {
     const t = $('#c-titulo').value.trim() || 'Título', ch = $('#c-chamada').value.trim().replace(/\s+/g, ' ');
     const p = S.pessoas.find(x => marcados.has(x.id)), nome = p ? p.nome.split(' ')[0] : 'Fulano';
     const frase = ch ? ch[0].toUpperCase() + ch.slice(1) : `Tem um comunicado novo para você: *${t}*.`;
-    const pts = Math.max(0, Math.floor(+$('#c-pontos').value || 0));
+    const pts = $('#c-pontos') ? Math.max(0, Math.floor(+$('#c-pontos').value || 0)) : 0;   // [GAMIFICAÇÃO DESLIGADA] sem o campo
     const linhaPts = pts && (!p || p.tipo === 'func') ? `⭐ Confirmando a leitura você ganha *${pts} pontos* na gamificação!\n\n` : '';
     $('#c-previa').innerHTML = esc(`📢 *Comunicado — ${r.empresa || 'Gela Boca'}*\n\nOlá, ${nome}!\n${frase}\n\n${linhaPts}` +
       `👉 *Toque no link para ler o comunicado e confirmar a leitura:*\n(link)`).replace(/\*([^*\n]+)\*/g, '<b>$1</b>') +
@@ -194,11 +195,11 @@ async function novo() {
   $('#c-dia').addEventListener('change', () => { if ($('#c-dia').value) rapido('dia'); });
   $('#c-busca').addEventListener('input', desenhar);
   $('#c-todos-cad').addEventListener('change', e => { todos = e.target.checked; desenhar(); });
-  for (const id of ['#c-titulo', '#c-chamada', '#c-texto', '#c-pontos']) $(id).addEventListener('input', previa);
+  for (const id of ['#c-titulo', '#c-chamada', '#c-texto', '#c-pontos']) if ($(id)) $(id).addEventListener('input', previa);
   $('#c-cancelar').onclick = fecharModal;
   $('#c-criar').onclick = async () => {
     const corpo = {titulo: $('#c-titulo').value, chamada: $('#c-chamada').value, texto: $('#c-texto').value, valido_ate: $('#c-valido').value,
-                   pontos: +$('#c-pontos').value || 0, pessoas: [...marcados]};
+                   pontos: $('#c-pontos') ? (+$('#c-pontos').value || 0) : 0, pessoas: [...marcados]};
     if (!corpo.titulo.trim()) { alert('Escreva o título.'); return $('#c-titulo').focus(); }
     if (!corpo.texto.trim()) { alert('Escreva o texto do comunicado.'); return $('#c-texto').focus(); }
     if (!corpo.pessoas.length) { alert('Escolha quem vai receber.'); return; }
@@ -219,7 +220,7 @@ async function abrir(id) {
   S.det = d;
   const c = d.contagem;
   abrirModal(`<h3>📨 ${esc(d.titulo)}</h3>
-    <div class="mini suave">Criado ${esc(d.criado)}${d.por ? ' por ' + esc(d.por) : ''} · vale até ${esc(d.valido_ate)}${d.pontos ? ` · ⭐ ${d.pontos} pontos (fixos)` : ''}${d.encerrado ? ' · ⛔ encerrado' : ''}</div>
+    <div class="mini suave">Criado ${esc(d.criado)}${d.por ? ' por ' + esc(d.por) : ''} · vale até ${esc(d.valido_ate)}${d.pontos && GAMI ? ` · ⭐ ${d.pontos} pontos (fixos)` : ''}${d.encerrado ? ' · ⛔ encerrado' : ''}</div>
     <div class="mini" style="margin-top:6px">📱 No WhatsApp: <i>${esc(d.chamada.replace(/\*/g, ''))}</i></div>
     <details style="margin:8px 0"><summary class="mini">Ver o texto do comunicado</summary><div class="texto-com">${esc(d.texto)}</div></details>
     ${barra(c)}${contas(c)}

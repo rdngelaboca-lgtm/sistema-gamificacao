@@ -1873,7 +1873,7 @@ async function abrirFixos() {
     if (e.target.matches('input[data-dia]')) { e.target.parentElement.classList.toggle('on', e.target.checked); return; }
     if (!f || !e.target.matches('select[data-c="folga"]')) return;
     const dia = +e.target.value;
-    if (!confirm(`Mudar a folga de ${f.nome} para: ${nomesFolga[dia]}?\n\nMuda no cadastro do funcionário (vale também para a Gamificação). ` +
+    if (!confirm(`Mudar a folga de ${f.nome} para: ${nomesFolga[dia]}?\n\nMuda no cadastro do funcionário. ` +
                  'Os próximos dias da escala que ninguém mexeu se ajustam sozinhos.')) { e.target.value = f.dia_folga || 0; return; }
     try { const x = await api('POST', `/api/gestao/escala/fixos/${f.funcionario_id}/folga`, {dia_folga: dia}); status(x.mensagem); abrirFixos(); }
     catch (err) { falhou(err); e.target.value = f.dia_folga || 0; }

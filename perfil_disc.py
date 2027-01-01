@@ -627,6 +627,8 @@ def _quanto(partes):
 
 
 def texto_mensagem(nome, link, pontos=0, lembrete=False, candidato=False, partes=None):
+    if not database.gamificacao_ativa():                  # [GAMIFICAÇÃO DESLIGADA] sem a linha dos pontos
+        pontos = 0
     primeiro = CE._primeiro_nome(nome)
     so_motiv, so_apr = _partes_de(partes) == ('motiv',), _partes_de(partes) == ('apr',)
     quanto = _quanto(partes)
@@ -663,6 +665,8 @@ def enviar(dados, usuario, agora=None):
         raise ErroPerfil("Os pontos não podem ser negativos.")
     if pontos > CE.PONTOS_MAX:
         raise ErroPerfil(f"Pontos demais (máximo {CE.PONTOS_MAX:,}).".replace(',', '.'))
+    if not database.gamificacao_ativa():                  # [GAMIFICAÇÃO DESLIGADA] avaliação nova não vale pontos
+        pontos = 0
     valido = _validade(dados, agora)
     # [MOTIVAÇÃO] [APRENDIZADO] o que vai no link: o código ('tudo', 'motiv'…) ou a lista de partes marcadas
     partes = _codigo_partes(dados.get('partes')) if dados.get('partes') else PARTES_PADRAO
@@ -1346,11 +1350,12 @@ def ver(token, agora=None):
                     'candidato': True, 'pontos': 0, 'partes': partes, 'relatorio': relatorio_pessoa}
         motivos, aprende = _motivos(a[17]), _aprende(a[18])
         return {'nome': nome, 'empresa': CE._empresa(), 'respondido': True, 'respondido_em': CE._quando(a[11]),
-                'pontos': a[5] or 0, 'partes': partes,
+                'pontos': (a[5] or 0) if database.gamificacao_ativa() else 0, 'partes': partes,
                 'resultado': resumo_pessoa(_pct(a[7], a[8], a[9], a[10]), a[6]) if a[6] else None,
                 'motivacao': PM.resumo_pessoa(motivos) if motivos else None,
                 'aprendizado': PA.resumo_pessoa(aprende) if aprende else None, 'relatorio': relatorio_pessoa}
-    return {'nome': nome, 'empresa': CE._empresa(), 'respondido': False, 'pontos': 0 if candidato else (a[5] or 0),
+    return {'nome': nome, 'empresa': CE._empresa(), 'respondido': False,
+            'pontos': 0 if candidato or not database.gamificacao_ativa() else (a[5] or 0),
             'candidato': candidato, 'partes': partes,
             'blocos': [{'pergunta': ENUNCIADOS[k], 'opcoes': [texto for texto, _ in bloco]} for k, bloco in enumerate(BLOCOS)]
             if _tem_disc(partes) else [],
@@ -1441,7 +1446,7 @@ def responder(token, dados, agora=None):
         logger.info(f"[PERFIL DISC] {a[2]} respondeu: {perfil or '-'} {pct or ''}"
                     + (f" · motivação: {PM.nome(motivos)}" if motivos else '')
                     + (f" · aprende: {PA.nome(aprende)}" if aprende else '') + ".")
-        if a[5] and (a[12] or TIPO_FUNC) == TIPO_FUNC:     # pontos: só fixo (candidato e freelancer não estão na gamificação)
+        if a[5] and (a[12] or TIPO_FUNC) == TIPO_FUNC and database.gamificacao_ativa():   # pontos: só fixo, e só com a gamificação
             try:                                          # igual aos comunicados do Telegram: histórico/ranking + saldo
                 database.registrar_pontos_de_bonus(int(a[1]), int(a[5]), "Avaliação de perfil (DISC) respondida",
                                                    getattr(config, 'TAREFA_ID_LEITURA', 38))
@@ -1466,7 +1471,10 @@ def creditar_saldo(avaliacao_id=None):
     Põe no SALDO de pontos (o que a pessoa troca por prêmios) os pontos de quem respondeu e ainda não recebeu.
     Uma vez só: marca SaldoOk antes de somar. Sem avaliacao_id: acerta todos os que faltam (o robô chama a cada rodada;
     assim quem respondeu antes desta correção também recebe). Candidato não ganha pontos.
+    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada.
     """
+    if not database.gamificacao_ativa():
+        return 0
     garantir_tabelas()
     conn = _conexao()
     try:

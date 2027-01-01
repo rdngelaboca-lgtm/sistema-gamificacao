@@ -85,7 +85,7 @@
 {% endblock %}
 {% block script %}
 // [FOLHA × FATURAMENTO] Folha (fixos + freelancers) ÷ faturamento, dia a dia e no mês, com o clima.
-// Faturamento = Apuração Diária da Gamificação; fixos = folha do mês ÷ dias do mês; freelancers =
+// Faturamento = Apuração Diária da meta do mês (💰 Lançar faturamento); fixos = folha do mês ÷ dias do mês; freelancers =
 // o valor de cada turno (tela de Pagamentos); clima = Open-Meteo (o robô busca de hora em hora).
 const S = {d: null, mes: null, periodo: lerLocal('folha_periodo', '90'), grupo: lerLocal('folha_grupo', 'todos'), seq: 0};
 const R$ = v => v == null ? '—' : reais(v * 100);
@@ -158,7 +158,7 @@ window.addEventListener('resize', () => { clearTimeout(esperaResize); esperaResi
 function cartaoMes() {
   const d = S.d, a = d.acumulado;
   if (!a) return `<div class="caixa"><h3>Mês · ${nomeMes(d.mes)}</h3><div class="suave">Nenhum faturamento lançado neste mês ainda
-    (Gamificação → Metas → Lançar Apuração Diária).</div></div>`;
+    (botão 💰 Lançar faturamento, aqui em cima).</div></div>`;
   const escala = Math.max(30, (a.pct || 0) + 5, d.meta + 5);
   const barra = a.pct == null ? '' : `<div class="trilho" title="Meta ${num(d.meta)}%">
       <div class="enche" style="width:${Math.min(100, a.pct / escala * 100)}%;background:${a.pct <= d.meta ? 'var(--ok)' : 'var(--laranja)'}"></div>
@@ -426,7 +426,7 @@ function abrirAtipico(data) {
   if ($('#at-tirar')) $('#at-tirar').onclick = () => enviar('');
 }
 
-// ------------------------------------------------------------------ [LANÇAR] faturamento do dia (mesma regra da Gamificação)
+// ------------------------------------------------------------------ [LANÇAR] faturamento do dia (entra na meta do mês)
 function abrirLancar() {
   const ontem = somarDias(HOJE(), -1);
   const faltando = S.d && S.d.acumulado ? S.d.acumulado.faltam_lancar : [];
@@ -436,8 +436,9 @@ function abrirLancar() {
       <label>Dia<input id="lc-data" type="date" value="${sugestao}" max="${HOJE()}"></label>
       <label>Faturamento do dia (R$)<input id="lc-valor" inputmode="decimal" placeholder="ex.: 8.420,50" autocomplete="off"></label>
       <div id="lc-info" class="mini suave">…</div>
-      <div class="mini suave">Mesma regra da Gamificação: entra na meta do dia e, se bater a meta diária, a equipe ganha os pontos
-        (corrigir para menos estorna). Lançar de novo o mesmo dia SUBSTITUI o valor.</div>
+      {% if gamificacao %}<div class="mini suave">Mesma regra da Gamificação: entra na meta do dia e, se bater a meta diária, a equipe ganha os pontos
+        (corrigir para menos estorna). Lançar de novo o mesmo dia SUBSTITUI o valor.</div>{% else %}<div class="mini suave">Entra na meta do
+        mês (a mesma da TV). Lançar de novo o mesmo dia SUBSTITUI o valor.</div>{% endif %}
       <button class="btn prim" id="lc-salvar" type="button">💾 Lançar</button>
     </div>`, null, true);
   const info = async () => {
@@ -447,7 +448,9 @@ function abrirLancar() {
     try {
       const r = await api('GET', '/api/gestao/folha/faturamento?data=' + data);
       $('#lc-info').innerHTML = (r.valor != null ? `⚠️ Já lançado neste dia: <b>${R$(r.valor)}</b> (o novo valor substitui)` : 'Ainda não lançado neste dia.')
-        + (r.meta ? ` · meta: <b>${esc(r.meta)}</b>` : ' · <span class="n-erro">nenhuma meta da Gamificação cobre este dia</span>');
+        + (r.meta ? ` · meta: <b>${esc(r.meta)}</b>`
+           : r.meta_nova ? ` · meta: <b>${esc(r.meta_nova)}</b> (nova: é criada ao lançar)`
+           : ' · <span class="n-erro">nenhuma meta da Gamificação cobre este dia</span>');
       if (r.valor != null && !$('#lc-valor').value) $('#lc-valor').value = Number(r.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     } catch (e) { $('#lc-info').textContent = e.message; }
   };

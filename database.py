@@ -56,6 +56,15 @@ CONNECTION_STRING = (
     f"TrustServerCertificate=yes;"
 )
 
+def gamificacao_ativa():
+    """
+    [GAMIFICAÇÃO DESLIGADA 01/2027] A loja passou a usar outro programa para a gamificação (e o bot do Telegram foi
+    desligado). Só com GAMIFICACAO_ATIVA = True no config.py voltam os pontos, as tarefas, o pódio e o resto; o
+    padrão (sem a linha no config.py) é DESLIGADA. Nenhum dado é apagado: ligando de novo, tudo volta como estava.
+    """
+    return bool(getattr(config, 'GAMIFICACAO_ATIVA', False))
+
+
 def get_db_connection():
     try:
         # [DEPURAÇÃO] timeout=10: se o SQL Server estiver desligado, desiste em 10 s
@@ -5442,7 +5451,10 @@ def verificar_e_premiar_meta_diaria(apuracao_id, data_apuracao_str, valor_dia, m
     - As mensagens do Telegram eram enviadas ANTES do commit (a pessoa podia ser
       parabenizada e o banco desfazer tudo). Agora são enviadas só depois.
     - O estorno e a zeragem da apuração também acontecem juntos.
+    [GAMIFICAÇÃO DESLIGADA] sem a gamificação o faturamento só entra na meta (sem pontos nem mensagem).
     """
+    if not gamificacao_ativa():
+        return
     try:
         modelo_meta_diaria = buscar_modelo_meta_para_data(data_apuracao_str)
         try:

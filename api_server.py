@@ -136,6 +136,15 @@ CORS(app)
 ID_GESTOR = getattr(config, 'ID_GESTOR_PADRAO', 2)
 
 
+# [GAMIFICAÇÃO DESLIGADA 01/2027] A loja usa outro programa para a gamificação: com GAMIFICACAO_ATIVA desligada
+# (o padrão) as telas escondem tarefas, pontos e pódio ({% if gamificacao %} nos modelos), as rotas da TV respondem
+# vazio e as dos 👔 Fixos respondem "desligada" (gestao_equipe). Para ligar de novo: GAMIFICACAO_ATIVA = True no
+# config.py e reiniciar a API.
+@app.context_processor
+def _chave_gamificacao_nas_telas():
+    return {'gamificacao': database.gamificacao_ativa()}
+
+
 # ==============================================================================
 # == [DEPURAÇÃO] PROTEÇÃO DOS DOCUMENTOS PESSOAIS ==============================
 # ==============================================================================
@@ -424,6 +433,10 @@ def _validar_dados_agendamento(dados):
     return dados, None
 
 
+class _SemGamificacao(Exception):
+    """[GAMIFICAÇÃO DESLIGADA] pula a tarefa do agendamento (o resto do agendamento segue igual)."""
+
+
 @app.route('/agendamentos/novo', methods=['POST'])
 def rota_criar_agendamento():
     """Endpoint para criar um novo agendamento."""
@@ -438,8 +451,10 @@ def rota_criar_agendamento():
     if sucesso:
         novo_agendamento_id = resultado 
 
-        # --- 1. LÓGICA DE GAMIFICAÇÃO (MANTIDA) ---
+        # --- 1. LÓGICA DE GAMIFICAÇÃO (só com ela ligada: o agendamento não precisa da tarefa) ---
         try:
+            if not database.gamificacao_ativa():
+                raise _SemGamificacao()
             descricao_tarefa = (
                 f"Cliente: {dados['nome_cliente']}\n"
                 f"Evento: {dados['tipo_evento']}\n"
@@ -461,6 +476,8 @@ def rota_criar_agendamento():
                 logger.info(f"Tarefa de gamificação criada para Agendamento ID {novo_agendamento_id}")
             else:
                 logger.warning(f"!!! Tarefa de gamificação NÃO foi criada para o Agendamento ID {novo_agendamento_id}")
+        except _SemGamificacao:
+            pass                                          # [GAMIFICAÇÃO DESLIGADA] sem tarefa para o agendamento
         except Exception as e:
             logger.warning(f"!!! Falha na gamificação: {e}")
         
@@ -665,8 +682,10 @@ def rota_atualizar_agendamento(agendamento_id):
 
     sucesso = database.atualizar_agendamento(agendamento_id, dados)
     if sucesso:
-        # --- LÓGICA DE SINCRONIZAÇÃO NA ATUALIZAÇÃO ---
+        # --- LÓGICA DE SINCRONIZAÇÃO NA ATUALIZAÇÃO (só com a gamificação ligada) ---
         try:
+            if not database.gamificacao_ativa():
+                raise _SemGamificacao()
             nova_descricao = (
                 f"Cliente: {dados['nome_cliente']}\n"
                 f"Evento: {dados['tipo_evento']}\n"
@@ -680,6 +699,8 @@ def rota_atualizar_agendamento(agendamento_id):
             }
             database.atualizar_tarefa_do_agendamento(agendamento_id, dados_sync)
             logger.info(f"Tarefa de gamificação do Agendamento ID {agendamento_id} foi sincronizada.")
+        except _SemGamificacao:
+            pass
         except Exception as e:
             logger.warning(f"!!! ATENÇÃO: Agendamento atualizado, mas falha ao sincronizar a tarefa: {e}")
 
@@ -692,8 +713,10 @@ def rota_atualizar_agendamento(agendamento_id):
 def rota_excluir_agendamento(agendamento_id):
     try:
         # --- LÓGICA DE SINCRONIZAÇÃO NA EXCLUSÃO ---
+        # [GAMIFICAÇÃO DESLIGADA] continua mesmo desligada: solta a tarefa dos agendamentos ANTIGOS (criados com a
+        # gamificação ligada), senão o banco pode recusar a exclusão (chave estrangeira).
         database.excluir_tarefa_do_agendamento(agendamento_id)
-        logger.info(f"Tarefa de gamificação do Agendamento ID {agendamento_id} foi excluída.")
+        logger.info(f"Agendamento ID {agendamento_id}: tarefa da gamificação ligada a ele (se havia) foi encerrada.")
     except Exception as e:
         logger.warning(f"!!! ATENÇÃO: Falha ao excluir a tarefa de gamificação vinculada: {e}")
         
@@ -848,6 +871,8 @@ def rota_login():
 
 @app.route('/api/painel/tarefas', methods=['GET'])
 def rota_painel_tarefas():
+    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] a TV não mostra o kanban
+        return jsonify({"para_fazer": [], "validacao": [], "progresso": {}, "gamificacao": False}), 200
     try:
         dados_painel = database.buscar_dados_para_painel_kanban()
         return jsonify(dados_painel), 200
@@ -861,6 +886,8 @@ def rota_painel_tarefas():
 
 @app.route('/api/ranking/diario', methods=['GET'])
 def rota_ranking_diario():
+    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] sem pódio
+        return jsonify([]), 200
     try:
         ranking_do_dia = database.buscar_ranking_do_dia()
         return jsonify(ranking_do_dia), 200
@@ -872,6 +899,8 @@ def rota_ranking_diario():
 
 @app.route('/api/feed', methods=['GET'])
 def rota_feed():
+    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] sem atividade das tarefas
+        return jsonify([]), 200
     """
     Endpoint que fornece os últimos eventos para o feed de atividades.
     """
@@ -950,6 +979,8 @@ def rota_historico_lucro():
     
 @app.route('/api/resgates/recentes', methods=['GET'])
 def rota_resgates_recentes():
+    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] sem resgates da lojinha
+        return jsonify([]), 200
     """Endpoint para fornecer os últimos resgates aprovados para o painel."""
     try:
         resgates = database.buscar_resgates_recentes(limite=15) # Busca os últimos 5

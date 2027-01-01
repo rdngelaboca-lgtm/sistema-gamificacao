@@ -708,41 +708,45 @@ document.addEventListener('DOMContentLoaded', function () {
                 statusElement.style.color = '#888';
             }
 
+            // [GAMIFICAÇÃO DESLIGADA 01/2027] sem a gamificação (window.GAMIFICACAO = false, vem da página) a TV nem
+            // pergunta pelas tarefas, pódio, atividade e resgates (null = não busca).
+            const GAMI = window.GAMIFICACAO !== false;
             const endpoints = [
-                `${API_BASE_URL}/api/painel/tarefas`,           // 0
-                `${API_BASE_URL}/api/ranking/diario`,           // 1
-                `${API_BASE_URL}/api/feed`,                     // 2
+                GAMI ? `${API_BASE_URL}/api/painel/tarefas` : null,     // 0
+                GAMI ? `${API_BASE_URL}/api/ranking/diario` : null,     // 1
+                GAMI ? `${API_BASE_URL}/api/feed` : null,               // 2
                 `${API_BASE_URL}/api/meta_principal_do_dia`,    // 3
                 `${API_BASE_URL}/api/meta_diaria_do_dia`,       // 4
                 `${API_BASE_URL}/api/agendamentos/proximos`,    // 5
                 `${API_BASE_URL}/api/historico_lucro`,          // 6
-                `${API_BASE_URL}/api/resgates/recentes`,        // 7
+                GAMI ? `${API_BASE_URL}/api/resgates/recentes` : null,  // 7
                 `${API_BASE_URL}/api/escala/ocupacao`           // 8
             ];
+            const buscados = endpoints.filter(Boolean).length;
 
             // allSettled: se um endereço falhar, os outros continuam funcionando
-            const resultados = await Promise.allSettled(endpoints.map(buscarJson));
+            const resultados = await Promise.allSettled(endpoints.map(u => u ? buscarJson(u) : Promise.resolve(null)));
             const valor = (i, padrao) =>
                 (resultados[i].status === 'fulfilled' && resultados[i].value) ? resultados[i].value : padrao;
 
-            const falhas = resultados.filter(r => r.status === 'rejected' || !r.value).length;
+            const falhas = resultados.filter((r, i) => endpoints[i] && (r.status === 'rejected' || !r.value)).length;
 
             const dadosTarefas = valor(0, { para_fazer: [], validacao: [], progresso: {} });
 
             // [DEPURAÇÃO] cada parte é desenhada separadamente: antes, um erro em UMA
             // delas (ex: agendamento sem data) interrompia todas as seguintes.
             const partes = [
-                () => renderizarColunas(dadosTarefas),
-                () => renderizarProgressoGeral(dadosTarefas.progresso),
-                () => renderizarPodio(valor(1, [])),
-                () => renderizarFeed(valor(2, [])),
+                GAMI && (() => renderizarColunas(dadosTarefas)),
+                GAMI && (() => renderizarProgressoGeral(dadosTarefas.progresso)),
+                GAMI && (() => renderizarPodio(valor(1, []))),
+                GAMI && (() => renderizarFeed(valor(2, []))),
                 () => renderizarMetaPrincipal(valor(3, null)),
                 () => renderizarMetaDiaria(valor(4, null)),
                 () => renderizarProximosAgendamentos(valor(5, [])),
                 () => renderizarHistoricoLucro(valor(6, [])),
-                () => renderizarResgatesRecentes(valor(7, [])),
+                GAMI && (() => renderizarResgatesRecentes(valor(7, []))),
                 () => renderizarGraficoOcupacao(valor(8, null)),
-            ];
+            ].filter(Boolean);
             let errosDesenho = 0;
             partes.forEach(desenhar => {
                 try { desenhar(); } catch (e) { errosDesenho++; console.error("Erro ao desenhar parte do painel:", e); }
@@ -753,7 +757,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (statusElement) {
                 const hora = new Date().toLocaleTimeString('pt-BR');
-                if (falhas === endpoints.length) {
+                if (falhas === buscados) {
                     statusElement.textContent = `Sem conexão com o servidor (${hora}). Tentando de novo em 1 minuto...`;
                     statusElement.style.color = 'red';
                 } else if (falhas > 0 || errosDesenho > 0) {

@@ -199,7 +199,7 @@
         <div class="cor S"><b>🟢 S · Estável</b>Constância, paciência, cooperação.</div>
         <div class="cor C"><b>🔵 C · Conforme</b>Qualidade, precisão, padrão.</div>
       </div>
-      <p>Cada fixo (ou freelancer escolhido, sem pontos) recebe o link no WhatsApp <b>a partir de 30 min antes do turno</b>
+      <p>Cada fixo (ou freelancer escolhido{% if gamificacao %}, sem pontos{% endif %}) recebe o link no WhatsApp <b>a partir de 30 min antes do turno</b>
         (igual aos 📨 comunicados). Contratou alguém do processo seletivo? Marque ✅ Contratado e 🔗 vincule ao cadastro: a
         avaliação dele vale como o perfil do fixo, sem responder de novo. Quando ele
         responde, aparece aqui o relatório em 6 partes: quem é, como lidar, como cuidar e motivar, conflitos, como ensinar e
@@ -215,6 +215,7 @@
   </main>
 {% endblock %}
 {% block script %}
+const GAMI = {{ 'true' if gamificacao else 'false' }};   // [GAMIFICAÇÃO DESLIGADA 01/2027] sem pontos na avaliação
 // [PERFIL DISC] envio da avaliação para os fixos (WhatsApp no turno de cada um), visão da equipe e relatório de cada pessoa
 const S = {d: null, aba: 'equipe', fArea: '', fEtapa: '', fVaga: '', fBusca: ''};
 const COR = {D: '#e53935', I: '#f9a825', S: '#43a047', C: '#1e88e5'};
@@ -288,7 +289,7 @@ function htmlEnvios(d) {
   if (!d.envios.length) return '<div class="vazio-p">Nenhuma avaliação enviada ainda.</div>';
   return `<div class="envios">${d.envios.map(e => `<div class="lin"><span class="ic">${e.icone}</span>
       <span><span class="nm">${esc(e.nome)}</span>${e.freelancer ? ' <span class="tag-or">📅 Freelancer</span>' : ''}${e.partes !== 'disc' ? ` <span class="tag-or">${esc(e.partes_nome)}</span>` : ''}${e.perfil ? ` · <b>${esc(e.perfil_nome)}</b>` : ''}${e.motivo ? ` · 🔋 ${esc(e.motivo)}` : ''}${e.aprende ? ` · 🧠 ${esc(e.aprende)}` : ''}
-        <div class="sit">${esc(e.situacao)} · enviada ${esc(e.criado)}${e.pontos ? ` · ⭐ ${e.pontos}` : ''}</div></span>
+        <div class="sit">${esc(e.situacao)} · enviada ${esc(e.criado)}${e.pontos && GAMI ? ` · ⭐ ${e.pontos}` : ''}</div></span>
       <span class="acoes">${e.status === 'respondido' ? `<button class="btn" data-rel="${e.id}">📄 Relatório</button>` : ''}
         ${e.status === 'enviado' ? `<button class="btn" data-a="lembrar" data-id="${e.id}">🔔 Lembrar</button>` : ''}
         ${e.pode_agora ? `<button class="btn" data-a="agora" data-id="${e.id}" title="Manda já, sem esperar o turno">📤 Agora</button>` : ''}
@@ -556,9 +557,9 @@ async function enviar() {
     <div class="grade2">
       <label class="campo"><span>Vale até</span><input type="date" id="p-valido" value="${esc(r.validade_padrao)}" min="${esc(r.hoje)}" max="${esc(r.validade_max)}">
         <span class="mini suave">Quem não receber até lá: ⌛ expira.</span></label>
-      <label class="campo"><span>⭐ Pontos na gamificação</span><input type="number" id="p-pontos" min="0" step="1" value="0">
+      {% if gamificacao %}<label class="campo"><span>⭐ Pontos na gamificação</span><input type="number" id="p-pontos" min="0" step="1" value="0">
         <span class="mini suave">Ganha quem responder. Aparece no WhatsApp e em todas as telas da avaliação. 0 = sem pontos.
-          📅 Freelancer não ganha pontos (não está na gamificação).</span></label></div>
+          📅 Freelancer não ganha pontos (não está na gamificação).</span></label>{% endif %}</div>
     <details class="campo"><summary>👀 Ver como fica a mensagem no WhatsApp</summary><div class="previa-wpp" id="p-previa"></div></details>
     <div class="botoes"><button class="btn" id="p-cancelar">Cancelar</button><button class="btn prim" id="p-enviar">📤 Enviar</button></div>`);
   const visiveis = () => P.filter(p => p.tipo === grupo && (todos || p.ativo || marcados.has(p.id)));
@@ -577,7 +578,7 @@ async function enviar() {
   };
   const previa = () => {
     const p = P.find(x => marcados.has(x.id)), nome = p ? p.nome.split(' ')[0] : 'Fulano';
-    const pts = p && p.tipo === 'free' ? 0 : Math.max(0, Math.floor(+$('#p-pontos').value || 0));
+    const pts = (p && p.tipo === 'free') || !$('#p-pontos') ? 0 : Math.max(0, Math.floor(+$('#p-pontos').value || 0));
     const c = codigo(soFalta && p ? partes.filter(x => !feita(p, x)) : partes) || codigo(partes);   // a mensagem da 1ª pessoa marcada
     if (!c) { $('#p-previa').textContent = 'Marque o que enviar.'; return; }
     $('#p-previa').innerHTML = esc((c.codigo === 'motiv' ? `🔋 *O que te motiva — ${r.empresa}*\n\nOlá, ${nome}!\nQueremos conhecer melhor o que te motiva no trabalho. São `
@@ -622,14 +623,14 @@ async function enviar() {
   });
   $('#p-so-falta').addEventListener('change', e => { soFalta = e.target.checked; infoPartes(); previa(); });
   $('#p-todos-cad').addEventListener('change', e => { todos = e.target.checked; desenharLista(); });
-  $('#p-pontos').addEventListener('input', previa);
+  if ($('#p-pontos')) $('#p-pontos').addEventListener('input', previa);
   $('#p-cancelar').onclick = fecharModal;
   $('#p-enviar').onclick = async () => {
     if (!marcados.size) { alert('Escolha quem vai receber.'); return; }
     const b = $('#p-enviar'); b.disabled = true;
     try {
       if (!codigo(partes)) { alert('Marque o que enviar.'); b.disabled = false; return; }
-      const r2 = await api('POST', '/api/gestao/perfil', {pessoas: [...marcados], pontos: +$('#p-pontos').value || 0, valido_ate: $('#p-valido').value,
+      const r2 = await api('POST', '/api/gestao/perfil', {pessoas: [...marcados], pontos: $('#p-pontos') ? (+$('#p-pontos').value || 0) : 0, valido_ate: $('#p-valido').value,
         partes, so_falta: soFalta});
       fecharModal(); status(r2.mensagem); S.aba = 'envios'; setTimeout(carregar, 1200);
     } catch (e) { falhou(e); b.disabled = false; }

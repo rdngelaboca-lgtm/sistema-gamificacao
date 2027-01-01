@@ -208,9 +208,13 @@ async function uma(botao, acao) {
 }
 
 // =========================================================================== 👔 FIXOS
+// [GAMIFICAÇÃO DESLIGADA 01/2027] sem a gamificação (r.gamificacao === false) não aparecem 📋 Tarefas, 📢 Faltou hoje,
+// "Notificar às", 🧹 Zerar pontos nem o aviso "sem Telegram" (o Telegram fica opcional: só para mandar as folgas).
+const gamiFixos = () => !S.fixos || S.fixos.gamificacao !== false;
 function desenharFixos() {
   const r = S.fixos, termo = semAcento($('#busca').value.trim()), dig = termo.replace(/\D/g, '');
-  const semTg = r.fixos.filter(f => !f.telegram).length, afast = r.fixos.filter(f => f.afast_txt.startsWith('🏖️ De férias')).length;
+  const gami = gamiFixos();
+  const semTg = gami ? r.fixos.filter(f => !f.telegram).length : 0, afast = r.fixos.filter(f => f.afast_txt.startsWith('🏖️ De férias')).length;
   $('#resumo').textContent = `${r.fixos.length} funcionário(s) fixo(s)` + (afast ? ` · 🏖️ ${afast} de férias/afastado(s) hoje` : '')
     + (semTg ? ` · ⚠️ ${semTg} sem Telegram` : '');
   const lista = r.fixos.filter(f => !termo || semAcento(f.nome).includes(termo) || semAcento(f.cargo).includes(termo)
@@ -219,14 +223,14 @@ function desenharFixos() {
     <div class="free" data-id="${f.id}">
       <div class="nome">${esc(f.nome)}${f.cargo ? ` <span class="cargo">· ${esc(f.cargo)}</span>` : ''}</div>
       <div class="acoes">
-        <button class="btn" data-acao="tarefas">📋 Tarefas</button>
+        ${gami ? '<button class="btn" data-acao="tarefas">📋 Tarefas</button>' : ''}
         <button class="btn" data-acao="editar">✏️ Editar</button>
-        <button class="btn" data-acao="lancar" title="Faltou ou trouxe atestado: as tarefas de hoje vão para o grupo">📢 Faltou hoje</button>
+        ${gami ? '<button class="btn" data-acao="lancar" title="Faltou ou trouxe atestado: as tarefas de hoje vão para o grupo">📢 Faltou hoje</button>' : ''}
       </div>
       <div class="info">
-        <span title="Horário em que o bot manda as tarefas do dia">🕗 ${f.horario ? 'Notificar às ' + esc(f.horario) : 'sem horário'}</span>
+        ${gami ? `<span title="Horário em que o bot manda as tarefas do dia">🕗 ${f.horario ? 'Notificar às ' + esc(f.horario) : 'sem horário'}</span>` : ''}
         <span>📅 ${f.padrao_txt ? esc(f.padrao_txt) : `Folga: ${esc(f.folga ? f.folga_txt : 'sem folga fixa')}${f.domingo ? ' · ' + esc(f.domingo_txt) : ''}`}</span>
-        <span>${f.telegram ? '✅ Telegram' : '<span class="n-aviso">⚠️ sem Telegram</span>'}</span>
+        ${f.telegram ? '<span>✅ Telegram</span>' : gami ? '<span><span class="n-aviso">⚠️ sem Telegram</span></span>' : ''}
         ${f.telefone ? `<span>📞 ${f.whatsapp ? `<a href="https://wa.me/${esc(f.whatsapp)}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">${esc(f.telefone)}</a>` : esc(f.telefone)}</span>` : ''}
         ${f.afast_txt ? `<span class="afast">${esc(f.afast_txt)}</span>` : ''}
       </div>
@@ -237,20 +241,21 @@ function desenharFixos() {
 function fixoDaLista(id) { return S.fixos && S.fixos.fixos.find(x => x.id === id); }
 
 function abrirFormFixo(f) {
-  const r = S.fixos;
+  const r = S.fixos, gami = gamiFixos();
   const opcoes = (lista, atual) => lista.map(([n, t]) => `<option value="${n}" ${n === atual ? 'selected' : ''}>${esc(t)}</option>`).join('');
   abrirModal(`<h3>${f ? '✏️ Editar funcionário' : '➕ Novo funcionário fixo'}</h3>
     <form id="form-fixo" class="form" autocomplete="off">
       <label>Nome completo<input id="x-nome" type="text" maxlength="150" value="${esc(f ? f.nome : '')}"></label>
       <div class="dupla">
-        <label>ID do chat do Telegram${f ? '' : ' *'}<input id="x-tg" inputmode="numeric" maxlength="30" placeholder="ex.: 123456789" value="${esc(f ? f.telegram : '')}"></label>
+        <label>ID do chat do Telegram${gami ? (f ? '' : ' *') : ' (opcional)'}<input id="x-tg" inputmode="numeric" maxlength="30" placeholder="ex.: 123456789" value="${esc(f ? f.telegram : '')}"></label>
         <label>Telefone (WhatsApp) com DDD<input id="x-tel" type="tel" inputmode="tel" maxlength="30" placeholder="66 99999-8888" value="${esc(f ? f.telefone : '')}"></label>
       </div>
       <div class="dupla">
         <label>Cargo${f ? '' : ' *'}<input id="x-cargo" type="text" maxlength="100" placeholder="ex.: Atendente de loja" value="${esc(f ? f.cargo : '')}"></label>
-        <label>Horário de notificação *<input id="x-hora" inputmode="numeric" maxlength="5" placeholder="08:00" value="${esc(f ? f.horario : '08:00')}"></label>
+        ${gami ? `<label>Horário de notificação *<input id="x-hora" inputmode="numeric" maxlength="5" placeholder="08:00" value="${esc(f ? f.horario : '08:00')}"></label>` : ''}
       </div>
-      <div class="mini suave">O bot do Telegram reconhece a pessoa pelo ID do chat e manda as tarefas do dia no horário de notificação.</div>
+      <div class="mini suave">${gami ? 'O bot do Telegram reconhece a pessoa pelo ID do chat e manda as tarefas do dia no horário de notificação.'
+        : 'O ID do Telegram só serve para mandar as folgas do mês pelo Telegram (aba 📅 Folgas): pode deixar vazio.'}</div>
       <div class="dupla">
         <label>Folga fixa semanal (6x1)<select id="x-folga">${opcoes(r.dias, f ? f.folga : 0)}</select></label>
         <label>Domingo de folga (6x1)<select id="x-dom">${opcoes(r.domingos, f ? f.domingo : 0)}</select></label>
@@ -271,33 +276,37 @@ function abrirFormFixo(f) {
       ${f ? `<div class="perigo-caixa">
         <b class="n-erro">⚠️ Cuidado (não tem volta)</b>
         <div class="linha-form">
-          <button class="btn perigo" type="button" id="x-zerar">🧹 Zerar pontos do mês</button>
+          ${gami ? '<button class="btn perigo" type="button" id="x-zerar">🧹 Zerar pontos do mês</button>' : ''}
           <button class="btn perigo" type="button" id="x-excluir">🗑️ Excluir funcionário</button>
         </div>
-        <div class="mini suave">Zerar apaga as entregas deste mês (o ranking dele zera). Excluir apaga TUDO do funcionário.</div>
+        <div class="mini suave">${gami ? 'Zerar apaga as entregas deste mês (o ranking dele zera). ' : ''}Excluir apaga TUDO do funcionário.</div>
       </div>` : ''}
     </form>`, null, true);
   $('#x-nome').focus();
-  $('#x-hora').addEventListener('input', mascara);
-  $('#x-hora').addEventListener('blur', e => normalizarHora(e.target));
+  if ($('#x-hora')) {
+    $('#x-hora').addEventListener('input', mascara);
+    $('#x-hora').addEventListener('blur', e => normalizarHora(e.target));
+  }
   $('#x-verif').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3); });
   $('#form-fixo').addEventListener('submit', ev => {
     ev.preventDefault();
-    normalizarHora($('#x-hora'));
+    if ($('#x-hora')) normalizarHora($('#x-hora'));
     uma($('#x-salvar'), async () => {
       const corpo = {nome: $('#x-nome').value, telegram: $('#x-tg').value, telefone: $('#x-tel').value, cargo: $('#x-cargo').value,
-        horario: $('#x-hora').value, folga: +$('#x-folga').value, domingo: +$('#x-dom').value,
+        horario: $('#x-hora') ? $('#x-hora').value : '', folga: +$('#x-folga').value, domingo: +$('#x-dom').value,
         afast_ini: $('#x-ini').value, afast_fim: $('#x-fim').value, verificador: $('#x-verif').value,
         apagar_verificador: !!($('#x-apagar-verif') && $('#x-apagar-verif').checked)};
       const r2 = await comPerguntas(f ? `/api/gestao/fixos/${f.id}` : '/api/gestao/fixos', corpo);
       if (r2 && r2.ok) { fecharModal(); status(r2.mensagem); await carregar(); }
     });
   });
-  if (f) {
+  if (f && $('#x-zerar')) {
     $('#x-zerar').onclick = () => uma($('#x-zerar'), async () => {
       const r2 = await comPerguntas(`/api/gestao/fixos/${f.id}/zerar-pontos`, {});
       if (r2 && r2.ok) { fecharModal(); status(r2.mensagem); }
     });
+  }
+  if (f) {
     $('#x-excluir').onclick = () => uma($('#x-excluir'), async () => {
       const r2 = await comPerguntas(`/api/gestao/fixos/${f.id}/excluir`, {});
       if (r2 && r2.ok) { fecharModal(); status(r2.mensagem); await carregar(); }

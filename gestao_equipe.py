@@ -12,6 +12,11 @@
 # Segurança: o CPF e o verificador (3 primeiros dígitos do CPF) NUNCA vão para a página nem para o log;
 # a página só fica sabendo se o verificador está cadastrado.
 # Perguntas ("Excluir mesmo assim?") voltam como {'perguntas': [...]}, igual à Escala.
+#
+# [GAMIFICAÇÃO DESLIGADA 01/2027] com a gamificação desligada (o padrão; database.gamificacao_ativa) a página não
+# mostra tarefas, pendências, histórico de pontos, 🔁 transferir, 📢 faltou hoje nem zerar pontos (essas rotas
+# respondem "desligada"); o ID do Telegram fica opcional (só serve para mandar as folgas pelo Telegram) e o
+# "notificar às" (aviso de jornada do bot) também: sem ele, fica o que já estava (novo: 08:00).
 # ==============================================================================
 import logging
 import re
@@ -29,6 +34,8 @@ DIAS_FOLGA = [(0, 'Sem folga definida'), (1, 'Domingo'), (2, 'Segunda-feira'), (
 DOMINGOS = [(0, 'Nenhum / folga fixa'), (1, '1º domingo do mês'), (2, '2º domingo do mês'), (3, '3º domingo do mês'),
             (4, '4º domingo do mês'), (5, '5º domingo do mês')]
 LIMITE_HISTORICO = 400
+HORARIO_PADRAO = '08:00'        # [GAMIFICAÇÃO DESLIGADA] o banco guarda um horário; sem a gamificação ninguém usa
+MSG_DESLIGADA = "A gamificação está desligada (a loja usa outro programa): tarefas e pontos não aparecem mais aqui."
 SQL_ENTREGAS_DO_MES = ("SELECT COUNT(1) FROM Entregas WHERE FuncionarioID = ? "
                        "AND MONTH(DataEnvio) = MONTH(GETDATE()) AND YEAR(DataEnvio) = YEAR(GETDATE())")
 
@@ -36,6 +43,12 @@ SQL_ENTREGAS_DO_MES = ("SELECT COUNT(1) FROM Entregas WHERE FuncionarioID = ? "
 # ------------------------------------------------------------------------------
 # Ajudantes
 # ------------------------------------------------------------------------------
+def _exigir_gamificacao():
+    """[GAMIFICAÇÃO DESLIGADA] as ações só da gamificação (tarefas, pontos, grupo) respondem que está desligada."""
+    if not database.gamificacao_ativa():
+        raise ErroEscala(MSG_DESLIGADA, 409)
+
+
 def _confirmados(dados):
     return set(dados.get('confirmar') or [])
 
@@ -130,7 +143,7 @@ def listar_fixos():
     hoje = date.today()
     lista = [_json_fixo(f, hoje) for f in database.listar_funcionarios()]
     lista.sort(key=lambda x: x['nome'].lower())
-    return {'fixos': lista, 'dias': DIAS_FOLGA, 'domingos': DOMINGOS}
+    return {'fixos': lista, 'dias': DIAS_FOLGA, 'domingos': DOMINGOS, 'gamificacao': database.gamificacao_ativa()}
 
 
 def _ler_cadastro(dados, novo):
@@ -141,15 +154,16 @@ def _ler_cadastro(dados, novo):
     tel = _txt(dados.get('telefone'))[:30]
     verif = _txt(dados.get('verificador'))
     horario = _hora(dados.get('horario'), "o horário de notificação")
+    gamificacao = database.gamificacao_ativa()      # desligada: Telegram e horário opcionais (o bot não reconhece mais ninguém)
     if not nome:
         raise ErroEscala("Preencha o nome do funcionário.")
-    if novo and not chat:
+    if novo and not chat and gamificacao:
         raise ErroEscala("Preencha o ID do chat do Telegram (o bot reconhece a pessoa por ele).")
     if chat and not re.fullmatch(r'-?\d{3,20}', chat):
         raise ErroEscala("O ID do chat do Telegram deve ter só números (ex.: 123456789).")
     if novo and not cargo:
         raise ErroEscala("Preencha o cargo.")
-    if not horario:
+    if not horario and gamificacao:
         raise ErroEscala("Preencha o horário de notificação (HH:MM, ex.: 08:00).")
     if verif and not re.fullmatch(r'\d{3}', verif):
         raise ErroEscala("O verificador deve ter exatamente 3 números (os 3 primeiros dígitos do CPF).")
@@ -168,6 +182,31 @@ def _ler_cadastro(dados, novo):
             'folga': folga, 'domingo': dom, 'ini': ini, 'fim': fim, 'apagar_verificador': bool(dados.get('apagar_verificador'))}
 
 
+def _inserir_funcionario(c):
+    """
+    O mesmo INSERT do PC (database.adicionar_funcionario), mas o ID novo vem do próprio banco (SCOPE_IDENTITY).
+    [GAMIFICAÇÃO DESLIGADA] antes a pessoa nova era achada pelo ID do Telegram; agora ele pode ficar vazio (e vazio
+    acharia OUTRA pessoa sem Telegram).
+    """
+    conn = database.get_db_connection()
+    if not conn:
+        raise ErroEscala("Sem conexão com o banco de dados.", 503)
+    try:
+        cur = conn.cursor()
+        cur.execute("INSERT INTO Funcionarios (NomeCompleto, ChatIDTelegram, Cargo, HorarioNotificacao, DiaDeFolga) "
+                    "VALUES (?, ?, ?, ?, ?); SELECT SCOPE_IDENTITY();",
+                    c['nome'], c['chat'], c['cargo'], c['horario'], c['folga'])
+        cur.nextset()
+        linha = cur.fetchone()
+        if not linha or linha[0] is None:
+            conn.rollback()
+            raise ErroEscala("O banco não confirmou o cadastro. Atualize a página para conferir.", 500)
+        conn.commit()
+        return int(linha[0])
+    finally:
+        conn.close()
+
+
 def salvar_fixo(funcionario_id, dados, usuario):
     """Novo (funcionario_id=None) ou editar."""
     novo = funcionario_id is None
@@ -181,6 +220,9 @@ def salvar_fixo(funcionario_id, dados, usuario):
         if dono:
             raise ErroEscala(f"Este ID do Telegram já é de {_txt(dono.NomeCompleto)} (ID {dono.FuncionarioID}). "
                              "Cada pessoa precisa do seu.")
+    if not c['horario']:                   # [GAMIFICAÇÃO DESLIGADA] sem o campo na tela: fica o que já estava
+        c['horario'] = R.formatar_hora_curta(getattr(atual, 'HorarioNotificacao', None)) if atual else ''
+        c['horario'] = c['horario'] or HORARIO_PADRAO
     tel_antes = _txt(getattr(atual, 'TelefoneWhatsApp', None)) if atual else ''
     if c['telefone'] and c['telefone'] != tel_antes and not R.numero_whatsapp(c['telefone']):
         raise ErroEscala(f"'{c['telefone']}' não parece um telefone com DDD (ex.: 66 99999-8888).")
@@ -198,14 +240,12 @@ def salvar_fixo(funcionario_id, dados, usuario):
         verif = _txt(getattr(atual, 'VerificadorCPF', None)) if atual else ''
     if novo:
         try:
-            database.adicionar_funcionario(c['nome'], c['chat'], c['cargo'], c['horario'], c['folga'])
+            funcionario_id = _inserir_funcionario(c)
+        except ErroEscala:
+            raise
         except Exception as e:
             logger.exception(f"Erro ao cadastrar funcionário: {e}")
             raise ErroEscala("Não foi possível cadastrar o funcionário no banco. Veja o log.", 500)
-        criado = database.buscar_funcionario_por_chat_id(c['chat'])
-        if not criado:
-            raise ErroEscala("O banco não confirmou o cadastro. Atualize a página para conferir.", 500)
-        funcionario_id = int(criado.FuncionarioID)
     try:
         database.atualizar_funcionario(funcionario_id, c['nome'], c['chat'], c['cargo'], c['horario'], c['folga'], verif,
                                        telefone=c['telefone'], domingo_folga=c['domingo'],
@@ -229,15 +269,20 @@ def detalhe(funcionario_id):
     """Cadastro + tarefas ativas + pendências de hoje (a janela do funcionário)."""
     _exigir_banco()
     f = _funcionario(funcionario_id)
+    if not database.gamificacao_ativa():            # [GAMIFICAÇÃO DESLIGADA] só o cadastro
+        return {'fixo': _json_fixo(f), 'tarefas': [], 'pendentes': [], 'hoje': R.fmt_data_br(date.today(), True),
+                'gamificacao': False}
     tarefas = [{'id': int(t[0]), 'titulo': _txt(t[1]), 'frequencia': _txt(t[2])}
                for t in database.listar_atribuicoes_ativas_por_funcionario(funcionario_id)]
     pendentes = [{'id': int(t.AtribuicaoID), 'titulo': _txt(t.Titulo), 'pontos': _int(t.Pontos), 'tipo': _txt(t.Tipo)}
                  for t in database.listar_tarefas_do_dia_por_funcionario(funcionario_id)]
-    return {'fixo': _json_fixo(f), 'tarefas': tarefas, 'pendentes': pendentes, 'hoje': R.fmt_data_br(date.today(), True)}
+    return {'fixo': _json_fixo(f), 'tarefas': tarefas, 'pendentes': pendentes, 'hoje': R.fmt_data_br(date.today(), True),
+            'gamificacao': True}
 
 
 def historico(funcionario_id):
     _exigir_banco()
+    _exigir_gamificacao()                          # [GAMIFICAÇÃO DESLIGADA]
     f = _funcionario(funcionario_id)
     linhas = list(database.obter_historico_funcionario(funcionario_id))
     itens = [{'tarefa': _txt(h.Titulo), 'atribuido': _quando(h.DataAtribuicao), 'enviado': _quando(h.DataEnvio, '%d/%m/%Y %H:%M'),
@@ -249,6 +294,7 @@ def historico(funcionario_id):
 def tarefas_fixas(funcionario_id):
     """🔁 O que dá para transferir (as fixas) e para quem."""
     _exigir_banco()
+    _exigir_gamificacao()                          # [GAMIFICAÇÃO DESLIGADA]
     f = _funcionario(funcionario_id)
     fixas, unicas = database.listar_tarefas_fixas(funcionario_id)
     destinos = sorted(({'id': int(x.FuncionarioID), 'nome': _txt(x.NomeCompleto)} for x in database.listar_funcionarios()
@@ -259,6 +305,7 @@ def tarefas_fixas(funcionario_id):
 
 def transferir(funcionario_id, dados, usuario):
     _exigir_banco()
+    _exigir_gamificacao()                          # [GAMIFICAÇÃO DESLIGADA]
     origem = _funcionario(funcionario_id)
     destino_id = _id(dados.get('destino'), "quem recebe")
     if destino_id == int(funcionario_id):
@@ -291,6 +338,7 @@ def transferir(funcionario_id, dados, usuario):
 def lancar_no_grupo(funcionario_id, dados, usuario):
     """📢 Faltou / atestado: as tarefas de HOJE vão para o grupo do Telegram (o mesmo botão do PC)."""
     _exigir_banco()
+    _exigir_gamificacao()                          # [GAMIFICAÇÃO DESLIGADA]
     f = _funcionario(funcionario_id)
     nome = _txt(f.NomeCompleto)
     if 'lancar' not in _confirmados(dados):
@@ -325,6 +373,7 @@ def _entregas_do_mes(funcionario_id):
 def zerar_pontos(funcionario_id, dados, usuario):
     """Apaga as entregas do MÊS ATUAL do funcionário (a 'bomba atômica' do PC). Não tem volta."""
     _exigir_banco()
+    _exigir_gamificacao()                          # [GAMIFICAÇÃO DESLIGADA]
     f = _funcionario(funcionario_id)
     nome = _txt(f.NomeCompleto)
     antes = _entregas_do_mes(funcionario_id)
@@ -351,8 +400,10 @@ def excluir_fixo(funcionario_id, dados, usuario):
     if 'excluir' not in _confirmados(dados):
         return {'perguntas': [{'chave': 'excluir', 'titulo': "Excluir funcionário", 'texto': (
             f"Excluir {nome} (ID {funcionario_id})?\n\n"
-            f"TODAS as tarefas, entregas, pontos, documentos e feedbacks de {nome} serão APAGADOS para sempre. "
-            "Os turnos na escala ficam sem pessoa.\n\nEsta ação NÃO PODE SER DESFEITA.")}]}
+            + (f"TODAS as tarefas, entregas, pontos, documentos e feedbacks de {nome} serão APAGADOS para sempre. "
+               if database.gamificacao_ativa() else f"Todo o cadastro de {nome} (e o histórico antigo da gamificação) "
+               "será APAGADO para sempre. ")
+            + "Os turnos na escala ficam sem pessoa.\n\nEsta ação NÃO PODE SER DESFEITA.")}]}
     try:
         database.excluir_funcionario(int(funcionario_id))
     except Exception as e:

@@ -23,24 +23,27 @@
     <div class="painel-container">
 
         <header class="cabecalho">
-            <h1>Painel de Gestão de Tarefas</h1>
+            {# [GAMIFICAÇÃO DESLIGADA 01/2027] sem a gamificação (o padrão) a TV não tem a aba 📋 Operacional (tarefas,
+               pódio, resgates) nem a barra de progresso das tarefas; abre no 🗺️ Mapa, com os Próximos Agendamentos. #}
+            <h1>{% if gamificacao %}Painel de Gestão de Tarefas{% else %}Painel de Gestão{% endif %}</h1>
             <p id="ultima-atualizacao">Atualizando...</p>
 
             <!-- [DEPURAÇÃO] "this" informa qual botão foi clicado (antes dependia de uma variável global "event") -->
             <nav class="tabs-nav">
-                <button type="button" class="tab-btn active" onclick="abrirAba('operacional', this)">📋 Operacional</button>
-                <button type="button" class="tab-btn" onclick="abrirAba('financeiro', this)">💰 Financeiro & Metas</button>
-                <button type="button" class="tab-btn" onclick="abrirAba('mapa', this)">🗺️ Mapa da Loja</button>
+                {% if gamificacao %}<button type="button" class="tab-btn active" onclick="abrirAba('operacional', this)">📋 Operacional</button>
+                {% endif %}<button type="button" class="tab-btn" onclick="abrirAba('financeiro', this)">💰 Financeiro & Metas</button>
+                <button type="button" class="tab-btn{% if not gamificacao %} active{% endif %}" onclick="abrirAba('mapa', this)">🗺️ Mapa da Loja</button>
                 <button type="button" class="tab-btn" onclick="abrirAba('agenda', this)">📅 Agenda & Reservas</button>
             </nav>
 
-            <div class="progresso-container">
+            {% if gamificacao %}<div class="progresso-container">
                 <div class="progresso-barra" id="progresso-barra-interna"></div>
                 <span class="progresso-texto" id="progresso-texto-label">Calculando...</span>
-            </div>
+            </div>{% endif %}
         </header>
 
-        <!-- ===================== ABA 1: OPERACIONAL ===================== -->
+        <!-- ===================== ABA 1: OPERACIONAL (só com a gamificação ligada) ===================== -->
+        {% if gamificacao %}
         <div id="tab-operacional" class="tab-content active">
             <div class="top-info-wrapper">
                 <div class="podio-container" id="podio-diario"></div>
@@ -70,6 +73,7 @@
                 </div>
             </main>
         </div>
+        {% endif %}
 
         <!-- ===================== ABA 2: FINANCEIRO ===================== -->
         <div id="tab-financeiro" class="tab-content" style="display: none;">
@@ -104,7 +108,7 @@
         </div>
 
         <!-- ===================== ABA 3: MAPA DA LOJA ===================== -->
-        <div id="tab-mapa" class="tab-content" style="display: none;">
+        <div id="tab-mapa" class="tab-content" style="display: {% if gamificacao %}none{% else %}block{% endif %};">
 
             <div class="mapa-layout-container">
 
@@ -135,6 +139,13 @@
                 </div>
 
                 <div class="coluna-cronograma">
+                    {% if not gamificacao %}
+                    {# [GAMIFICAÇÃO DESLIGADA] os Próximos Agendamentos (carrinho, festas...) vieram da aba Operacional #}
+                    <div class="agendamentos-container agendamentos-no-mapa">
+                        <h3 class="agendamentos-titulo">📅 Próximos Agendamentos</h3>
+                        <div class="agendamentos-lista" id="lista-proximos-agendamentos"></div>
+                    </div>
+                    {% endif %}
                     <div class="cronograma-header">
                         <h2>⏸️ Escala & Pausas</h2>
                         <div id="relogio-tempo-real" style="font-weight: bold; color: #0056b3;">--:--</div>
@@ -258,6 +269,7 @@
         Se o 1º algum dia fosse encontrado, o 2º quebraria ("Identifier has already been declared")
         e o painel atualizaria em dobro. Agora carrega UMA vez, do lugar certo.
     -->
+    <script>window.GAMIFICACAO = {{ 'true' if gamificacao else 'false' }};</script>
     <script defer src="/static/js/painel.js"></script>
 </body>
 </html>
