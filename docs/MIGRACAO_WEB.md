@@ -1287,8 +1287,8 @@ A aba **Gestão** do app (só o gestor vê) foi dividida em **🏪 Loja · 🛒 
 pendências de cada área no botão (Loja: dias sem faturamento lançado; Compras: listas para aprovar + cupons para
 conferir; Estoque: produtos que acabam em até 2 dias). A Gestão abre na última área usada.
 - **🏪 Loja**: cartão da Folha × Faturamento (último dia, mês × meta, falta lançar, previsão de hoje e de amanhã),
-  **💰 Lançar faturamento do dia** e a lista **Gestão da loja** com as páginas da Web (Escala, Folha, Pagamentos,
-  Freelancers, 📣 Avisos, 📢 Clientes, 📨 Comunicados, 🧭 Perfil da equipe).
+  **💰 Lançar faturamento do dia** e a lista das páginas da Web, separadas pelas áreas do menu (01/2027): **👥 Equipe e
+  escala**, **📦 Estoque**, **💬 Clientes** e **📣 Avisos do robô** (ver "Como acessar a Gestão").
 - **🛒 Compras**: Resumo (listas, compras em andamento, cupons, compras do mês, listas esquecidas, maiores
   fornecedores) e os relatórios Categorias, Inflação, Mais barato, Preços e Cupons.
 - **📦 Estoque**: Resumo (acabam em até 2 dias, abaixo do mínimo, preços que subiram) e Consumo.
@@ -1297,7 +1297,8 @@ conferir; Estoque: produtos que acabam em até 2 dias). A Gestão abre na últim
 O mesmo endereço (`/compras`) se arruma sozinho pelo tamanho da tela: **celular igual a antes** (conferido foto a foto,
 pixel por pixel, nas 30 telas, no tamanho de celular e numa janela de 900 px) e, a partir de **1000 px de largura**:
 - O menu de baixo vira um **menu na lateral esquerda**, com a marca, as abas (Início, Estoque, Listas, Receber, Orçar,
-  Gestão), os atalhos **Gestão da loja** (só gestor) e, no pé, o nome de quem está usando e o **Sair**.
+  Gestão), os atalhos **Gestão da loja** (só gestor; desde 01/2027 só as **3 áreas**, cada uma com uma linha do que tem
+  dentro) e, no pé, o nome de quem está usando e o **Sair**.
 - O menu aparece **em todas as telas**, também nas de dentro (uma lista, uma nota, um orçamento, rotinas, balanço…), com
   a aba de onde a tela veio marcada. Só o **login** e a **contagem** (teclado grande) ficam sem menu, numa coluna no meio.
 - **Abas principais** (Início, Estoque, Listas, Receber, Orçar, Gestão) usam até 1160 px; **telas de dentro**, uma coluna de
@@ -1382,12 +1383,26 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 - No computador do servidor: `http://localhost:5000/gestao`
 - Nos outros computadores/celulares da loja (mesma rede): `http://IP-DO-SERVIDOR:5000/gestao`
   (o mesmo endereço do painel da TV, trocando o final por `/gestao`).
-- Pelo app de compras: aba **Gestão › 🏪 Loja › Gestão da loja** (Escala, Folha, Pagamentos, Freelancers, 🧊 Frente, 📦 Catálogo e fornecedores, 🛵 Delivery, Avisos,
-  Clientes, Comunicados e Perfil da equipe;
-  abrem direto, sem pedir o PIN de novo).
-- Menu no alto de toda página da Gestão: **🗓️ Escala · 👥 Equipe (👔 Fixos e 👤 Freelancers) · 💰 Pagamentos · 🧊 Frente · 📦 Estoque · 📊 Folha · 📣 Avisos · 📢 Clientes · 🛵 Delivery
-  · 📨 Comunicados · 🧭 Perfil** (`/gestao/escala`, `/gestao/freelancers`, `/gestao/pagamentos`, `/gestao/frente`, `/gestao/estoque`, `/gestao/folha`,
-  `/gestao/avisos`, `/gestao/clientes`, `/gestao/delivery`, `/gestao/comunicados`, `/gestao/perfil`).
+- Pelo app de compras: aba **Gestão › 🏪 Loja** (todas as telas da Web, separadas pelas 3 áreas abaixo) e, no computador,
+  a lateral **Gestão da loja** (as 3 áreas); abrem direto, sem pedir o PIN de novo.
+- **Menu por áreas (01/2027, aprovado pelo Rodrigo: "se eu entro em escala ... aparecer somente o que faz parte da
+  escala")**: no alto de toda página da Gestão ficam só **3 áreas**; embaixo, só as telas da área aberta:
+  - **👥 Equipe e escala**: 🗓️ Escala · 👥 Equipe (👔 Fixos, 👤 Freelancers, 📅 Folgas) · 💰 Pagamentos · 📊 Folha × Faturamento ·
+    📨 Comunicados · 🧭 Perfil da equipe · 👔 Liderança;
+  - **📦 Estoque**: 📦 Estoque (as abas de sempre: Catálogo, Notas, Vínculos, Fornecedores, Lançar, Contagens, Sugestão,
+    Consultas, Franquia, Administração) · 🧊 Frente;
+  - **💬 Clientes**: 📢 Clientes · 🛵 Delivery · 💬 Atendimento (abre a central `/atendimento`, como antes).
+  - **📣 Avisos** (vale para todas as áreas) fica no canto, junto de 📱 App e Sair; na tela dos Avisos não há a linha de baixo.
+  - Clicar numa área abre a 1ª tela dela. No **celular** o alto vira uma barra de 6 botões (ícone em cima do nome: Equipe,
+    Estoque, Clientes | Avisos, App, Sair) e a linha das telas rola para o lado (a tela aberta fica à vista).
+  - **Uma lista só** para a Gestão e o app: `AREAS_GESTAO`/`_areas_gestao()` no `api_server.py` (vai para os modelos pelo
+    `context_processor`, como `areas_gestao` e `avisos_gestao`). Tela nova da Gestão: pôr na lista (pagina = o nome que a
+    rota passa em `_pagina_gestao`). O app lê a mesma lista (`AREAS_GESTAO_WEB`, versão 43 / `gb-compras-v56`).
+  - Endereços de sempre: `/gestao/escala`, `/gestao/freelancers` (ou `/gestao/equipe`), `/gestao/pagamentos`, `/gestao/folha`,
+    `/gestao/comunicados`, `/gestao/perfil`, `/gestao/lideranca`, `/gestao/estoque`, `/gestao/frente`, `/gestao/clientes`,
+    `/gestao/delivery`, `/gestao/avisos`.
+  - Teste: `menu_todas.js` (as 12 telas no computador, no tablet e no celular: área acesa, tela marcada e à vista, sem
+    alargar a página, topo numa linha só, sem erro de JS — 180 conferências).
 - Pela internet (fora da loja): liberado para a Gestão desde 10/2026, a pedido do Rodrigo — só gestor,
   com o login do app (nome + PIN, bloqueio após erros). Para fechar: `GESTAO_PELA_INTERNET = False` no config.py.
 - Login: o mesmo do app de compras (nome + PIN); só quem é gestor no app entra.
