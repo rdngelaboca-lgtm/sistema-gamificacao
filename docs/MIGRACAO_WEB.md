@@ -636,7 +636,8 @@ Meta: folha (fixos + freelancers) em até **18% do faturamento** (a meta muda na
   da última). Metas de meses que já passaram nunca mudam. Sem meta hoje: cria a do mês já com o valor (com a gamificação
   ligada, recusa: a meta é a do programa do PC). Menos de R$ 1.000 é recusado ("300" no lugar de 300.000); a janela
   mostra "= R$ 300.000,00" enquanto digita. Log: `[GESTÃO] … meta de faturamento do mês … R$ antes -> R$ novo`.
-  Teste: `teste_meta_faturamento.py` e `teste_meta_faturamento_tela.js`.
+  Teste: `teste_meta_faturamento.py` e `teste_meta_faturamento_tela.js`. **Instalado (`.bak138`) e usado pelo Rodrigo
+  em 01/01/2027** (meta de 2027 salva pelo campo).
 - **Fixos** = folha do mês (salários + encargos + benefícios), informada em ⚙️ Folha fixa e meta e
   dividida pelos dias do mês (custa igual com o funcionário de folga ou a loja fechada). Mês sem valor
   usa o mês informado mais perto (marcado com *).
