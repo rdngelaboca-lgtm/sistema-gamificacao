@@ -473,7 +473,8 @@ janela).
 >   ("Meta MM/AAAA", do dia 1 ao último dia, valor e setor copiados da última meta, 0 pontos, Ativa, descrição vazia
 >   como a do PC — a TV mostra); a janela avisa antes ("nova: é criada ao lançar"). Não encavala com uma meta do PC que
 >   pegue parte do mês (ex.: a do PC vai até 04/01 → a nova começa em 05/01). O programa do PC só cria metas (não edita):
->   para outro valor num mês, é preciso um campo novo na Folha (pedir). Dia de um mês antigo sem meta ganha a meta daquele mês
+>   o **valor** muda em Gestão › 📊 Folha › ⚙️ Folha fixa e meta › **🎯 Meta de faturamento do mês** (01/2027; ver
+>   abaixo, na seção da Folha). Dia de um mês antigo sem meta ganha a meta daquele mês
 >   (não soma na meta do mês de hoje, que é a da TV). Dois lançamentos juntos criam uma meta só (trava + confere de novo).
 > - **Para ligar de novo:** `GAMIFICACAO_ATIVA = True` no config.py, reiniciar a API e o agendador e
 >   `sudo systemctl enable --now gamificacao-bot.service`. Nenhum dado foi apagado (tarefas, pontos, ranking e metas
@@ -629,6 +630,13 @@ Meta: folha (fixos + freelancers) em até **18% do faturamento** (a meta muda na
 - **Faturamento** = o lançado na Gamificação (Metas → Lançar Apuração Diária). Só há uma meta por vez;
   se o mesmo dia aparecer em duas, vale o maior (não soma duas vezes). *(01/2027: com a gamificação desligada, lançado
   pela 💰 Lançar faturamento daqui; a meta do mês nasce sozinha — ver o quadro da seção 2.)*
+- **🎯 Meta de faturamento do mês** (01/2027; a da TV), em ⚙️ Folha fixa e meta
+  (só o gestor): muda o valor da meta de **hoje** (a mesma que a TV mostra: cobre hoje, Ativa primeiro) e o das metas que
+  **começam depois de hoje** (se o PC já tinha criado). Os meses seguintes nascem com esse valor (o robô das 00:05 copia
+  da última). Metas de meses que já passaram nunca mudam. Sem meta hoje: cria a do mês já com o valor (com a gamificação
+  ligada, recusa: a meta é a do programa do PC). Menos de R$ 1.000 é recusado ("300" no lugar de 300.000); a janela
+  mostra "= R$ 300.000,00" enquanto digita. Log: `[GESTÃO] … meta de faturamento do mês … R$ antes -> R$ novo`.
+  Teste: `teste_meta_faturamento.py` e `teste_meta_faturamento_tela.js`.
 - **Fixos** = folha do mês (salários + encargos + benefícios), informada em ⚙️ Folha fixa e meta e
   dividida pelos dias do mês (custa igual com o funcionário de folga ou a loja fechada). Mês sem valor
   usa o mês informado mais perto (marcado com *).

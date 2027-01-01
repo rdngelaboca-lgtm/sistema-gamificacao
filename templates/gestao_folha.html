@@ -478,11 +478,42 @@ function abrirLancar() {
 }
 $('#btn-lancar').onclick = () => abrirLancar();
 
+// ------------------------------------------------------------------ [META DO MÊS] 🎯 meta de faturamento (a da TV)
+const GAMI = {{ 'true' if gamificacao else 'false' }};
+const META_MES_MINIMA = 1000;          // igual ao servidor: menos que isso é "300" no lugar de 300.000
+const lerValorBR = t => {              // do mesmo jeito que o servidor lê: 300.000 · 300.000,00 · 300000
+  t = String(t || '').replace(/R\$|\s/g, '');
+  if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const v = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  return isFinite(v) ? v : NaN;
+};
+function metaFatTxt(mf) {
+  if (!mf) return '<span class="n-erro">Não consegui ler a meta agora. Feche, toque em 🔄 e abra de novo.</span>';
+  const m = mf.meta;
+  if (m) return `Hoje vale a <b>${esc(m.nome)}</b> (${dm(m.inicio)} a ${dm(m.fim)}/${m.fim.slice(0, 4)}): <b style="white-space:nowrap">${R$(m.valor)}</b>`;
+  if (GAMI) return `Nenhuma meta cobre hoje: com a Gamificação ligada, a meta do mês é cadastrada no programa do PC (aba Metas).`;
+  return `${esc(mf.mes)} ainda não tem meta. Ao salvar, ela é criada com este valor`
+    + (mf.ultima != null ? ` (se não salvar, o robô cria com ${R$(mf.ultima)}, o valor da última).` : '.');
+}
+function valorBR(v) { return v == null ? '' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+
 // ------------------------------------------------------------------ folha fixa e meta
 function abrirConfig() {
   const d = S.d;
+  const mf = d.meta_faturamento;
   abrirModal(`<h3>⚙️ Folha fixa e meta</h3>
     <div class="form">
+      <label>🎯 Meta de faturamento do mês (R$) — a que aparece na TV
+        <div class="mini suave" id="cfg-fat-qual" style="font-weight:400">${metaFatTxt(mf)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cfg-meta-fat" inputmode="decimal" placeholder="ex.: 300.000,00"
+          autocomplete="off" value="${mf && mf.meta ? valorBR(mf.meta.valor) : ''}" style="max-width:170px">
+        <button class="btn prim" id="cfg-salvar-meta-fat" type="button">Salvar meta do mês</button></div>
+        <div class="mini" id="cfg-fat-previa" style="font-weight:400"></div></label>
+      <div class="mini suave">{% if gamificacao %}Muda a meta de hoje e as dos próximos meses que já estão cadastradas no programa
+        do PC. A TV mostra em até 1 minuto.{% else %}Vale para este mês e para os próximos: no dia 1º, às 00:05, o robô cria a meta
+        do mês com o valor da anterior. Um mês diferente? Mude aqui quando ele começar. A TV mostra em até 1 minuto.{% endif %}</div>
       <label>Meta da folha (% do faturamento)
         <div style="display:flex;gap:8px"><input id="cfg-meta" inputmode="decimal" value="${num(d.meta)}" style="max-width:120px">
         <button class="btn prim" id="cfg-salvar-meta" type="button">Salvar meta</button></div></label>
@@ -500,6 +531,32 @@ function abrirConfig() {
       </tbody></table></div>
       <button class="btn prim" id="cfg-salvar-folha" type="button">💾 Salvar folhas</button>
     </div>`, null, true);
+  const previaFat = () => {
+    const v = lerValorBR($('#cfg-meta-fat').value);
+    $('#cfg-fat-previa').innerHTML = v == null ? ''
+      : isNaN(v) ? '<span class="n-aviso">⚠️ Valor inválido (ex.: 300.000,00).</span>'
+      : v < META_MES_MINIMA ? `<span class="n-aviso">⚠️ ${R$(v)} é pouco para a meta do mês (para 300 mil, digite 300.000).</span>`
+      : `= <b style="white-space:nowrap">${R$(v)}</b>`;
+  };
+  const salvarFat = async () => {
+    const b = $('#cfg-salvar-meta-fat'), valor = $('#cfg-meta-fat').value.trim();
+    if (!valor) { status('Digite o valor da meta do mês.', 'aviso'); return; }
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const r = await api('POST', '/api/gestao/folha/meta-faturamento', {valor});
+      if (S.d) S.d.meta_faturamento = r.meta_faturamento;
+      $('#cfg-fat-qual').innerHTML = metaFatTxt(r.meta_faturamento);
+      if (r.meta_faturamento && r.meta_faturamento.meta) $('#cfg-meta-fat').value = valorBR(r.meta_faturamento.meta.valor);
+      previaFat();
+      status(r.mensagem);
+    } catch (e) { falhou(e); }
+    finally { b.disabled = false; }
+  };
+  $('#cfg-meta-fat').oninput = previaFat;
+  $('#cfg-meta-fat').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvarFat(); } });
+  $('#cfg-salvar-meta-fat').onclick = salvarFat;
+  previaFat();
   $('#cfg-salvar-meta').onclick = async () => {
     try { await api('POST', '/api/gestao/folha/meta', {meta: $('#cfg-meta').value}); status('Meta salva.'); carregar(); }
     catch (e) { falhou(e); }

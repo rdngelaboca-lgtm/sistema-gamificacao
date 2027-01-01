@@ -3794,6 +3794,14 @@ def api_gestao_folha_meta(usuario):
     return _resposta_folha(lambda: folha_faturamento.definir_meta(dados.get('meta'), usuario))
 
 
+@app.route('/api/gestao/folha/meta-faturamento', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_folha_meta_faturamento(usuario):
+    """[META DO MÊS] 🎯 valor da meta de faturamento do mês (a da TV); os próximos meses nascem com ele."""
+    dados = ler_json() or {}
+    return _resposta_folha(lambda: folha_faturamento.definir_meta_faturamento(dados.get('valor'), usuario))
+
+
 @app.route('/api/gestao/folha/super-meta', methods=['POST'])
 @compras_login(somente_gestor=True)
 def api_gestao_folha_super_meta(usuario):

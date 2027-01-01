@@ -68,7 +68,9 @@ CACHE_ESCALA_SEG = 600
 
 _tabelas_ok = False
 _cache_hist = {}
-_trava_meta_mes = threading.Lock()    # [GAMIFICAÇÃO DESLIGADA] dois lançamentos juntos não criam 2 metas do mês
+_trava_meta_mes = threading.RLock()   # [GAMIFICAÇÃO DESLIGADA] dois lançamentos juntos não criam 2 metas do mês
+#                                       (RLock: o 🎯 campo da meta segura a trava e cria a meta do mês dentro dela)
+META_MES_MINIMA = Decimal('1000')     # [META DO MÊS] menos que isso é digitação errada ("300" no lugar de 300.000)
 
 
 class ErroFolha(Exception):
@@ -1083,11 +1085,11 @@ def _nome_meta_mes(d):
     return f"Meta {d:%m/%Y}"
 
 
-def _criar_meta_do_mes(d, hoje):
+def _criar_meta_do_mes(d, hoje, valor_digitado=None):
     """
     [GAMIFICAÇÃO DESLIGADA] Nenhuma meta cobre o dia: cria a do mês do dia (1º ao último dia, sem encavalar com
     outra meta do mês), com o valor da última meta cadastrada (a TV mostra a meta mensal) e 0 pontos.
-    Devolve (id, nome) como o _meta_para.
+    valor_digitado: o do 🎯 campo da Folha (no lugar do copiado). Devolve (id, nome) como o _meta_para.
     """
     with _trava_meta_mes:
         conn = _conexao()
@@ -1100,6 +1102,8 @@ def _criar_meta_do_mes(d, hoje):
                         "ORDER BY DataFim DESC, MetaPrincipalID DESC")
             ultima = cur.fetchone()
             valor = float(ultima[0]) if ultima and ultima[0] else 0.0
+            if valor_digitado is not None:
+                valor = float(valor_digitado)
             setor = ultima[1] if ultima and ultima[1] else 'Equipe'       # as opções do PC: Equipe, Caixa, Atendimento
             ini = d.replace(day=1)
             fim = d.replace(day=calendar.monthrange(d.year, d.month)[1])
@@ -1127,8 +1131,105 @@ def _criar_meta_do_mes(d, hoje):
         finally:
             conn.close()
     logger.info(f"Folha × Faturamento: meta do mês criada sozinha: {nome} (ID {novo}, {ini:%d/%m} a {fim:%d/%m/%Y}, "
-                f"valor R$ {valor:.2f} copiado da última meta).")
+                f"valor R$ {valor:.2f} " + ("digitado na Folha)." if valor_digitado is not None else "copiado da última meta)."))
     return novo, nome
+
+
+# ------------------------------------------------------------------------------
+# [META DO MÊS] 🎯 valor da meta de faturamento do mês (a da TV), em Gestão › 📊 Folha › ⚙️ Folha fixa e meta.
+# O programa do PC só cria metas (não edita); com a gamificação desligada a meta de cada mês nasce sozinha no dia 1º
+# copiando o valor da última (_criar_meta_do_mes) — então mudar a meta deste mês já vale para os próximos.
+# ------------------------------------------------------------------------------
+def _metas_cadastradas(cur):
+    cur.execute("SELECT MetaPrincipalID, NomeMeta, DataInicio, DataFim, Status, ValorMetaTotal FROM MetasPrincipais")
+    return [{'id': int(r[0]), 'nome': r[1] or f"Meta {r[0]}", 'inicio': database._como_data(r[2]),
+             'fim': database._como_data(r[3]), 'status': r[4], 'valor': _d(r[5])} for r in cur.fetchall()]
+
+
+def _meta_da_tv(metas, hoje):
+    """A mesma meta que a TV mostra (database.buscar_meta_principal_do_dia): cobre hoje, 'Ativa' ou 'Concluida',
+    a 'Ativa' primeiro e depois a que começou por último."""
+    cobrem = [m for m in metas if m['inicio'] and m['fim'] and m['inicio'] <= hoje <= m['fim']
+              and m['status'] in ('Ativa', 'Concluida')]
+    if not cobrem:
+        return None
+    return min(cobrem, key=lambda m: (m['status'] != 'Ativa', -m['inicio'].toordinal(), -m['id']))
+
+
+def _meta_json(m):
+    return {'id': m['id'], 'nome': m['nome'], 'inicio': m['inicio'].isoformat(), 'fim': m['fim'].isoformat(),
+            'valor': _num(m['valor'])}
+
+
+def meta_faturamento_hoje(hoje=None):
+    """Para o ⚙️ da Folha: a meta de hoje (a da TV) ou, sem meta, o valor da última (o que o robô copiaria)."""
+    hoje = hoje or date.today()
+    conn = _conexao()
+    try:
+        metas = _metas_cadastradas(conn.cursor())
+    finally:
+        conn.close()
+    m = _meta_da_tv(metas, hoje)
+    ultima = max(metas, key=lambda x: (x['fim'] or date.min, x['id']), default=None)
+    return {'mes': nome_mes(hoje.year, hoje.month), 'meta': _meta_json(m) if m else None,
+            'ultima': _num(ultima['valor']) if ultima and not m else None}
+
+
+def definir_meta_faturamento(texto, usuario, hoje=None):
+    """
+    🎯 Muda o valor da meta de hoje (a que a TV mostra) e o das metas que começam depois de hoje (se o PC já tinha
+    cadastrado). Os meses seguintes nascem com este valor (_criar_meta_do_mes copia da última). Sem meta hoje: com a
+    gamificação desligada cria a do mês já com o valor; ligada, a meta é a do programa do PC (recusa e explica).
+    Metas de meses que já passaram nunca mudam.
+    """
+    hoje = hoje or date.today()
+    v = _valor(texto, 'Valor da meta')
+    if v is None or v == 0:
+        raise ErroFolha("Digite o valor da meta de faturamento do mês (ex.: 300.000,00).")
+    if v < META_MES_MINIMA:
+        raise ErroFolha(f"{_reais(v)} é muito pouco para a meta do mês. Digite o valor inteiro, com os milhares "
+                        "(ex.: 300.000 para 300 mil).")
+    gamificacao = database.gamificacao_ativa()
+    quem = str((usuario or {}).get('nome') or '?')[:150]
+    with _trava_meta_mes:                  # o robô das 00:05 e os lançamentos não criam a meta do mês no meio disto
+        conn = _conexao()
+        try:
+            metas = _metas_cadastradas(conn.cursor())
+        finally:
+            conn.close()
+        ids_antes = {m['id'] for m in metas}
+        criada = None
+        if not _meta_da_tv(metas, hoje):
+            if gamificacao:
+                raise ErroFolha("Nenhuma meta cobre hoje. Com a Gamificação ligada, a meta do mês é cadastrada no "
+                                "programa do PC (aba Metas).")
+            criada = _criar_meta_do_mes(hoje, hoje, valor_digitado=v)   # ou devolve a que já cobre o dia
+        conn = _conexao()
+        try:
+            cur = conn.cursor()
+            metas = _metas_cadastradas(cur)
+            alvo = _meta_da_tv(metas, hoje) or next((m for m in metas if criada and m['id'] == criada[0]), None)
+            if not alvo:
+                raise ErroFolha("Não achei a meta do mês depois de criar. Atualize a página e tente de novo.")
+            antes = None if alvo['id'] not in ids_antes else alvo['valor']          # None = nasceu agora
+            proximas = [m for m in metas if m['id'] != alvo['id'] and m['inicio'] and m['inicio'] > hoje]
+            for m in [alvo] + proximas:
+                cur.execute("UPDATE MetasPrincipais SET ValorMetaTotal = ? WHERE MetaPrincipalID = ?", float(v), m['id'])
+            conn.commit()
+        finally:
+            conn.close()
+    logger.info(f"[GESTÃO] {quem}: meta de faturamento do mês {alvo['nome']} (ID {alvo['id']}): "
+                + (f"criada com R$ {v}" if antes is None else f"R$ {antes} -> R$ {v}")
+                + (f" (e {len(proximas)} meta(s) dos próximos meses: "
+                   + ", ".join(f"ID {m['id']} R$ {m['valor']}" for m in proximas) + ")" if proximas else "") + ".")
+    partes = [f"🎯 Meta de faturamento de {nome_mes(hoje.year, hoje.month)} ({alvo['nome']}): {_reais(v)}"
+              + (f" (antes {_reais(antes)})." if antes is not None else " (criada agora).")]
+    if proximas:
+        partes.append(f"Também mudei {len(proximas)} meta(s) de meses seguintes que já estavam cadastradas.")
+    if not gamificacao:
+        partes.append("Os próximos meses já começam com este valor.")
+    return {'meta_faturamento': meta_faturamento_hoje(hoje), 'antes': _num(antes), 'valor': _num(v),
+            'proximas': len(proximas), 'mensagem': " ".join(partes)}
 
 
 def consultar_faturamento(data_txt, hoje=None):
@@ -1798,7 +1899,16 @@ def painel(mes=None, periodo='90', hoje=None, http=None):
             'acumulado': _acumulado_json(a_mes), 'anterior': anterior, 'motivos_atipico': MOTIVOS_ATIPICO,
             'faixas': faixas(hist, hoje), 'proximos': proximos(lista, hoje),
             'folhas': lista_folhas, 'tem_folha': bool(folhas),
-            'folha_do_mes': _num(folhas.get((ano, m)))}
+            'folha_do_mes': _num(folhas.get((ano, m))), 'meta_faturamento': _meta_faturamento_seguro(hoje)}
+
+
+def _meta_faturamento_seguro(hoje):
+    """[META DO MÊS] erro ao ler as metas não derruba a tela da Folha (o ⚙️ avisa)."""
+    try:
+        return meta_faturamento_hoje(hoje)
+    except Exception as e:
+        logger.warning(f"Folha × Faturamento: não consegui ler a meta do mês para o ⚙️: {e}")
+        return None
 
 
 def resumo(hoje=None, http=None):
