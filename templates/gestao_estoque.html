@@ -10,7 +10,6 @@
   .barra input[type=search] { flex: 1 1 240px; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
   .barra select { max-width: 260px; }
   .acoes { display: inline-flex; gap: 8px; flex-wrap: wrap; }
-  .nota-pc { font-size: 12px; color: var(--suave); }
   .total { font-size: 13px; color: var(--suave); }
   .total b { color: var(--texto); }
   .total button { border: 0; background: none; color: var(--verde-esc); font-weight: 700; padding: 0; text-decoration: underline; font-size: 13px; }
@@ -537,27 +536,78 @@
     .lc-qtd-lin { grid-template-columns: minmax(0, 1fr); }
     .lc-qtd-lin .btn { justify-content: center; }
   }
-  /* as 9 abas numa linha só no computador: o nome curto até 1339 px (Fornecedores inteiro a partir de 1100 px) */
+  /* as 10 abas numa linha só no computador a partir de 1120 px: o nome curto até 1539 px (Fornecedores inteiro a partir de
+     1240 px); de 701 a 1119 px, duas linhas de 5. Folga de uns 40 px em cada faixa (a fonte do Windows é um pouco mais larga) */
   @media (min-width: 701px) {
     .abas { flex-wrap: wrap; }
     .abas button { white-space: nowrap; }
     .cq-sub .curto { display: none; }
   }
-  @media (max-width: 1339px) { .abas .longo { display: none; } }
-  @media (min-width: 1340px) { .abas .curto { display: none; } }
-  @media (min-width: 1100px) and (max-width: 1339px) { .abas .lg2.longo { display: inline; } .abas .lg2.curto { display: none; } }
-  @media (min-width: 701px) and (max-width: 1059px) { .abas button { padding: 6px 8px; } }
-  @media (min-width: 701px) and (max-width: 989px) {
+  @media (max-width: 1539px) { .abas .longo { display: none; } }
+  @media (min-width: 1540px) { .abas .curto { display: none; } }
+  @media (min-width: 1240px) and (max-width: 1539px) { .abas .lg2.longo { display: inline; } .abas .lg2.curto { display: none; } }
+  @media (min-width: 701px) and (max-width: 1239px) { .abas button { padding: 6px 8px; } }
+  @media (min-width: 701px) and (max-width: 1119px) {
     .abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
     .abas button { overflow: hidden; text-overflow: ellipsis; }
   }
   @media (max-width: 360px) { .abas button { padding: 6px 1px; font-size: 12.5px; } }
   @media (max-width: 335px) { .abas button { font-size: 11.5px; } }
+  /* a 10ª aba (⚙️ Administração) no celular: a linha de baixo inteira, com o nome todo */
+  @media (max-width: 700px) {
+    .abas #aba-admin { grid-column: 1 / -1; }
+    .abas #aba-admin .longo { display: inline; } .abas #aba-admin .curto { display: none; }
+  }
+
+  /* ⚙️ administração (a aba 6 do programa do PC): notas à esquerda, contagens à direita; no celular, uma de cada vez */
+  .adm-sub { display: none; }
+  .adm-topo { display: grid; gap: 6px; }
+  .adm-alerta { background: #FFF4E5; color: #6d3510; border: 1px solid #F3C58C; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .adm-alerta .sm { display: block; margin-top: 3px; color: #7a5a3a; }
+  .adm-resultado { background: #E8F5E9; color: #1B5E20; border-radius: 10px; padding: 7px 12px; font-weight: 700; font-size: 14px; }
+  .adm-resultado.parcial { background: #FFF1C2; color: #5B4A00; }
+  .adm-paineis { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .adm-painel { display: grid; gap: 7px; min-width: 0; }
+  .adm-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .adm-cab > b { font-size: 15px; }
+  .adm-painel input[type=search] { width: 100%; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
+  .adm-sel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 34px; }
+  .adm-sel .n { font-size: 13px; color: var(--suave); }
+  .adm-sel .n.tem { color: var(--texto); font-weight: 700; }
+  .adm-sel .adm-excluir { margin-left: auto; }
+  .btn.adm-forte:not(:disabled) { background: #C62828; color: #fff; border-color: #C62828; }
+  .btn.adm-forte:not(:disabled):hover { background: #A61F1F; }
+  .adm-painel .grade-cat .nome { min-width: 140px; }
+  .adm-painel .grade-cat tr.sel td { background: #FDECEA; }
+  .adm-painel .cartao.sel { border-color: #E57373; background: #FDECEA; }
+  .chip.manual { background: #FFF1C2; color: #5B4A00; }
+  /* a janela de confirmação */
+  .adm-jl { list-style: none; margin: 8px 0; padding: 0; max-height: 240px; overflow: auto; border: 1px solid var(--linha); border-radius: 10px; }
+  .adm-jl li { padding: 6px 10px; border-bottom: 1px solid var(--linha2); font-size: 13.5px; overflow-wrap: anywhere; }
+  .adm-jl li:last-child { border-bottom: 0; }
+  .adm-aviso { background: #FFEBEE; color: #8E0000; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-weight: 600; font-size: 14px; }
+  .adm-info { background: #E8F1FB; color: #0b3d75; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+  .adm-mudou { background: #FFF1C2; color: #5B4A00; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-weight: 700; font-size: 14px; }
+  .adm-entendo { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 12px 0 8px; font-size: 15px; cursor: pointer; }
+  .adm-entendo input { width: 20px; height: 20px; flex: none; }
+  .adm-j-bts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  @media (max-width: 899px) {
+    .adm-sub { display: inline-flex; }
+    .adm-paineis { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .adm-sub { width: 100%; } .adm-sub button { flex: 1; }
+    #barra-adm .acoes { grid-template-columns: 1fr 1fr 1fr; }
+    .adm-j-bts .btn { flex: 1 1 auto; justify-content: center; }
+    /* a linha "N marcadas · Excluir" fica no topo enquanto rola a lista */
+    .adm-sel { position: sticky; top: 0; z-index: 6; background: var(--fundo, #F3F5F4); padding: 6px 0; margin: -6px 0; flex-wrap: nowrap; }
+    .adm-sel .btn .txt { display: none; } .adm-sel .btn .curto { display: inline; }
+  }
 {% endblock %}
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem, contagens, sugestão de compra, consultas ou cadastro na franquia">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem, contagens, sugestão de compra, consultas, cadastro na franquia ou administração">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
         <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
@@ -567,8 +617,8 @@
         <button role="tab" data-aba="sugestao" id="aba-sugestao">🛒 <span class="longo">Sugestão de compra</span><span class="curto">Sugestão</span></button>
         <button role="tab" data-aba="consultas" id="aba-consultas">🔎 Consultas</button>
         <button role="tab" data-aba="franquia" id="aba-franquia">🏷️ <span class="longo">Cadastro Franquia</span><span class="curto">Franquia</span></button>
+        <button role="tab" data-aba="admin" id="aba-admin">⚙️ <span class="longo">Administração</span><span class="curto">Admin.</span></button>
       </span>
-      <span class="nota-pc">A administração (excluir notas e contagens, backup) continua no programa do PC (vem na próxima etapa).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -683,6 +733,17 @@
       <span class="acoes">
         <button class="btn" id="fr-markups" title="O markup que já vem preenchido para os produtos de cada categoria">⚙️ <span class="txt">Markup por categoria</span><span class="curto">Markup padrão</span></button>
         <button class="btn" id="fr-codigos" title="Lê os XMLs guardados e pega o código de barras da UNIDADE dos produtos comprados em caixa">🔎 <span class="txt">Códigos de barras das notas antigas</span><span class="curto">Códigos antigos</span></button>
+      </span>
+    </div>
+    <div class="linha" id="barra-adm" hidden>
+      <span class="cq-sub adm-sub" role="tablist" aria-label="Notas fiscais ou contagens">
+        <button type="button" role="tab" data-admsub="n">🧾 Notas fiscais</button>
+        <button type="button" role="tab" data-admsub="c">📝 Contagens</button>
+      </span>
+      <span class="acoes">
+        <button class="btn" id="adm-backup" title="Baixa uma cópia de todas as tabelas do estoque em Excel (uma aba por tabela)">💾 <span class="txt">Backup do estoque (Excel)</span><span class="curto">Backup</span></button>
+        <button class="btn" id="adm-auditoria" title="Abre os 🔗 Vínculos só com os cadastros que precisam de atenção (duplicados, fator ou custo suspeito, sem produto)">🔍 <span class="txt">Auditoria de cadastros</span><span class="curto">Auditoria</span></button>
+        <button class="btn" id="adm-atualizar" title="Lê as duas listas de novo">🔄 <span class="txt">Atualizar</span><span class="curto">Atualizar</span></button>
       </span>
     </div>
   </div>
@@ -852,6 +913,37 @@
     </div>
     <div class="sm fr-rodape">Custo = preço da nota por unidade (com impostos e frete, sem royalties). Preço de venda = custo × markup, arredondado para cima terminando em ,90.<span class="so-pc"> Ctrl+A seleciona tudo; Ctrl/Shift + clique escolhe vários.</span><span class="so-cel"> Toque no produto para editar; marque ☑ vários para usar os botões de cima.</span></div>
   </main>
+  <main class="area" id="area-adm" hidden>
+    <div class="adm-topo">
+      <div class="adm-alerta">⚠️ <b>Área de gestão de dados: excluir não tem volta.</b> Marque (✔) as notas ou as contagens e clique em 🗑️ Excluir: antes de apagar, o sistema mostra tudo o que vai sair e pede para confirmar de novo. Quer guardar uma cópia antes? Use 💾 Backup do estoque.
+        <span class="sm">☢️ "Apagar tudo e recomeçar o estoque" não existe aqui, de propósito: continua só no programa do PC (aba 6. Administração / Reset), que faz um backup antes de apagar.</span></div>
+      <div class="adm-resultado" id="adm-resultado" role="status" hidden></div>
+    </div>
+    <div class="adm-paineis">
+      <section class="adm-painel" id="adm-p-n" aria-label="Notas fiscais importadas">
+        <div class="adm-cab"><b>🧾 Notas fiscais importadas</b><span class="total" id="adm-total-n">Carregando…</span></div>
+        <input type="search" id="adm-busca-n" placeholder="🔎 Buscar: número, fornecedor, CNPJ, data ou valor" aria-label="Buscar nota fiscal" autocomplete="off">
+        <div class="adm-sel">
+          <span class="n" id="adm-sel-n">Nenhuma nota marcada</span>
+          <button class="btn" type="button" id="adm-limpar-n" hidden title="Desmarcar todas (Esc)" aria-label="Desmarcar todas">✕ <span class="txt">Desmarcar</span></button>
+          <button class="btn perigo adm-forte adm-excluir" type="button" id="adm-excluir-n" disabled>🗑️ <span class="txt">Excluir as notas marcadas</span><span class="curto">Excluir</span></button>
+        </div>
+        <div class="grade-cat" id="grade-adm-n"></div>
+        <div class="cartoes" id="cartoes-adm-n"></div>
+      </section>
+      <section class="adm-painel" id="adm-p-c" aria-label="Contagens de estoque">
+        <div class="adm-cab"><b>📝 Contagens de estoque</b><span class="total" id="adm-total-c">Carregando…</span></div>
+        <input type="search" id="adm-busca-c" placeholder="🔎 Buscar: nome, responsável, data ou ID" aria-label="Buscar contagem" autocomplete="off">
+        <div class="adm-sel">
+          <span class="n" id="adm-sel-c">Nenhuma contagem marcada</span>
+          <button class="btn" type="button" id="adm-limpar-c" hidden title="Desmarcar todas (Esc)" aria-label="Desmarcar todas">✕ <span class="txt">Desmarcar</span></button>
+          <button class="btn perigo adm-forte adm-excluir" type="button" id="adm-excluir-c" disabled>🗑️ <span class="txt">Excluir as contagens marcadas</span><span class="curto">Excluir</span></button>
+        </div>
+        <div class="grade-cat" id="grade-adm-c"></div>
+        <div class="cartoes" id="cartoes-adm-c"></div>
+      </section>
+    </div>
+  </main>
   <datalist id="lista-unidades"></datalist>
 {% endblock %}
 {% block script %}
@@ -906,7 +998,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens', 'sugestao', 'consultas', 'franquia'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens', 'sugestao', 'consultas', 'franquia', 'admin'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -922,6 +1014,7 @@ function trocarAba(aba, semGravar) {
   $('#barra-sug').hidden = $('#barra-sug-f').hidden = $('#area-sug').hidden = E.aba !== 'sugestao';
   $('#barra-cq').hidden = $('#area-cq').hidden = E.aba !== 'consultas';
   $('#barra-fr').hidden = $('#area-fr').hidden = E.aba !== 'franquia';
+  $('#barra-adm').hidden = $('#area-adm').hidden = E.aba !== 'admin';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
     const u = new URL(location.href); u.searchParams.set('aba', E.aba); history.replaceState(null, '', u);
@@ -935,6 +1028,7 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'sugestao') sgAbrir();
   if (E.aba === 'consultas') cqAbrir();
   if (E.aba === 'franquia') frAbrir();
+  if (E.aba === 'admin') adAbrir();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -971,6 +1065,7 @@ function aoEscape() {
   if (E.aba === 'sugestao') return sgEscape();
   if (E.aba === 'consultas') return cqEscape();
   if (E.aba === 'franquia') return frEscape();
+  if (E.aba === 'admin') return adEscape();
   if (E.sel.size) { E.sel.clear(); desenharLista(); }
 }
 
@@ -1056,7 +1151,7 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont'), $('#grade-sug'), $('#grade-fr')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont'), $('#grade-sug'), $('#grade-fr'), $('#grade-adm-n'), $('#grade-adm-c')]) {
     if (!el.offsetParent) continue;
     // a sugestão tem o "🧮 Como calculei" embaixo da tabela; a franquia, o editor do produto e os botões
     const abaixo = el.id === 'grade-sug' ? sgAbaixo() : el.id === 'grade-fr' ? frAbaixo() : 0;
@@ -1103,6 +1198,7 @@ CELULAR.addEventListener('change', () => {
   if (SG.buf && SG.buf.d && $('#bf-tabela')) sgDesenharBuffet();
   if (CQ.iniciado) cqRedesenhar();
   if (FR.iniciado) frTrocouTela();
+  if (AD.iniciado) adDesenhar();
 });
 
 // cliques na lista (tabela e cartões)
@@ -5909,6 +6005,8 @@ function sgMotivo(url) {
   if (/^\/produtos\/(nomes|duplicados)$/.test(u)) return null;
   if (u.startsWith('/produtos') || u.startsWith('/categorias')) return 'o catálogo mudou';
   if (u.startsWith('/fornecedores')) return 'um fornecedor mudou';
+  if (u.startsWith('/admin/notas/excluir')) return 'notas foram excluídas';
+  if (u.startsWith('/admin/contagens/excluir')) return 'uma contagem foi excluída';
   return null;
 }
 // (a api() da página base: depois de cada gravação que deu certo, vê se a sugestão ficou "de antes")
@@ -6337,7 +6435,7 @@ const API_Q = `${API_E}/consultas`;
 const CQ = {
   iniciado: false, sub: 'produto', prods: null, pCarga: null, pEm: 0, busca: '', achados: [], pid: null, pd: null, pSeq: 0,
   periodo: '365', hSel: null, notas: null, nCarga: null, nEm: 0, nBusca: '', nPeriodo: 'tudo', nLimite: 300, visNotas: [],
-  nid: null, nd: null, nSeq: 0, iSel: null, cat: null, destacar: null, ordem: {hist: null, notas: null, itens: null},
+  nid: null, nd: null, nSeq: 0, iSel: null, cat: null, destacar: null, ordem: {hist: null, notas: null, itens: null}, pdVelho: false,
 };
 const CQ_PASSO = 300;                     // notas na tabela de cada vez (anos de notas são milhares)
 const CQ_FRESCO = 15000;                  // ao abrir a aba, lê de novo se a lista tem mais de 15 s (como o programa)
@@ -6413,6 +6511,7 @@ function cqAbrir() {
   cqMostrarSub();
   if (!CQ.prods || Date.now() - CQ.pEm > CQ_FRESCO) cqCarregarProdutos();
   if (CQ.sub === 'nota' && (!CQ.notas || Date.now() - CQ.nEm > CQ_FRESCO)) cqCarregarNotas();
+  if (CQ.pdVelho) { CQ.pdVelho = false; if (CQ.pid != null) cqCarregarProduto(); }   // ⚙️ notas excluídas: o histórico mudou
   if (CQ.sub === 'produto' && !CELULAR.matches && $('#fundo-modal').hidden && CQ.pid == null) $('#cq-busca').focus({preventScroll: true});
 }
 function cqMostrarSub() {
@@ -7405,5 +7504,357 @@ async function frAcompanharCodigos(id) {
   if (r && r.texto) alert(r.texto);
   else status('A leitura das notas antigas parou antes de terminar (o servidor reiniciou?). Clique de novo se precisar.', 'aviso');
   frCarregar();
+}
+// ================================================================== ⚙️ administração
+// A aba "6. Administração / Reset" do programa do PC: excluir notas fiscais e contagens (confirmação dupla: o servidor
+// manda o resumo do que vai sair, a pessoa marca "entendo" e só então exclui, com a assinatura do resumo) e o
+// 💾 backup do estoque em Excel. ☢️ Apagar tudo NÃO existe aqui, de propósito: continua só no programa do PC.
+const API_A = `${API_E}/admin`;
+function adNovaLista() { return {lista: null, em: 0, carga: null, deNovo: false, erro: null, sel: new Set(), busca: '', limite: 300, vis: [], ult: null, tBusca: null}; }
+const AD = {iniciado: false, sub: 'n', n: adNovaLista(), c: adNovaLista(), ocupado: false, baixando: 0, resultado: null};
+const AD_PASSO = 300;                     // linhas na lista de cada vez
+const AD_NOME = {n: ['nota', 'notas', 'Nenhuma nota marcada'], c: ['contagem', 'contagens', 'Nenhuma contagem marcada']};
+const AD_AVISO_BACKUP = '💾 Preparando o backup do estoque (todas as tabelas)… pode levar alguns segundos.';
+function adRota(t) { return `${API_A}/${t === 'n' ? 'notas' : 'contagens'}`; }
+function adPlural(n, um, varios) { return `${n} ${n === 1 ? um : varios}`; }
+
+function adAbrir() {
+  if (!AD.iniciado) {
+    AD.iniciado = true;
+    AD.sub = lerLocal('gb_estoque_adm', 'n') === 'c' ? 'c' : 'n';
+  }
+  for (const t of ['n', 'c']) if (!AD[t].lista || Date.now() - AD[t].em > CQ_FRESCO) adCarregar(t);   // como o programa: lê de novo
+  adDesenhar();
+}
+function adMostrarSub() {
+  document.querySelectorAll('[data-admsub]').forEach(b => {
+    const s = b.dataset.admsub === AD.sub;
+    b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false');
+  });
+  // no computador as duas listas lado a lado; no celular, uma de cada vez
+  $('#adm-p-n').hidden = CELULAR.matches && AD.sub !== 'n';
+  $('#adm-p-c').hidden = CELULAR.matches && AD.sub !== 'c';
+}
+document.querySelectorAll('[data-admsub]').forEach(b => b.onclick = () => {
+  AD.sub = b.dataset.admsub === 'c' ? 'c' : 'n';
+  gravarLocal('gb_estoque_adm', AD.sub);
+  adDesenhar();
+});
+function adDesenhar() {
+  adMostrarSub();
+  adMostrarResultado();
+  adDesenharLista('n'); adDesenharLista('c');
+}
+function adMostrarResultado() {
+  const el = $('#adm-resultado'), r = AD.resultado;
+  el.hidden = !r;
+  if (r) { el.textContent = r.texto; el.classList.toggle('parcial', !!r.parcial); }
+}
+
+// ---------------------------------------------- as listas
+function adCarregar(t) {
+  const P = AD[t];
+  if (P.carga) { P.deNovo = true; return P.carga; }
+  P.carga = (async () => {
+    try {
+      do {
+        P.deNovo = false;
+        const d = await api('GET', adRota(t));
+        const lista = t === 'n' ? d.notas : d.contagens;
+        for (const x of lista) x._b = adTextoBusca(t, x);
+        P.lista = lista; P.em = Date.now(); P.erro = null;
+        const ids = new Set(lista.map(x => x.id));
+        for (const id of [...P.sel]) if (!ids.has(id)) P.sel.delete(id);     // a que sumiu (outra pessoa excluiu) desmarca
+      } while (P.deNovo);
+    } catch (e) {
+      if (cqErroCarga(e)) return;
+      if (!P.lista) P.erro = e.message; else status(e.message, 'erro');
+    } finally { P.carga = null; }
+    if (AD.iniciado) adDesenharLista(t);
+  })();
+  return P.carga;
+}
+function adTextoBusca(t, x) {
+  if (t === 'n') return semAcento([x.id, x.nf, x.fornecedor, x.cnpj, x.data_br, x.valor, x.manual ? 'custo manual' : ''].join(' '));
+  return semAcento([x.id, dataCont(x.data), x.nome, x.responsavel || '', x.fechado ? `fechado ${x.fechado.valor_txt}` : ''].join(' '));
+}
+// a busca: sem acento, as palavras em qualquer ordem; o CNPJ com pontos e barra vale só pelos números
+function adVisiveis(t) {
+  const P = AD[t];
+  if (!P.lista) return [];
+  const palavras = semAcento(P.busca).split(/\s+/).filter(Boolean)
+    .map(p => /^[\d./-]+$/.test(p) && p.replace(/\D/g, '').length >= 11 ? p.replace(/\D/g, '') : p);
+  return palavras.length ? P.lista.filter(x => palavras.every(p => x._b.includes(p))) : P.lista;
+}
+function adDesenharLista(t) {
+  const P = AD[t], grade = $(`#grade-adm-${t}`), cartoes = $(`#cartoes-adm-${t}`), [, varios] = AD_NOME[t];
+  if (!P.lista) {
+    $(`#adm-total-${t}`).textContent = P.erro ? '' : 'Carregando…';
+    grade.innerHTML = cartoes.innerHTML = '';
+    if (P.erro) (CELULAR.matches ? cartoes : grade).innerHTML = `<div class="vazio">${esc(P.erro)}<br><br><button class="btn" type="button" data-admtentar="${t}">🔄 Tentar de novo</button></div>`;
+    adSelbar(t);
+    return;
+  }
+  const vis = adVisiveis(t), lista = vis.slice(0, P.limite);
+  P.vis = vis;
+  $(`#adm-total-${t}`).innerHTML = P.busca.trim() ? `<b>${vis.length}</b> de ${P.lista.length} ${varios}`
+    : `<b>${P.lista.length}</b> ${P.lista.length === 1 ? AD_NOME[t][0] : varios}`;
+  const vazio = `<div class="vazio">${P.lista.length ? 'Nada encontrado com essa busca.' : t === 'n' ? 'Nenhuma nota fiscal importada.' : 'Nenhuma contagem salva.'}</div>`;
+  const resto = vis.length - lista.length;
+  const mais = resto > 0 ? `<div class="vazio"><button class="btn" type="button" data-admmais="${t}">Mostrar mais ${Math.min(AD_PASSO, resto)} (faltam ${resto})</button></div>` : '';
+  if (CELULAR.matches) {
+    grade.innerHTML = '';
+    cartoes.innerHTML = (lista.length ? lista.map(x => adCartao(t, x)).join('') : vazio) + mais;
+  } else {
+    cartoes.innerHTML = '';
+    grade.innerHTML = adTabela(t, lista) + (lista.length ? '' : vazio) + mais;
+  }
+  adSelbar(t);
+  if (E.aba === 'admin') ajustarAltura();
+}
+const AD_CHIP_MANUAL = '<span class="chip manual" title="A nota do custo manual (cadastrado no Catálogo): excluindo, esses produtos ficam sem custo no Valor do Estoque">✍️ custo manual</span>';
+function adChipFechado(x) { return `<span class="chip forte" title="O valor do estoque desta contagem está fechado: excluindo, ele também é apagado">🔒 fechado ${esc(x.fechado.valor_txt)}</span>`; }
+function adChipDia(x) { return `<span class="chip" title="Mais de uma contagem neste dia">📋 ${x.no_dia} no dia</span>`; }
+function adItens(n) { return adPlural(n, 'item', 'itens'); }
+function adTabela(t, lista) {
+  const P = AD[t], todos = lista.length > 0 && lista.every(x => P.sel.has(x.id));
+  const ckTodos = `<th class="ck"><input type="checkbox" data-admtodos="${t}" aria-label="Marcar todas as exibidas"${todos ? ' checked' : ''}></th>`;
+  const ck = (x, rotulo) => `<td class="ck"><input type="checkbox" data-admck="${t}" data-id="${x.id}" aria-label="Marcar ${esc(rotulo)}"${P.sel.has(x.id) ? ' checked' : ''}></td>`;
+  const tr = x => `<tr data-adm="${t}" data-id="${x.id}" tabindex="0" class="${P.sel.has(x.id) ? 'sel' : ''}">`;
+  if (t === 'n') {
+    return `<table><thead><tr>${ckTodos}<th class="num">ID</th><th>Número</th><th>Fornecedor</th><th>Data</th><th class="num">Valor</th><th class="num">Itens</th></tr></thead><tbody>` +
+      lista.map(x => `${tr(x)}${ck(x, `a nota ${x.nf} de ${x.fornecedor}`)}<td class="num id">${x.id}</td><td>${esc(x.nf)}</td>
+        <td class="nome">${esc(x.fornecedor)}${x.manual ? ' ' + AD_CHIP_MANUAL : ''}</td><td>${esc(x.data_br)}</td>
+        <td class="num">${esc(x.valor)}</td><td class="num">${x.itens}</td></tr>`).join('') + '</tbody></table>';
+  }
+  return `<table><thead><tr>${ckTodos}<th class="num">ID</th><th>Data</th><th>Nome / Ref.</th><th>Responsável</th><th class="num">Itens</th></tr></thead><tbody>` +
+    lista.map(x => `${tr(x)}${ck(x, `a contagem ${x.nome} de ${dataCont(x.data)}`)}<td class="num id">${x.id}</td>
+      <td>${esc(dataCont(x.data))}${x.no_dia > 1 ? ' ' + adChipDia(x) : ''}</td>
+      <td class="nome">${esc(x.nome)}${x.fechado ? ' ' + adChipFechado(x) : ''}</td><td>${esc(x.responsavel || '—')}</td>
+      <td class="num">${x.itens}${x.avulsos ? ` <span class="sm" title="Itens contados sem produto do catálogo">+${x.avulsos} avulso${x.avulsos === 1 ? '' : 's'}</span>` : ''}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+function adCartao(t, x) {
+  const s = AD[t].sel.has(x.id);
+  const rotulo = t === 'n' ? `a nota ${x.nf} de ${x.fornecedor}` : `a contagem ${x.nome} de ${dataCont(x.data)}`;
+  const topo = `<div class="cartao${s ? ' sel' : ''}" data-adm="${t}" data-id="${x.id}" tabindex="0">
+    <label class="ck"><input type="checkbox" data-admck="${t}" data-id="${x.id}" aria-label="Marcar ${esc(rotulo)}"${s ? ' checked' : ''}></label>`;
+  if (t === 'n') {
+    return `${topo}<div class="corpo"><div class="t"><b>NF ${esc(x.nf)} · ${esc(x.fornecedor)}</b><span class="sm">#${x.id}</span></div>
+      <div class="l">${esc(x.data_br)} · ${esc(x.valor)} · ${adItens(x.itens)}</div>${x.manual ? `<div class="l">${AD_CHIP_MANUAL}</div>` : ''}</div></div>`;
+  }
+  const chips = (x.fechado ? adChipFechado(x) : '') + (x.no_dia > 1 ? adChipDia(x) : '');
+  return `${topo}<div class="corpo"><div class="t"><b>${esc(x.nome)}</b><span class="sm">#${x.id}</span></div>
+    <div class="l">${esc(dataCont(x.data))} · ${esc(x.responsavel || 'sem responsável')} · ${adItens(x.itens)}${x.avulsos ? ` + ${x.avulsos} avulso${x.avulsos === 1 ? '' : 's'}` : ''}</div>
+    ${chips ? `<div class="l">${chips}</div>` : ''}</div></div>`;
+}
+function adSelbar(t) {
+  const n = AD[t].sel.size, [um, varios, nenhuma] = AD_NOME[t], el = $(`#adm-sel-${t}`);
+  el.textContent = n ? `${n} ${n === 1 ? um + ' marcada' : varios + ' marcadas'}` : nenhuma;
+  el.classList.toggle('tem', n > 0);
+  $(`#adm-limpar-${t}`).hidden = !n;
+  const b = $(`#adm-excluir-${t}`);
+  b.disabled = !n || AD.ocupado;
+  const longo = n === 1 ? `Excluir a ${um} marcada` : n ? `Excluir as ${n} ${varios} marcadas` : `Excluir as ${varios} marcadas`;
+  b.innerHTML = `🗑️ <span class="txt">${longo}</span><span class="curto">Excluir${n ? ' ' + n : ''}</span>`;   // no celular: "🗑️ Excluir 2"
+}
+function adFocar(seletor) {
+  const el = document.querySelector(`#area-adm ${seletor}`);
+  if (el) el.focus({preventScroll: true});
+}
+// clique na linha (ou no cartão) marca e desmarca; Shift + clique marca (ou desmarca) do último até este
+function adClique(ev) {
+  const todos = ev.target.closest('[data-admtodos]');
+  if (todos) {
+    const t = todos.dataset.admtodos, P = AD[t], lista = P.vis.slice(0, P.limite);
+    if (todos.checked) lista.forEach(x => P.sel.add(x.id)); else lista.forEach(x => P.sel.delete(x.id));
+    adDesenharLista(t); return adFocar(`[data-admtodos="${t}"]`);
+  }
+  const mais = ev.target.closest('[data-admmais]');
+  if (mais) { AD[mais.dataset.admmais].limite += AD_PASSO; return adDesenharLista(mais.dataset.admmais); }
+  const tentar = ev.target.closest('[data-admtentar]');
+  if (tentar) { AD[tentar.dataset.admtentar].erro = null; adDesenharLista(tentar.dataset.admtentar); return adCarregar(tentar.dataset.admtentar); }
+  const linha = ev.target.closest('[data-adm]');
+  if (!linha) return;
+  const ck = ev.target.closest('[data-admck]');
+  if (!ck && ev.target.closest('label.ck')) return;      // o clique no quadradinho do cartão chega de novo, no próprio quadradinho
+  const t = linha.dataset.adm, id = +linha.dataset.id, P = AD[t];
+  const marcar = ck ? ck.checked : !P.sel.has(id);
+  const ids = P.vis.slice(0, P.limite).map(x => x.id);
+  const a = ev.shiftKey && P.ult != null ? ids.indexOf(P.ult) : -1, b = ids.indexOf(id);
+  if (a >= 0 && b >= 0) ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => marcar ? P.sel.add(x) : P.sel.delete(x));
+  else if (marcar) P.sel.add(id); else P.sel.delete(id);
+  P.ult = id;
+  adDesenharLista(t);
+  adFocar(ck ? `[data-admck="${t}"][data-id="${id}"]` : `[data-adm="${t}"][data-id="${id}"]`);
+}
+function adTecla(ev) {
+  if ((ev.key !== 'Enter' && ev.key !== ' ') || !ev.target.matches('[data-adm]')) return;
+  ev.preventDefault();
+  ev.target.click();
+}
+for (const t of ['n', 'c']) {
+  for (const el of [$(`#grade-adm-${t}`), $(`#cartoes-adm-${t}`)]) { el.addEventListener('click', adClique); el.addEventListener('keydown', adTecla); }
+  $(`#adm-busca-${t}`).addEventListener('input', () => {
+    const P = AD[t];
+    clearTimeout(P.tBusca);
+    P.tBusca = setTimeout(() => {
+      P.busca = $(`#adm-busca-${t}`).value; P.limite = AD_PASSO;
+      const vis = new Set(adVisiveis(t).map(x => x.id));
+      for (const id of [...P.sel]) if (!vis.has(id)) P.sel.delete(id);     // só fica marcado o que aparece na lista
+      adDesenharLista(t);
+    }, 120);
+  });
+  $(`#adm-limpar-${t}`).onclick = () => { AD[t].sel.clear(); adDesenharLista(t); };
+  $(`#adm-excluir-${t}`).onclick = () => adConferir(t);
+}
+function adEscape() {
+  let mudou = false;
+  for (const t of ['n', 'c']) if (AD[t].sel.size) { AD[t].sel.clear(); mudou = true; }
+  if (mudou) { adDesenharLista('n'); adDesenharLista('c'); }
+}
+$('#adm-backup').onclick = () => adBackup($('#adm-backup'));
+// 💾 enquanto o backup baixa, o 🗑️ Excluir da confirmação fica desligado: a cópia "antes de excluir" chega antes
+async function adBackup(botao) {
+  if (botao.disabled) return;
+  AD.baixando++; adLigarExcluir();
+  try { await baixar(`${API_A}/backup.xlsx`, botao, AD_AVISO_BACKUP); }
+  finally { AD.baixando--; adLigarExcluir(); }
+}
+function adLigarExcluir() {
+  const b = $('#adj-excluir'), ok = $('#adj-ok');
+  if (b && ok && !AD.ocupado) b.disabled = !ok.checked || AD.baixando > 0;
+}
+$('#adm-atualizar').onclick = () => { adCarregar('n'); adCarregar('c'); };
+// 🔍 a "Auditoria Completa de Produtos" do programa: os 🔗 Vínculos só com os que precisam de atenção
+$('#adm-auditoria').onclick = () => {
+  clearTimeout(E._tvBusca);
+  E.vProduto = null; E.vBusca = ''; E.vForn = ''; E.vMostrar = 'qualquer'; E.vVoltar = null;
+  $('#busca-vinc').value = '';
+  trocarAba('vinculos');
+  if (E.vinc) { montarFiltrosVinc(); desenharVinculos(); }
+};
+
+// ---------------------------------------------- excluir (confirmação dupla)
+function adTravar(sim) { AD.ocupado = sim; adSelbar('n'); adSelbar('c'); }
+// 1ª confirmação: o servidor lê as marcadas do banco AGORA e manda o resumo com os avisos
+async function adConferir(t) {
+  const P = AD[t], ids = [...P.sel], [, varios] = AD_NOME[t];
+  if (!ids.length || AD.ocupado) return;
+  const marca = marcaJanela();
+  adTravar(true);
+  let r;
+  try { r = await api('POST', `${adRota(t)}/conferir`, {ids}); }
+  catch (e) {
+    if (e.status !== 401 && e.status !== 403) falhou(e);
+    if (e.status === 400) adCarregar(t);
+    return;
+  } finally { adTravar(false); }
+  if (r.faltando.length) {                                   // outra pessoa excluiu alguma: a lista é lida de novo
+    for (const id of r.faltando) P.sel.delete(id);
+    adCarregar(t);
+  }
+  if (!r.ids.length) return status(`Nenhuma das ${varios} marcadas existe mais (já foram excluídas). A lista foi atualizada.`, 'aviso');
+  if (marcaJanela() !== marca || E.aba !== 'admin') return;    // abriu outra janela ou trocou de aba enquanto conferia
+  adJanela(t, r, null);
+}
+function adJanela(t, r, mudou) {
+  const n = r.ids.length, [um, varios] = AD_NOME[t], av = [];
+  if (mudou) av.push(`<div class="adm-mudou">⚠️ ${esc(mudou)}</div>`);
+  if (r.faltando.length) av.push(`<div class="adm-info">${r.faltando.length === 1 ? '1 das marcadas já tinha sido excluída e saiu da lista' : `${r.faltando.length} das marcadas já tinham sido excluídas e saíram da lista`} (ID ${r.faltando.join(', ')}).</div>`);
+  let itens, total = '';
+  if (t === 'n') {
+    av.push(`<div class="adm-aviso">Esta ação apagará o registro ${n === 1 ? 'da nota' : 'das notas'} e todo o histórico de entrada de estoque associado a ${n === 1 ? 'ela' : 'elas'}.</div>`);
+    if (r.manuais) {
+      const quem = r.manuais === n ? (n === 1 ? 'Esta nota é' : 'Todas são') : r.manuais === 1 ? '1 delas é' : `${r.manuais} delas são`;
+      av.push(`<div class="adm-aviso">⚠️ ${quem} o CUSTO MANUAL de produtos (cadastrado no Catálogo). Excluindo, esses produtos ficam SEM custo no Valor do Estoque.</div>`);
+    }
+    if (r.com_xml) av.push(`<div class="adm-info">📄 ${r.com_xml === 1 ? 'O XML de 1 nota volta' : `Os XMLs de ${r.com_xml} notas voltam`} para a lista "Notas baixadas da SEFAZ" (aba 🧾 Notas), para lançar de novo se precisar.</div>`);
+    itens = r.linhas.map(l => `<li><b>NF ${esc(l.nf)}</b> · ${esc(l.fornecedor)} · ${esc(l.data_br)} · ${esc(l.valor)} · ${adItens(l.itens)}${l.manual ? ' ' + AD_CHIP_MANUAL : ''} <span class="sm">(ID ${l.id})</span></li>`);
+    total = `<div class="sm">Total: <b>${esc(r.total_valor)}</b> · ${adItens(r.total_itens)} de estoque</div>`;
+  } else {
+    av.push(`<div class="adm-aviso">Esta ação apagará o registro histórico ${n === 1 ? 'dessa contagem' : 'dessas contagens'} de estoque.</div>`);
+    if (r.fechadas.length) av.push(`<div class="adm-aviso">🔒 ATENÇÃO: ${r.fechadas.map(f => `ID ${f.id} (${esc(f.valor_txt)})`).join(', ')} ${r.fechadas.length === 1 ? 'tem' : 'têm'} o VALOR DO ESTOQUE FECHADO. Esse valor também será APAGADO.<br>Se você já lançou esse valor em outro lugar (contabilidade, planilha), ele deixa de existir aqui.</div>`);
+    itens = r.linhas.map(l => `<li><b>${esc(l.nome)}</b> · ${esc(l.data_br)} · ${esc(l.responsavel || 'sem responsável')} · ${adItens(l.itens)}${l.avulsos ? ` + ${l.avulsos} avulso${l.avulsos === 1 ? '' : 's'}` : ''}${l.fechado ? ` <span class="chip forte">🔒 fechado ${esc(l.fechado)}</span>` : ''} <span class="sm">(ID ${l.id})</span></li>`);
+  }
+  const titulo = t === 'n' ? (n === 1 ? '1 nota fiscal' : `${n} notas fiscais`) : adPlural(n, 'contagem', 'contagens');
+  const botao = n === 1 ? `🗑️ Excluir a ${um}` : `🗑️ Excluir as ${n} ${varios}`;
+  janela(`<h3>🗑️ Excluir ${titulo}?</h3>${av.join('')}<ul class="adm-jl">${itens.join('')}</ul>${total}
+    <div class="adm-j-bts" style="justify-content:flex-start;margin-top:10px"><span class="sm">Quer guardar uma cópia antes?</span>
+      <button type="button" class="btn" id="adj-backup">💾 Baixar o backup do estoque</button></div>
+    <label class="adm-entendo"><input type="checkbox" id="adj-ok"> Entendo: excluir NÃO pode ser desfeito.</label>
+    <div class="adm-j-bts"><button type="button" class="btn adm-forte" id="adj-excluir" disabled>${botao}</button></div>`);
+  $('#adj-ok').onchange = adLigarExcluir;
+  $('#adj-backup').onclick = () => adBackup($('#adj-backup'));
+  $('#adj-excluir').onclick = () => adExcluir(t, r, botao);
+}
+// 2ª confirmação: exclui o que o resumo mostrou (se mudou no meio, nada é apagado e o resumo novo volta: 409)
+async function adExcluir(t, r, botao) {
+  const bt = $('#adj-excluir');
+  if (!bt || bt.disabled || AD.ocupado || AD.baixando > 0 || !$('#adj-ok').checked) return;
+  const marca = marcaJanela(), P = AD[t];
+  adTravar(true);
+  bt.disabled = true; bt.textContent = '⏳ Excluindo…';
+  let res;
+  try { res = await api('POST', `${adRota(t)}/excluir`, {ids: r.ids, assinatura: r.assinatura}); }
+  catch (e) {
+    adTravar(false);
+    const aqui = marcaJanela() === marca;
+    if (e.status === 409 && e.dados && Array.isArray(e.dados.ids)) {
+      P.sel = new Set(e.dados.ids);
+      adCarregar(t);
+      if (e.dados.ids.length && aqui) return adJanela(t, e.dados, e.message);
+      if (aqui) fecharModal();
+      return status(e.message, 'aviso');
+    }
+    // o servidor disse o que houve (nada foi apagado): a janela continua para tentar de novo
+    const claro = e.status === 401 || e.status === 403 || ((e.status === 400 || e.status === 503) && e.dados && typeof e.dados.erro === 'string');
+    if (!claro) {              // a conexão caiu ou deu erro no meio: parte pode ter sido excluída
+      if (aqui) fecharModal();
+      AD.resultado = {texto: `⚠️ Não deu para saber se a última exclusão terminou (${e.message}). Confira a lista antes de excluir de novo.`, parcial: true};
+      adMostrarResultado();
+      adAtualizarTudo(t, r.ids);
+      return alert(`Não deu para saber se a exclusão terminou (${e.message}).\n\nA lista foi lida de novo: confira o que ainda aparece antes de excluir de novo.`);
+    }
+    if (e.status !== 401 && e.status !== 403) falhou(e);
+    if (aqui && $('#adj-excluir')) { $('#adj-excluir').textContent = botao; adLigarExcluir(); }
+    return;
+  }
+  adTravar(false);
+  if (marcaJanela() === marca) fecharModal();
+  adDepoisDeExcluir(t, res);
+}
+function adDepoisDeExcluir(t, res) {
+  const P = AD[t];
+  for (const id of res.excluidas) P.sel.delete(id);
+  const falhas = res.parcial ? ` Não consegui excluir: ID ${res.falhas.join(', ')} (veja o log do servidor e tente de novo).` : '';
+  const amarelo = res.parcial || res.xml_falhou > 0;
+  AD.resultado = {texto: `${amarelo ? '⚠️' : '✅'} ${res.mensagem}${falhas}`, parcial: amarelo};
+  adMostrarResultado();
+  status(res.mensagem, amarelo ? 'aviso' : undefined);
+  adCarregar(t);
+  adAtualizarOutras(t, res.excluidas);                      // (a 🛒 Sugestão fica "de antes" pela api())
+  if (res.parcial) alert(AD.resultado.texto);
+}
+// as outras abas mostram de novo o que mudou
+function adAtualizarOutras(t, excluidas) {
+  if (E.dados) carregarCatalogo();                          // custo, última compra, última contagem
+  if (LC.iniciado && LC.d) lcCarregar();                    // custo e última contagem do lançamento
+  if (t === 'c' && E.cont) carregarContagens();
+  if (t === 'n') {
+    if (E.notas) carregarNotas();                           // o XML voltou para a lista
+    if (E.vinc) carregarVinculos();
+    if (E.forn) carregarFornecedores();
+    CQ.pEm = CQ.nEm = 0; CQ.pdVelho = true;                 // 🔎 Consultas: lê de novo ao abrir
+    if (CQ.nid != null && excluidas.includes(CQ.nid)) { CQ.nid = null; CQ.nd = null; if (CQ.iniciado) cqDesenharNota(); }
+    FR.em = 0;                                              // 🏷️ Franquia: o custo vem das notas
+  }
+}
+// sem resposta clara do servidor (a conexão caiu no meio): como se tivesse excluído, tudo é lido de novo
+function adAtualizarTudo(t, tentadas) {
+  adCarregar(t);
+  adAtualizarOutras(t, tentadas);
+  const motivo = sgMotivo(`${adRota(t)}/excluir`);
+  if (motivo) { sgMarcarVelha(motivo); if (motivo.includes('contagem')) SG.dadosVelhos = true; }
 }
 {% endblock %}

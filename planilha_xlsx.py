@@ -7,7 +7,8 @@ o servidor não precisa ter).
             'linhas': [['Leite', Decimal('12.5')], ...], 'negrito': {indice_da_linha, ...}}])  ->  bytes
 
 Tipos de coluna: 'texto', 'int', 'qtd' (até 3 casas), 'reais' (2 casas), 'custo' (4 casas). Vazio (None ou '') = célula
-vazia. Um texto numa coluna de número vira texto (ex.: '__________' para escrever à mão).
+vazia. Um texto numa coluna de número vira texto (ex.: '__________' para escrever à mão). O Enter e o Tab de um texto
+viram espaço (uma linha por célula), menos na aba com 'quebras': True (o backup do estoque).
 """
 import io
 import re
@@ -24,9 +25,12 @@ _ESTILO = {'titulo': 1, 'reais': 2, 'custo': 3, 'qtd': 4, 'int': 0, 'texto': 0,
 MAX_LINHAS = 100000
 
 
-def _limpo(texto):
+def _limpo(texto, quebras=False):
     t = str(texto)
-    t = t.replace('\r\n', ' ').replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
+    if quebras:             # (o backup do estoque) o texto como está no banco: o Enter continua Enter
+        t = t.replace('\r\n', '\n').replace('\r', '\n')
+    else:
+        t = t.replace('\r\n', ' ').replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
     return _INVALIDOS.sub('', t)[:32000]          # o Excel aceita até 32.767 letras numa célula
 
 
@@ -54,7 +58,7 @@ def _numero(valor):
     return texto if texto not in ('-0', '') else '0'
 
 
-def _celula(ref, valor, tipo, negrito):
+def _celula(ref, valor, tipo, negrito, quebras=False):
     if valor is None or valor == '':
         return ''
     estilo = _ESTILO[('n_' if negrito else '') + tipo] if tipo != 'titulo' else _ESTILO['titulo']
@@ -64,7 +68,7 @@ def _celula(ref, valor, tipo, negrito):
             return ''
         s = f' s="{estilo}"' if estilo else ''
         return f'<c r="{ref}"{s}><v>{num}</v></c>'
-    texto = _limpo(valor)
+    texto = _limpo(valor, quebras)
     if not texto:
         return ''
     estilo = _ESTILO['titulo'] if tipo == 'titulo' else (_ESTILO['n_texto'] if negrito else 0)
@@ -77,12 +81,13 @@ def _aba_xml(aba):
     colunas = aba['colunas']
     linhas = list(aba.get('linhas') or [])[:MAX_LINHAS]
     negrito = set(aba.get('negrito') or ())
+    quebras = bool(aba.get('quebras'))
     cols = ''.join(f'<col min="{i + 1}" max="{i + 1}" width="{max(4, min(80, int(c[2] if len(c) > 2 else 14)))}" customWidth="1"/>'
                    for i, c in enumerate(colunas))
     partes = ['<row r="1">' + ''.join(_celula(f'{_coluna(i)}1', c[0], 'titulo', False) for i, c in enumerate(colunas)) + '</row>']
     for n, linha in enumerate(linhas):
         r = n + 2
-        celulas = ''.join(_celula(f'{_coluna(i)}{r}', v, colunas[i][1] if i < len(colunas) else 'texto', n in negrito)
+        celulas = ''.join(_celula(f'{_coluna(i)}{r}', v, colunas[i][1] if i < len(colunas) else 'texto', n in negrito, quebras)
                           for i, v in enumerate(linha))
         partes.append(f'<row r="{r}">{celulas}</row>')
     painel = ('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" '

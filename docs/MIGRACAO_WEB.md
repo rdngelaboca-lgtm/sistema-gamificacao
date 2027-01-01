@@ -348,9 +348,49 @@ cima e cartões.
 ### 1.8 Administração
 | Função | Na Web | Status |
 |---|---|---|
-| Excluir notas / excluir contagens | Gestão › Administração (com confirmação dupla) | ⬜ |
-| Backup do estoque em Excel | Gestão › Administração (baixar) | ⬜ |
-| ☢️ Apagar tudo e recomeçar o estoque | **Decidir**: manter só no servidor (comando), não na Web | ⬜ |
+| Excluir notas / excluir contagens | Gestão › 📦 Estoque › ⚙️ Administração (com confirmação dupla) | 🧪 |
+| Backup do estoque em Excel | Gestão › 📦 Estoque › ⚙️ Administração (💾 baixar) | 🧪 |
+| 🔍 Auditoria de cadastros | o botão abre 🔗 Vínculos em "Precisa de atenção" (a auditoria está lá desde a etapa 3A) | 🧪 |
+| ☢️ Apagar tudo e recomeçar o estoque | **Só no programa do PC** (decidido: não existe na Web, de propósito) | — |
+
+**Como ficou na Web (etapa 7, 01/2027: Gestão › 📦 Estoque › ⚙️ Administração, só gestor).** A aba "6. Administração /
+Reset" do programa do PC, com as MESMAS funções do `database.py` (`excluir_nota_fiscal_entrada`,
+`excluir_contagem_estoque`, `exportar_tabelas_estoque`). No computador, as duas listas lado a lado (notas fiscais e
+contagens); no celular, uma de cada vez (abinhas 🧾 Notas fiscais / 📝 Contagens) em cartões, com a linha "marcadas ·
+Excluir" presa no alto enquanto rola.
+- **Marcar**: clique (ou toque) na linha, no quadradinho ou em "marcar todas" (as que aparecem na busca); Shift +
+  clique marca do último até ali; Esc desmarca. A busca (número, fornecedor, CNPJ, data, valor, "custo manual"; nas
+  contagens, nome, responsável, data ou ID) desmarca o que sumiu da lista: só sai o que está na tela. 300 de cada vez,
+  com "Mostrar mais".
+- **Confirmação dupla**: o 1º clique só confere e mostra tudo o que vai sair (a lista, o total em R$ e itens) com os
+  avisos do programa: ✍️ a nota do CUSTO MANUAL (o produto fica sem custo no Valor do Estoque), 📄 quantos XML voltam
+  para "Notas baixadas da SEFAZ" (só os que existem no servidor), 🔒 a contagem com o VALOR DO ESTOQUE FECHADO (o valor
+  também é apagado). O botão vermelho só liga depois de marcar "Entendo: excluir NÃO pode ser desfeito". Se algo
+  mudou entre conferir e excluir (outra pessoa excluiu, a nota ganhou itens, a contagem ganhou o valor fechado), nada
+  é apagado e a janela mostra o resumo novo para confirmar de novo. Sem conseguir conferir os valores fechados, nada
+  é apagado (o aviso do programa). No máximo 500 de uma vez; uma exclusão de cada vez no servidor. Enquanto o 💾 backup
+  baixa, o 🗑️ Excluir fica desligado, e a exclusão espera o backup terminar de ler o banco (a cópia "antes de excluir"
+  sai inteira).
+- **Depois de excluir**: a mensagem fica na tela ("2 de 2 nota(s) excluída(s) com sucesso..."); se o banco falhou numa
+  delas (até se a conexão cair no meio), a linha fica amarela e diz qual não saiu (ela continua marcada); se o XML de
+  uma nota não voltou para a lista, a linha também avisa. Se a resposta se perde no caminho, a tela diz que não dá para
+  saber se terminou e lê tudo de novo. Cada exclusão vai para o log. As outras abas leem de novo: 📋 Catálogo,
+  🧾 Notas (o XML aparece de novo para lançar), 🔗 Vínculos, 🏭 Fornecedores, 📝 Contagens, ✍️ Lançar; 🔎 Consultas e
+  🏷️ Franquia leem ao abrir; a 🛒 Sugestão fica marcada "de antes", como no programa.
+- **💾 Backup do estoque (Excel)**: a planilha com as tabelas como estão no banco, uma aba por tabela (as do backup que
+  o programa faz antes do ☢️ Apagar tudo, mais o 🏷️ Cadastro Franquia e as rotinas do app), e a aba "Resumo" com
+  quantas linhas cada uma tem. Também pela janela de confirmação, antes de excluir. Números continuam números, datas
+  em AAAA-MM-DD HH:MM:SS, texto com Enter continua com Enter. Tabela com mais de 100 mil linhas vai em várias abas. Se
+  uma tabela não abre, nenhum arquivo sai (nada de backup pela metade).
+- De propósito diferente do programa: a busca nas listas; a confirmação dupla com o resumo conferido no servidor (o
+  programa confiava na lista da tela); o backup é baixado no navegador e não fica gravado no servidor (as datas vão como
+  texto AAAA-MM-DD, o programa grava data do Excel); coluna com nome
+  de senha/token nunca vai para o backup (hoje nenhuma tabela do estoque tem; é uma rede de segurança); o ☢️ Apagar
+  tudo não existe na Web.
+- Código: `gestao_administracao.py` + `planilha_xlsx.py` + `templates/gestao_estoque.html`. Rotas (só gestor):
+  `GET /api/gestao/estoque/admin/{notas,contagens}`, `POST .../admin/{notas,contagens}/{conferir,excluir}`,
+  `GET .../admin/backup.xlsx`. Cada exclusão e cada backup vão para o log com o nome de quem fez. A trava e a
+  conferência valem para a Web (o servidor é um processo só); o programa do PC não passa por elas.
 
 ### 1.9 🏷️ Cadastro Franquia (no programa do PC desde 11/2026)
 | Função | Na Web | Status |
@@ -1266,7 +1306,7 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    Estoque → Sugestão/Buffet → Solicitações → Consultas → Administração.
    Ordem combinada em 12/2026 (depois do layout de computador do app = etapa 1 ✅): **2** Catálogo e Fornecedores (🧪 Gestão › 📦 Estoque) →
    **3** Notas e vínculos (🧪) → **4** Contagens e 💰 Valor do estoque (🧪) → **5** Sugestão de compra, 🍦 Buffet e pedido por
-   fornecedor (🧪) → **6** Consultas e 🏷️ Cadastro Franquia (🧪) → **7** Administração. As telas vão para a Gestão
+   fornecedor (🧪) → **6** Consultas e 🏷️ Cadastro Franquia (🧪) → **7** ⚙️ Administração (🧪). As telas vão para a Gestão
    (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
    lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
 5. **Painel do Gestor** (gamificação).

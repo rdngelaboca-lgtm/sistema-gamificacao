@@ -3293,6 +3293,66 @@ def api_gestao_estoque_franquia_codigos(usuario):
     return _franquia('codigos_estado', request.args.get('id'))
 
 
+# [ESTOQUE WEB] ⚙️ Gestão › Estoque › Administração (a aba "6. Administração / Reset" do programa do PC): excluir notas
+# e contagens (com confirmação dupla) e o 💾 backup do estoque em Excel. Só gestor. Regras no gestao_administracao.py.
+# O ☢️ Apagar tudo e recomeçar o estoque NÃO tem rota: continua só no programa do PC.
+try:
+    import gestao_administracao
+except Exception as _erro_import_admin:
+    gestao_administracao = None
+    logger.error(f"Gestão › Estoque › Administração DESLIGADA: não consegui carregar gestao_administracao.py "
+                 f"({_erro_import_admin})")
+
+_MSG_SEM_ADMIN = ("A Administração do estoque na Web não está instalada no servidor (falta gestao_administracao.py, "
+                  "gestao_contagens.py ou planilha_xlsx.py).")
+
+
+def _admin(nome_funcao, *args):
+    return _resposta_modulo(gestao_administracao, _MSG_SEM_ADMIN, nome_funcao, *args)
+
+
+@app.route('/api/gestao/estoque/admin/notas', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_notas(usuario):
+    return _admin('notas')
+
+
+@app.route('/api/gestao/estoque/admin/notas/conferir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_notas_conferir(usuario):
+    return _admin('conferir_notas', ler_json() or {})
+
+
+@app.route('/api/gestao/estoque/admin/notas/excluir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_notas_excluir(usuario):
+    return _admin('excluir_notas', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/admin/contagens', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_contagens(usuario):
+    return _admin('contagens')
+
+
+@app.route('/api/gestao/estoque/admin/contagens/conferir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_contagens_conferir(usuario):
+    return _admin('conferir_contagens', ler_json() or {})
+
+
+@app.route('/api/gestao/estoque/admin/contagens/excluir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_contagens_excluir(usuario):
+    return _admin('excluir_contagens', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/admin/backup.xlsx', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_admin_backup(usuario):
+    return _arquivo_modulo(gestao_administracao, _MSG_SEM_ADMIN, 'backup', usuario)
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery
