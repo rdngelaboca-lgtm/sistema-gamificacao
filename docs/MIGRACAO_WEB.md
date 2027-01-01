@@ -1403,6 +1403,7 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
     `/gestao/delivery`, `/gestao/avisos`.
   - Teste: `menu_todas.js` (as 12 telas no computador, no tablet e no celular: área acesa, tela marcada e à vista, sem
     alargar a página, topo numa linha só, sem erro de JS — 180 conferências).
+  - **Instalado (`.bak139`) e conferido pelo Rodrigo em 01/01/2027** ("Instalei e ficou bom").
 - Pela internet (fora da loja): liberado para a Gestão desde 10/2026, a pedido do Rodrigo — só gestor,
   com o login do app (nome + PIN, bloqueio após erros). Para fechar: `GESTAO_PELA_INTERNET = False` no config.py.
 - Login: o mesmo do app de compras (nome + PIN); só quem é gestor no app entra.
