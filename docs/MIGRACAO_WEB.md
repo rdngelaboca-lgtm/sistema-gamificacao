@@ -1263,6 +1263,13 @@ botão, custo, quem decidiu) e `AtendimentoIALicoes`.
 - ✅ Instalado e conferido em 01/01/2027 (`.bak140`): chave guardada pela página, Claude ligado em "Só sugerir" e a
   primeira sugestão apareceu na Central. Créditos: os de API do plano do Claude, vinculados no Console. Próximo passo:
   umas 2 semanas de placar (e as lições revisadas) antes de falar da etapa 2.
+- Regra da loja (01/2027): **a loja não faz mais entrega pelo WhatsApp**. Pedido para entregar vai para o 99Food ou o
+  iFood: o Claude pergunta se o cliente quer o link da loja e, se ele quiser, sugere o botão "Delivery (99Food e iFood)".
+  Retirada no balcão e as outras dúvidas seguem na Central. Foi feito só nas telas, sem mudar o código: os botões
+  "Endereço" e "Saiu para entrega" foram desligados (o Claude lê os botões ligados, e o "Endereço" ensinava a pedir o
+  endereço), a regra está no "O que o Claude sabe" e a mensagem automática do horário aponta para os apps. Os botões
+  iniciais do código (`BOTOES_INICIAIS`) ainda trazem os de entrega: só valem numa instalação nova. A etapa 2 (responder
+  sozinho) tem que respeitar essa regra.
 
 ### Novo (só na Web) — 🧊 Frente: checklist semanal dos freezers do atendimento (11/2026: Gestão › 🧊 Frente + app › Estoque)
 Para o produto que chega e fica esquecido na câmara fria (o repositor não repõe) e para os campeões nunca faltarem na frente.
