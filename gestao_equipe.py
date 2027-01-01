@@ -245,6 +245,12 @@ def salvar_fixo(funcionario_id, dados, usuario):
             raise
         except Exception as e:
             logger.exception(f"Erro ao cadastrar funcionário: {e}")
+            if not c['chat'] and re.search(r'UNIQUE|duplicate|\b2627\b|\b2601\b', str(e), re.I):
+                # [GAMIFICAÇÃO DESLIGADA] o PC sempre exigiu o Telegram: se o banco tiver o ID como "único", o 2º fixo
+                # sem Telegram é recusado (nada é gravado). Frase clara em vez do erro cru.
+                raise ErroEscala("O banco não aceitou mais um fixo sem o ID do Telegram (nele esse campo não pode se "
+                                 "repetir). Nada foi gravado. Preencha o ID do Telegram da pessoa ou peça para liberar "
+                                 "esse campo no banco.", 409)
             raise ErroEscala("Não foi possível cadastrar o funcionário no banco. Veja o log.", 500)
     try:
         database.atualizar_funcionario(funcionario_id, c['nome'], c['chat'], c['cargo'], c['horario'], c['folga'], verif,

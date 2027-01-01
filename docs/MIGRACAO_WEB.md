@@ -458,18 +458,22 @@ janela).
 >   agendamento criava; na TV a aba 📋 Operacional (tarefas, pódio, feed, resgates) e a barra de progresso (a TV abre
 >   no 🗺️ Mapa, com os 📅 Próximos Agendamentos em cima da escala); nos 👔 Fixos: 📋 Tarefas, 📢 Faltou hoje, 🔁
 >   Transferir, 🧹 Zerar pontos e "Notificar às" (as rotas respondem 409 "desligada"); os ⭐ pontos dos 📨 Comunicados e
->   do 🧭 Perfil (também dos antigos que tinham pontos).
+>   do 🧭 Perfil (também dos antigos que tinham pontos: quem lê ou responde com ela desligada fica com `SaldoOk = 0`, e
+>   o robô nunca põe esses pontos no saldo, nem se ela for ligada de novo).
 > - **Continua igual:** 📅 agendamentos (carrinho, festas de aniversário…: criar, editar, excluir, aviso no grupo do
 >   Telegram, WhatsApp de confirmação e pós-venda, lembretes do `agendador_lembretes`; excluir ainda solta a tarefa dos
 >   agendamentos antigos), tudo o que o sistema **manda** pelo Telegram (escala, folgas do mês, avisos da gestão, resumo
 >   da folha…: não dependem do bot), metas e lucro na TV, comunicados e perfil (sem pontos), o cadastro dos 👔 Fixos.
 > - **Fixos sem o bot:** o ID do Telegram e o horário de notificação ficam opcionais (o Telegram só serve para mandar as
 >   folgas do mês pelo Telegram); funcionário novo sem Telegram ganha o horário 08:00 e o ID vem do próprio banco
->   (`SCOPE_IDENTITY`; antes era achado pelo Telegram, e vazio acharia outra pessoa).
-> - **Faturamento sem o PC:** ao lançar pela Gestão › 📊 Folha um dia sem meta, a **meta do mês nasce sozinha**
+>   (`SCOPE_IDENTITY`; antes era achado pelo Telegram, e vazio acharia outra pessoa). O programa do PC sempre exigiu o
+>   Telegram: se o banco tiver esse campo como "único" e recusar o 2º fixo sem Telegram, a tela diz isso (nada é gravado).
+> - **Faturamento sem o PC:** a **meta do mês nasce sozinha** às 00:05 do dia 1º (o robô confere todo dia e ao ligar),
+>   e também ao lançar pela Gestão › 📊 Folha um dia sem meta
 >   ("Meta MM/AAAA", do dia 1 ao último dia, valor e setor copiados da última meta, 0 pontos, Ativa, descrição vazia
->   como a do PC — a TV mostra); a janela avisa antes ("nova: é criada ao lançar"). O valor pode ser mudado no programa
->   do PC (Metas), como antes. Dia de um mês antigo sem meta ganha a meta daquele mês
+>   como a do PC — a TV mostra); a janela avisa antes ("nova: é criada ao lançar"). Não encavala com uma meta do PC que
+>   pegue parte do mês (ex.: a do PC vai até 04/01 → a nova começa em 05/01). O programa do PC só cria metas (não edita):
+>   para outro valor num mês, é preciso um campo novo na Folha (pedir). Dia de um mês antigo sem meta ganha a meta daquele mês
 >   (não soma na meta do mês de hoje, que é a da TV). Dois lançamentos juntos criam uma meta só (trava + confere de novo).
 > - **Para ligar de novo:** `GAMIFICACAO_ATIVA = True` no config.py, reiniciar a API e o agendador e
 >   `sudo systemctl enable --now gamificacao-bot.service`. Nenhum dado foi apagado (tarefas, pontos, ranking e metas

@@ -682,6 +682,7 @@ def confirmar_leitura(token, agora=None):
     """✅ Li e estou ciente. Fixo com pontos no comunicado: ganha os pontos na gamificação (uma vez só)."""
     garantir_tabelas()
     agora = agora or _agora()
+    gamificacao = database.gamificacao_ativa()
     conn = _conexao()
     try:
         cur = conn.cursor()
@@ -691,12 +692,16 @@ def confirmar_leitura(token, agora=None):
         cur.execute("""UPDATE ComunicadosEquipeDestinos SET Status = ?, LidoEm = ?, AbertoEm = ISNULL(AbertoEm, ?)
                        WHERE DestinoID = ? AND Status <> ?""", ST_LIDO, agora, agora, d[0], ST_LIDO)
         novo = cur.rowcount == 1
+        if novo and not gamificacao:
+            # [GAMIFICAÇÃO DESLIGADA] lido com ela desligada: SaldoOk = 0 (não recebe) para o robô não pôr esses pontos
+            # no saldo se um dia ela for ligada de novo (os pontos nem entraram no histórico).
+            cur.execute("UPDATE ComunicadosEquipeDestinos SET SaldoOk = 0 WHERE DestinoID = ? AND SaldoOk IS NULL", d[0])
         conn.commit()
     finally:
         conn.close()
     if novo:
         logger.info(f"[COMUNICADOS] {d[1]} confirmou a leitura de '{d[7]}'.")
-        if d[9] and d[4] == 'func' and database.gamificacao_ativa():   # [GAMIFICAÇÃO DESLIGADA] sem pontos
+        if d[9] and d[4] == 'func' and gamificacao:     # [GAMIFICAÇÃO DESLIGADA] sem pontos
             try:                                          # igual aos comunicados do Telegram: histórico/ranking + saldo
                 database.registrar_pontos_por_leitura(int(d[5]), int(d[9]), d[7])
             except Exception as e:
@@ -710,7 +715,8 @@ def creditar_saldo(destino_id=None):
     Põe no SALDO de pontos (o que a pessoa troca por prêmios) os pontos de quem confirmou a leitura e ainda não recebeu.
     Uma vez só: marca SaldoOk antes de somar. Sem destino_id: acerta todos os que faltam (o robô chama a cada rodada;
     assim quem confirmou antes desta correção também recebe).
-    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada (os que faltam ficam marcados como estão).
+    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada; quem confirma com ela desligada fica com SaldoOk = 0
+    (nunca recebe). Os que já faltavam antes de desligar continuam esperando, como estavam.
     """
     if not database.gamificacao_ativa():
         return 0

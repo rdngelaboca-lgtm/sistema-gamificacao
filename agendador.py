@@ -96,6 +96,7 @@ HORARIO_AVISOS_ESTOQUE = "08:30"     # [ALERTAS ESTOQUE] abaixo do mínimo / aca
 HORARIO_RESUMO_PRECOS = "08:35"      # [ALERTAS ESTOQUE] segunda-feira: preços que subiram na semana
 HORARIO_LEMBRETE_FATURAMENTO = "09:15"   # [FOLHA × FATURAMENTO] faltou lançar o faturamento de ontem?
 HORARIO_FECHAMENTO_FOLHA = "09:20"       # [FOLHA × FATURAMENTO] dia 1 (até o 5): fechamento do mês anterior
+HORARIO_META_DO_MES = "00:05"            # [GAMIFICAÇÃO DESLIGADA] sem meta cobrindo hoje: cria a do mês (a TV mostra)
 HORARIO_AVISO_CLIMA = "10:00"            # [FOLHA × FATURAMENTO] boletim: previsão de hoje + 3 dias × escala
 HORARIO_SUGESTAO_AMANHA = "14:00"        # [SUGESTÃO AMANHÃ] quantos freelancers chamar amanhã (sexta: sáb + dom)
 HORARIO_ANIVERSARIOS_CLIENTES = "10:00"  # [CLIENTES] 🎂 os aniversariantes do dia entram na fila do número dos clientes
@@ -985,6 +986,16 @@ def verificar_lembrete_faturamento():
     marcar_rodou_hoje('lembrete_faturamento')
 
 
+def verificar_meta_do_mes():
+    """[GAMIFICAÇÃO DESLIGADA] 00:05 (e ao ligar o robô): a meta do mês nasce sozinha no dia 1º, com o valor da última
+    meta; a TV mostra a meta desde o começo do mês (folha_faturamento.garantir_meta_do_mes)."""
+    try:
+        import folha_faturamento as ff
+    except ImportError:
+        return
+    ff.garantir_meta_do_mes()
+
+
 def verificar_fechamento_folha():
     """Dia 1 (esperando até o dia 5 pelos faturamentos atrasados): fechamento do mês anterior no Telegram."""
     if ja_rodou_hoje('fechamento_folha_verificado'):
@@ -1401,6 +1412,8 @@ def configurar_agendamentos():
         # (a ciência era pelo bot, que também foi desligado); nem as fotos de entrega / NF do bot, abaixo.
         logger.info("Agendador: gamificação DESLIGADA (GAMIFICACAO_ATIVA) - sem missões, jornada, fechamento do mês, "
                     "drop, fotos de entrega e lembrete dos comunicados do Telegram. O resto continua.")
+        # a meta do mês (Folha e TV) nasce sozinha no dia 1º: ninguém mais cria a meta no programa do PC
+        schedule.every().day.at(HORARIO_META_DO_MES).do(run_threaded, verificar_meta_do_mes)
     schedule.every().day.at(HORARIO_AVISOS_ESTOQUE).do(executar_com_seguranca, verificar_avisos_estoque)
     schedule.every().day.at(HORARIO_RESUMO_PRECOS).do(executar_com_seguranca, verificar_resumo_precos)
 
@@ -1439,6 +1452,8 @@ def recuperar_tarefas_do_dia():
             executar_com_seguranca(verificar_e_enviar_lembretes_comunicados)
         if _passou_do_horario(HORARIO_DROP):
             executar_com_seguranca(verificar_e_delegar_tarefas_de_folga)
+    else:
+        run_threaded(verificar_meta_do_mes)          # a meta do mês já ao ligar (ex.: instalado no meio do mês)
     if _passou_do_horario(HORARIO_AVISOS_ESTOQUE, limite_horas=12):
         executar_com_seguranca(verificar_avisos_estoque)
     if _passou_do_horario(HORARIO_RESUMO_PRECOS, limite_horas=12):

@@ -899,11 +899,11 @@ def rota_ranking_diario():
 
 @app.route('/api/feed', methods=['GET'])
 def rota_feed():
-    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] sem atividade das tarefas
-        return jsonify([]), 200
     """
     Endpoint que fornece os últimos eventos para o feed de atividades.
     """
+    if not database.gamificacao_ativa():               # [GAMIFICAÇÃO DESLIGADA] sem atividade das tarefas
+        return jsonify([]), 200
     try:
         feed_data = database.buscar_feed_de_atividades(limite=15) # Podemos pegar 7, por exemplo
         return jsonify(feed_data), 200

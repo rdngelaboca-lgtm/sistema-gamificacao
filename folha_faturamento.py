@@ -1061,6 +1061,23 @@ def _meta_para(cur, d, hoje, como_no_pc=True):
     return None
 
 
+def garantir_meta_do_mes(hoje=None):
+    """
+    [GAMIFICAÇÃO DESLIGADA] O robô chama todo dia às 00:05 (e ao ligar): nenhuma meta cobre hoje -> cria a do mês,
+    e a TV mostra a meta desde o dia 1º (sem esperar o 1º lançamento). Com a gamificação ligada não faz nada (a meta
+    é a do PC). Devolve (id, nome) da meta criada, ou None.
+    """
+    if database.gamificacao_ativa():
+        return None
+    hoje = hoje or date.today()
+    conn = _conexao()
+    try:
+        achada = _meta_para(conn.cursor(), hoje, hoje, como_no_pc=False)
+    finally:
+        conn.close()
+    return None if achada else _criar_meta_do_mes(hoje, hoje)
+
+
 def _nome_meta_mes(d):
     """Nome curto e descrição vazia, como o programa do PC grava (as colunas do banco podem ser pequenas)."""
     return f"Meta {d:%m/%Y}"
@@ -1068,8 +1085,9 @@ def _nome_meta_mes(d):
 
 def _criar_meta_do_mes(d, hoje):
     """
-    [GAMIFICAÇÃO DESLIGADA] Nenhuma meta cobre o dia: cria a do mês do dia (1º ao último dia), com o valor da
-    última meta cadastrada (a TV mostra a meta mensal) e 0 pontos. Devolve (id, nome) como o _meta_para.
+    [GAMIFICAÇÃO DESLIGADA] Nenhuma meta cobre o dia: cria a do mês do dia (1º ao último dia, sem encavalar com
+    outra meta do mês), com o valor da última meta cadastrada (a TV mostra a meta mensal) e 0 pontos.
+    Devolve (id, nome) como o _meta_para.
     """
     with _trava_meta_mes:
         conn = _conexao()
@@ -1085,6 +1103,15 @@ def _criar_meta_do_mes(d, hoje):
             setor = ultima[1] if ultima and ultima[1] else 'Equipe'       # as opções do PC: Equipe, Caixa, Atendimento
             ini = d.replace(day=1)
             fim = d.replace(day=calendar.monthrange(d.year, d.month)[1])
+            # Não encavala com uma meta que já existe no mês (ex.: a do PC ia de 05/12 a 04/01: a nova começa em 05/01;
+            # senão os dias 01 a 04/01 ficariam fora da soma da TV). Nenhuma cobre o próprio dia (conferido acima).
+            cur.execute("SELECT DataInicio, DataFim FROM MetasPrincipais")
+            for r in cur.fetchall():
+                a, b = database._como_data(r[0]), database._como_data(r[1])
+                if a and b and ini <= b < d:
+                    ini = b + timedelta(days=1)
+                if a and b and d < a <= fim:
+                    fim = a - timedelta(days=1)
             nome = _nome_meta_mes(d)
             cur.execute("INSERT INTO MetasPrincipais (NomeMeta, Descricao, ValorMetaTotal, DataInicio, DataFim, PontosPremio, "
                         "SetorAlvo, Status) VALUES (?, ?, ?, ?, ?, 0, ?, 'Ativa'); SELECT SCOPE_IDENTITY();",

@@ -1423,6 +1423,7 @@ def responder(token, dados, agora=None):
         except PA.ErroAprendizado as e:
             raise ErroPerfil(str(e))
     novo = False
+    gamificacao = database.gamificacao_ativa()
     conn = _conexao()
     try:
         cur = conn.cursor()
@@ -1439,6 +1440,10 @@ def responder(token, dados, agora=None):
                         json.dumps(aprende) if aprende else None, json.dumps(aprende_escolhas) if aprende_escolhas else None,
                         agora if aprende else None, a[0], ST_RESPONDIDO)
             novo = cur.rowcount == 1
+            if novo and not gamificacao:
+                # [GAMIFICAÇÃO DESLIGADA] respondida com ela desligada: SaldoOk = 0 (não recebe) para o robô não pôr
+                # esses pontos no saldo se um dia ela for ligada de novo (os pontos nem entraram no histórico).
+                cur.execute("UPDATE AvaliacoesDisc SET SaldoOk = 0 WHERE AvaliacaoID = ? AND SaldoOk IS NULL", a[0])
             conn.commit()
     finally:
         conn.close()
@@ -1446,7 +1451,7 @@ def responder(token, dados, agora=None):
         logger.info(f"[PERFIL DISC] {a[2]} respondeu: {perfil or '-'} {pct or ''}"
                     + (f" · motivação: {PM.nome(motivos)}" if motivos else '')
                     + (f" · aprende: {PA.nome(aprende)}" if aprende else '') + ".")
-        if a[5] and (a[12] or TIPO_FUNC) == TIPO_FUNC and database.gamificacao_ativa():   # pontos: só fixo, e só com a gamificação
+        if a[5] and (a[12] or TIPO_FUNC) == TIPO_FUNC and gamificacao:   # pontos: só fixo, e só com a gamificação
             try:                                          # igual aos comunicados do Telegram: histórico/ranking + saldo
                 database.registrar_pontos_de_bonus(int(a[1]), int(a[5]), "Avaliação de perfil (DISC) respondida",
                                                    getattr(config, 'TAREFA_ID_LEITURA', 38))
@@ -1471,7 +1476,8 @@ def creditar_saldo(avaliacao_id=None):
     Põe no SALDO de pontos (o que a pessoa troca por prêmios) os pontos de quem respondeu e ainda não recebeu.
     Uma vez só: marca SaldoOk antes de somar. Sem avaliacao_id: acerta todos os que faltam (o robô chama a cada rodada;
     assim quem respondeu antes desta correção também recebe). Candidato não ganha pontos.
-    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada.
+    [GAMIFICAÇÃO DESLIGADA] com ela desligada não põe nada; quem responde com ela desligada fica com SaldoOk = 0
+    (nunca recebe). Os que já faltavam antes de desligar continuam esperando, como estavam.
     """
     if not database.gamificacao_ativa():
         return 0
