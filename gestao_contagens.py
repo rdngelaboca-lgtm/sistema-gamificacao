@@ -643,7 +643,7 @@ def folha_contagem(hoje=None):
 # ------------------------------------------------------------------------------
 def _calcular(cid):
     try:
-        return database.calcular_valor_estoque(cid)
+        d = database.calcular_valor_estoque(cid)
     except Exception as e:
         texto = str(e)
         if 'não encontrada' in texto:
@@ -652,6 +652,19 @@ def _calcular(cid):
             raise ErroEstoque(f"A contagem {cid} está sem data válida: não dá para calcular o valor do estoque.", 422)
         logger.error(f"[ESTOQUE WEB] valor do estoque da contagem {cid}: {e}", exc_info=True)
         raise ErroEstoque("Não foi possível calcular o valor do estoque agora (banco de dados). Tente de novo.", 503)
+    # O banco lista cada linha do avulso (o mesmo item lançado 2 vezes, ou 'Leite' e 'LEITE'); a Web mostra UM aviso
+    # com a soma, como a janela da contagem e a lista de ⚠️ Itens avulsos (o total não muda: avulso não entra no valor).
+    av = d.get('avisos') or {}
+    if av.get('avulsos'):
+        grupos = {}
+        for a in av['avulsos']:
+            chave = _chave_avulso(a.get('NomeProduto'))
+            if chave in grupos:
+                grupos[chave]['Quantidade'] = GE._dec(grupos[chave].get('Quantidade')) + GE._dec(a.get('Quantidade'))
+            else:
+                grupos[chave] = dict(a)
+        av['avulsos'] = list(grupos.values())
+    return d
 
 
 def _total_txt(total):
