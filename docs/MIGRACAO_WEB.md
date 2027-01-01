@@ -1309,6 +1309,9 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    fornecedor (🧪) → **6** Consultas e 🏷️ Cadastro Franquia (🧪) → **7** ⚙️ Administração (🧪). As telas vão para a Gestão
    (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
    lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
+   **Instaladas no servidor e conferidas pelo Rodrigo em 01/01/2027** (as etapas 1 a 7 de uma vez, com o `.bak136`:
+   "tudo funcionando"). Agora: usar em paralelo com o programa do PC por alguns dias → marcar ✅ aqui → desligar o
+   `gestao_estoque_main.py`.
 5. **Painel do Gestor** (gamificação).
 6. **Gestão de Pessoas (RH)**.
 
@@ -1336,9 +1339,12 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 48 | 8 | 35 | 1 | 4 |
+| Gestão de Estoque | 48 | 8 | 38 | 1 | 1 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **123** | **11** | **77** | **8** | **27** |
+| **Total** | **123** | **11** | **80** | **8** | **24** |
+
+Estoque (01/2027): o ⬜ que sobrou é Solicitações dos líderes (desligadas); o ☢️ Apagar tudo fica só no programa do PC
+(decidido) e não entra na conta.
