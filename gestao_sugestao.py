@@ -14,9 +14,10 @@
 #   - 📤 pedido por fornecedor (última compra, mais barato ou o do filtro), a mensagem para o WhatsApp, 📊 Excel e
 #     🖨️ PDF (o mesmo sugestao_pdf.py do programa);
 #   - 📜 histórico das compras do produto (a correção usa a janela ✏️ dos 🔗 Vínculos: o mesmo corrigir_compra);
-#   - 🍦 Buffet: database.ranking_buffet e os MESMOS arquivos do programa (config_sabores_buffet.json com os sabores
-#     marcados e config_buffet_preferencias.json com os dias e as vagas), na pasta do sistema: o que se marca aqui
-#     vale no programa e vice-versa.
+#   - 🍦 Buffet: database.ranking_buffet e os arquivos do programa (config_sabores_buffet.json com os sabores
+#     marcados e config_buffet_preferencias.json com os dias e as vagas), na pasta do sistema NO SERVIDOR. Se o
+#     programa do PC roda nessa mesma pasta, a seleção é uma só; se roda em outro computador, cada um tem a sua
+#     (os arquivos não estão no banco).
 #
 # Como a tela do programa, a tabela é uma "foto" do banco na hora do 🔄 Gerar: mudar os dias a cobrir ou o prazo
 # refaz só a conta (o servidor guarda a foto por algumas horas; se ela se perder, a tela gera de novo sozinha).
@@ -790,7 +791,7 @@ def buffet(dias=None, vagas=None):
         logger.error(f"[ESTOQUE WEB] buffet: {e}")
         raise ErroEstoque("Não consegui ler o banco de dados: a tabela do buffet não está certa agora. Atualize daqui a pouco.", 503)
     try:
-        _gravar_json(ARQUIVO_PREFS_BUFFET, {'dias': dias, 'vagas': vagas})     # abre do mesmo jeito da próxima vez (aqui e no PC)
+        _gravar_json(ARQUIVO_PREFS_BUFFET, {'dias': dias, 'vagas': vagas})     # abre do mesmo jeito da próxima vez
     except OSError as e:
         logger.warning(f"[ESTOQUE WEB] não consegui guardar dias/vagas do buffet: {e}")
     litros = r['unidade'] == 'litros'

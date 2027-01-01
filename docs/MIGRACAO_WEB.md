@@ -291,10 +291,11 @@ iguais. No computador, tabela e o "🧮 Como calculei" embaixo; no celular, cart
   os avisos da tela vão no cabeçalho (como lista). Precisa da biblioteca `fpdf2` no servidor (`pip install fpdf2`); sem
   ela, a tela avisa e o Excel continua funcionando.
 - **🍦 Buffet** (o Gerenciador Inteligente de Buffet): a mesma conta (`database.ranking_buffet`: litros por semana, sabor
-  novo, inativo, empate) e os MESMOS arquivos do programa (`config_sabores_buffet.json` com os sabores marcados e
-  `config_buffet_preferencias.json` com os dias e as vagas, na pasta do sistema): o que se marca na Web vale no PC e
-  vice-versa. **🛠️ Selecionar sabores** (busca, categoria, só os marcados); se a seleção mudou no PC enquanto marcava,
-  a Web avisa e não grava por cima.
+  novo, inativo, empate) e os arquivos do programa (`config_sabores_buffet.json` com os sabores marcados e
+  `config_buffet_preferencias.json` com os dias e as vagas), na pasta do sistema NO SERVIDOR. Esses arquivos não ficam
+  no banco: se o programa do PC roda em outro computador, a seleção dele fica lá e a Web começa sem sabores marcados
+  (marque uma vez em **🛠️ Selecionar sabores**: busca, categoria, só os marcados). Se a seleção mudar em outra tela
+  (ou no programa rodando na pasta do servidor) enquanto marca, a Web avisa e não grava por cima.
 - A "foto" do 🔄 Gerar fica no servidor por até 4 horas (no máximo 12, de quem gerou); se o servidor reiniciar, a tela
   gera de novo sozinha com os mesmos Pontos. Escolha errada dos Pontos (iguais, A depois do B) só avisa (não vira erro
   no log).
