@@ -3039,6 +3039,114 @@ def api_gestao_estoque_contagem_nova_salvar(usuario):
     return _resposta_contagens('salvar_lancar', ler_json() or {}, usuario)
 
 
+# [ESTOQUE WEB] 🛒 Gestão › Estoque › Sugestão: a aba "5. Sugestão de Compra" do programa do PC (a mesma conta), o 📤 pedido
+# por fornecedor, 📊 Excel, 🖨️ PDF, o 📜 histórico de compras do produto e o 🍦 Buffet. Só gestor. Regras no gestao_sugestao.py.
+try:
+    import gestao_sugestao
+except Exception as _erro_import_sugestao:
+    gestao_sugestao = None
+    logger.error(f"Gestão › Estoque › Sugestão DESLIGADA: não consegui carregar gestao_sugestao.py ({_erro_import_sugestao})")
+
+_MSG_SEM_SUGESTAO = "A Sugestão de compra na Web não está instalada no servidor (falta gestao_sugestao.py ou planilha_xlsx.py)."
+
+
+def _resposta_sugestao(nome_funcao, *args):
+    if gestao_sugestao is None:
+        return jsonify({"erro": _MSG_SEM_SUGESTAO}), 503
+    try:
+        return jsonify(getattr(gestao_sugestao, nome_funcao)(*args)), 200
+    except gestao_sugestao.ErroEstoque as e:
+        corpo = dict(getattr(e, 'dados', None) or {})
+        corpo["erro"] = str(e)
+        return jsonify(corpo), e.status
+    except Exception as e:
+        logger.exception(f"Erro na Sugestão de compra da Gestão ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
+
+
+def _arquivo_sugestao(nome_funcao, tipo, *args):
+    """Baixar o Excel (.xlsx) ou o PDF feito pelo gestao_sugestao."""
+    if gestao_sugestao is None:
+        return jsonify({"erro": _MSG_SEM_SUGESTAO}), 503
+    try:
+        conteudo, nome = getattr(gestao_sugestao, nome_funcao)(*args)
+    except gestao_sugestao.ErroEstoque as e:
+        return jsonify({"erro": str(e)}), e.status
+    except Exception as e:
+        logger.exception(f"Erro ao gerar o arquivo da Sugestão de compra ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor ao gerar o arquivo. Tente de novo; se continuar, veja o log."}), 500
+    from urllib.parse import quote
+    resposta = app.make_response(conteudo)
+    resposta.headers['Content-Type'] = ('application/pdf' if tipo == 'pdf' else
+                                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    resposta.headers['Content-Disposition'] = (f'attachment; filename="{gestao_sugestao.planilha_xlsx.nome_ascii(nome)}"; '
+                                               f"filename*=UTF-8''{quote(nome)}")
+    resposta.headers['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@app.route('/api/gestao/estoque/sugestao/dados', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_dados(usuario):
+    return _resposta_sugestao('dados')
+
+
+@app.route('/api/gestao/estoque/sugestao/gerar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_gerar(usuario):
+    return _resposta_sugestao('gerar', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/linhas', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_linhas(usuario):
+    return _resposta_sugestao('linhas', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/pedido', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_pedido(usuario):
+    return _resposta_sugestao('pedido', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/pedido.xlsx', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_pedido_excel(usuario):
+    return _arquivo_sugestao('pedido_excel', 'xlsx', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/tabela.xlsx', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_excel(usuario):
+    return _arquivo_sugestao('excel', 'xlsx', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/imprimir.pdf', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_pdf(usuario):
+    return _arquivo_sugestao('pdf', 'pdf', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/sugestao/historico/<int:produto_id>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_sugestao_historico(usuario, produto_id):
+    return _resposta_sugestao('historico', produto_id)
+
+
+@app.route('/api/gestao/estoque/buffet', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_buffet(usuario):
+    return _resposta_sugestao('buffet', request.args.get('dias'), request.args.get('vagas'))
+
+
+@app.route('/api/gestao/estoque/buffet/sabores', methods=['GET', 'POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_buffet_sabores(usuario):
+    if request.method == 'POST':
+        return _resposta_sugestao('salvar_buffet_sabores', ler_json() or {}, usuario)
+    return _resposta_sugestao('buffet_sabores')
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery

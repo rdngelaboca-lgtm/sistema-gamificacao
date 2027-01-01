@@ -313,9 +313,80 @@
   .lc-pt.sel { box-shadow: 0 0 0 2px var(--verde); }
   .lc-celular { display: none; }
 
+  /* 🛒 sugestão de compra (a aba 5 do programa: Pontos A e B, dias a cobrir, pedido por fornecedor e o buffet) */
+  .sg-campo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--suave); }
+  .sg-campo input { width: 58px; border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; background: #fff; font: inherit;
+    font-size: 14px; font-weight: 400; color: var(--texto); text-align: right; }
+  .sg-param { align-items: flex-end !important; }
+  .sg-campo.sg-ponto { flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; min-width: 0; }
+  .barra .sg-ponto select { width: 330px; max-width: 100%; flex: none; font-weight: 400; color: var(--texto); }
+  .sg-dia { padding-bottom: 5px; }
+  #sg-busca { flex: 1 1 130px; } #sg-mostrar { max-width: 290px; } #sg-cat { max-width: 160px; } #sg-forn { max-width: 170px; }
+  #barra-sug-f .sep { display: none; }
+  #total-sug { white-space: pre-wrap; font-size: 13.5px; color: var(--texto); }
+  .sg-avisos { display: grid; gap: 6px; }
+  .sg-avisos:empty { display: none; }
+  .sg-avisos > div { border-radius: 8px; padding: 7px 10px; font-size: 13px; background: #FFF1C2; color: #5B4A00; overflow-wrap: anywhere; }
+  .sg-avisos > div.velha { background: #FFE0B2; color: #8a3b00; font-weight: 700; }
+  .sg-avisos > div.info { background: none; color: #0b3d75; padding: 0 2px; font-size: 12.5px; }
+  .sg-avisos button { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: 0; cursor: pointer; }
+  .sg-avisos .velha button { margin-left: 6px; }
+  .sg-tab .pedir { font-weight: 700; white-space: nowrap; }
+  .grade-cat tbody tr.sg-critico td, .cartao.sg-critico { background: #ffd6d6; }
+  .grade-cat tbody tr.sg-comprar td, .cartao.sg-comprar { background: #fff4cc; }
+  .grade-cat tbody tr.sg-ok td, .cartao.sg-ok { background: #e3f5e1; }
+  .grade-cat tbody tr.sg-conferir td, .cartao.sg-conferir { background: #ffe0b2; }
+  .grade-cat tbody tr.sg-nunca td, .cartao.sg-nunca { background: #e3eefc; }
+  .grade-cat tbody tr.sg-sem_giro td, .cartao.sg-sem_giro { background: #eeeeee; color: #666; }
+  .grade-cat tbody tr[class*="sg-"]:hover td { filter: brightness(.97); }
+  #grade-sug tbody tr.sel td { box-shadow: inset 0 2px 0 var(--verde-esc), inset 0 -2px 0 var(--verde-esc); filter: brightness(.9); }
+  #grade-sug tbody tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--verde-esc), inset 0 2px 0 var(--verde-esc), inset 0 -2px 0 var(--verde-esc); }
+  #grade-sug tr[tabindex]:focus-visible { outline: 2px solid var(--verde-esc); outline-offset: -2px; }
+  .cartao.sg-critico { border-left: 5px solid #d9534f; } .cartao.sg-comprar { border-left: 5px solid #e0b000; }
+  .cartao.sg-conferir { border-left: 5px solid #e08a1e; } .cartao.sg-ok { border-left: 5px solid #5aa55a; }
+  .cartao.sg-nunca { border-left: 5px solid #6f97d6; } .cartao.sg-sem_giro { border-left: 5px solid #aaa; }
+  .cartao.sg-sem_giro .l { color: #666; }
+  .cartao .sg-pedir { color: var(--texto); }
+  .cartao.sg-aberto { box-shadow: 0 0 0 2px var(--verde); }
+  .sg-exp { white-space: pre-wrap; font-size: 12.5px; background: #ffffffb3; border-radius: 8px; padding: 7px 9px; margin-top: 6px; overflow-wrap: anywhere;
+    cursor: text; user-select: text; }
+  .sg-calc { border: 1px solid var(--linha); border-radius: 10px; background: #fff; padding: 8px 12px; }
+  .sg-calc-cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 30px; }
+  .sg-calc-bts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .sg-calc-bts .btn { padding: 4px 10px; }
+  .sg-calc-txt { white-space: pre-wrap; font-size: 13px; line-height: 1.45; height: 132px; overflow: auto; margin-top: 2px; overflow-wrap: anywhere; }
+  .sg-rodape { white-space: pre-wrap; }
+  .sg-op { flex-direction: row !important; align-items: center; gap: 8px !important; font-weight: 400 !important; color: var(--texto) !important;
+    font-size: 14px !important; }
+  .sg-op input { width: auto !important; }
+  .sg-radios { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .sg-radios label { display: inline-flex; gap: 6px; align-items: center; }
+  .sg-ped-total { font-weight: 800; margin: 4px 0 2px; }
+  .sg-ped-txt { width: 100%; height: 38vh; min-height: 200px; margin: 8px 0; font-family: Consolas, 'Courier New', monospace; font-size: 13.5px;
+    border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; resize: vertical; }
+  .sg-dica { color: #b71c1c; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .sg-htab tbody tr { cursor: pointer; }
+  .sg-htab tbody tr:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .sg-htab td .btn { padding: 3px 9px; white-space: nowrap; }
+  .bf-topo { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+  .bf-topo .dir { margin-left: auto; }
+  .bf-tab tr.bf-fixo td, .cartao.bf-fixo { background: #e6f4ea; }
+  .bf-tab tr.bf-rotativo td, .cartao.bf-rotativo { background: #fff3cd; }
+  .bf-tab tr.bf-sem_compra td, .cartao.bf-sem_compra { background: #f1f3f2; color: #55625F; }
+  .bf-resumo { white-space: pre-line; font-size: 13px; margin-top: 8px; font-weight: 700; color: var(--texto); }
+  .bf-resumo:empty { display: none; }
+  .bf-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bf-filtros input[type=search] { flex: 1 1 180px; min-width: 0; }
+  .bf-lista { display: grid; gap: 2px; max-height: 52vh; overflow: auto; border: 1px solid var(--linha); border-radius: 8px; padding: 4px; margin-top: 8px; }
+  .bf-lista label { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
+  .bf-lista label:hover { background: #f6faf9; }
+  .bf-lista label.marcado { background: #e6f4ea; font-weight: 700; }
+  .bf-lista input { width: 18px; height: 18px; flex: none; }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
     .lc-celular { display: flex; } .lc-dica-pc { display: none; }
+    .sg-calc { display: none; }
     .lc-cf { grid-template-columns: minmax(0, 1fr); }
   }
   @media (min-width: 900px) {
@@ -323,8 +394,13 @@
   }
   @media (max-width: 700px) {
     .area { padding: 8px 10px 40px; }
-    .abas { width: 100%; gap: 2px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .abas button { grid-column: span 2; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .abas { width: 100%; gap: 2px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .abas button { grid-column: span 3; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .abas button:nth-child(n+5) { grid-column: span 4; }
+    .sg-campo.sg-ponto { flex: 1 1 100%; } .barra .sg-ponto select { width: 100%; }
+    #sg-mostrar, #sg-cat, #sg-forn { max-width: none; } #sg-busca, #sg-mostrar { flex-basis: 100%; }
+    .sg-dia { flex: 0 1 auto; gap: 4px; } .sg-dia input { width: 48px; } #sg-gerar { flex: 1 1 100%; justify-content: center; }
+    .bf-topo .dir { margin-left: 0; width: 100%; } .bf-topo .dir .btn { width: 100%; justify-content: center; }
     .barra select { max-width: none; flex: 1 1 140px; min-width: 0; }
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; } .acoes .btn { justify-content: center; padding: 7px 6px; }
     .linha-massa { grid-template-columns: 1fr; gap: 4px; }
@@ -343,19 +419,21 @@
   }
   @media (min-width: 701px) { .abas .curto { display: none; } }
   @media (max-width: 360px) { .abas button { padding: 6px 1px; font-size: 12.5px; } }
+  @media (max-width: 335px) { .abas button { font-size: 11.5px; } }
 {% endblock %}
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem ou contagens">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem, contagens ou sugestão de compra">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
         <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
         <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
         <button role="tab" data-aba="lancar" id="aba-lancar">✍️ <span class="longo">Lançar contagem</span><span class="curto">Lançar</span></button>
         <button role="tab" data-aba="contagens" id="aba-contagens">📝 Contagens</button>
+        <button role="tab" data-aba="sugestao" id="aba-sugestao">🛒 <span class="longo">Sugestão de compra</span><span class="curto">Sugestão</span></button>
       </span>
-      <span class="nota-pc">A sugestão de compra continua no programa do PC (vem na próxima etapa).</span>
+      <span class="nota-pc">As consultas, o cadastro da franquia e a administração continuam no programa do PC (vêm nas próximas etapas).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -406,6 +484,27 @@
         <button class="btn" id="lc-atualizar" title="Lê de novo os produtos, os custos e os códigos de barras">🔄 Atualizar</button>
         <button class="btn" id="lc-descartar" title="Tira esta contagem da tela sem salvar (fica uma cópia para recuperar)">🗑️ Descartar</button>
         <button class="btn prim" id="lc-salvar" title="Mostra o total, o valor por categoria e o que merece uma olhada; depois salva">✅ <span class="txt">Conferir e salvar</span><span class="curto">Salvar</span></button>
+      </span>
+    </div>
+    <div class="linha sg-param" id="barra-sug" hidden>
+      <label class="sg-campo sg-ponto">Contagem final (Ponto B) <select id="sg-fim" aria-label="Contagem final (Ponto B): o estoque de hoje sai dela"></select></label>
+      <label class="sg-campo sg-ponto">Consumo (Ponto A) <select id="sg-ini" aria-label="Consumo (Ponto A): de onde medir o consumo"></select></label>
+      <label class="sg-campo sg-dia" id="sg-janela-campo">últimos <input id="sg-janela" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Últimos dias para medir o consumo"> dias</label>
+      <label class="sg-campo sg-dia">Cobrir <input id="sg-cob" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Comprar para cobrir quantos dias"> dias</label>
+      <label class="sg-campo sg-dia">Prazo <input id="sg-prazo" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Prazo de entrega em dias"> dias</label>
+      <button class="btn prim" id="sg-gerar" title="Lê o banco de novo (contagens, notas e custos) e refaz a tabela">🔄 Gerar sugestão</button>
+    </div>
+    <div class="linha" id="barra-sug-f" hidden>
+      <input type="search" id="sg-busca" placeholder="🔎 Buscar produto ou ID" aria-label="Buscar produto na sugestão">
+      <select id="sg-mostrar" aria-label="Mostrar"></select>
+      <select id="sg-cat" aria-label="Categoria"></select>
+      <select id="sg-forn" aria-label="Fornecedor (produtos com vínculo com ele)"></select>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn" id="sg-pedido" title="Junta o que precisa comprar por fornecedor e monta a mensagem para o WhatsApp">📤 <span class="txt">Pedido por fornecedor</span><span class="curto">Pedido</span></button>
+        <button class="btn" id="sg-imprimir" title="PDF da tabela (tudo ou só o que comprar), para imprimir">🖨️ Imprimir</button>
+        <button class="btn" id="sg-excel" title="Planilha com o que está na tabela (com os filtros de agora)">📊 Excel</button>
+        <button class="btn" id="sg-buffet" title="Quais sabores ficam FIXOS nas cubas do buffet e quais rodam">🍦 Buffet</button>
       </span>
     </div>
     <div class="linha" id="barra-cont" hidden>
@@ -519,6 +618,19 @@
     <div class="grade-cat" id="grade-cont"></div>
     <div class="cartoes" id="cartoes-cont"></div>
   </main>
+  <main class="area" id="area-sug" hidden>
+    <div class="total" id="total-sug">Carregando…</div>
+    <div class="sg-avisos" id="sg-avisos"></div>
+    <div class="grade-cat" id="grade-sug"></div>
+    <div class="cartoes" id="cartoes-sug"></div>
+    <section class="sg-calc" id="sg-calc" aria-label="Como calculei">
+      <div class="sg-calc-cab"><b>🧮 Como calculei</b><span class="sg-calc-bts" id="sg-calc-bts" hidden>
+        <button class="btn" type="button" id="sg-hist" title="As compras deste produto; dá para corrigir quantidade e preço">📜 Histórico e correção de compras</button>
+        <button class="btn" type="button" id="sg-graf" title="Gráfico de preço, estoque e consumo">📈 Gráfico</button></span></div>
+      <div class="sg-calc-txt" id="sg-calc-txt">Clique num produto da tabela para ver a conta passo a passo. Duplo clique (ou Enter) no produto: 📜 histórico e correção das compras.</div>
+    </section>
+    <div class="sm sg-rodape">📏 = produto NÃO contado no Ponto B (vale a última contagem dele + compras - consumo)   ≈ = consumo estimado pelas compras (só 1 contagem)   Estoque hoje = contagem + notas importadas depois - consumo dos dias que passaram</div>
+  </main>
   <datalist id="lista-unidades"></datalist>
 {% endblock %}
 {% block script %}
@@ -573,7 +685,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens', 'sugestao'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -586,6 +698,7 @@ function trocarAba(aba, semGravar) {
   $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
   $('#barra-lanc').hidden = $('#area-lanc').hidden = E.aba !== 'lancar';
   $('#barra-cont').hidden = $('#area-cont').hidden = E.aba !== 'contagens';
+  $('#barra-sug').hidden = $('#barra-sug-f').hidden = $('#area-sug').hidden = E.aba !== 'sugestao';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
     const u = new URL(location.href); u.searchParams.set('aba', E.aba); history.replaceState(null, '', u);
@@ -596,6 +709,7 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'notas' && !E.notas) carregarNotas();
   if (E.aba === 'contagens' && !E.cont) carregarContagens();
   if (E.aba === 'lancar') lcAbrir();
+  if (E.aba === 'sugestao') sgAbrir();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -629,6 +743,7 @@ function aoEscape() {
   if (E.aba === 'lancar') return lcEscape();
   if (E.aba === 'notas') { if (E.nSel.size) { E.nSel.clear(); desenharNotas(); } return; }
   if (E.aba === 'contagens') { if (E.cSel.size) { E.cSel.clear(); desenharContagens(); } return; }
+  if (E.aba === 'sugestao') return sgEscape();
   if (E.sel.size) { E.sel.clear(); desenharLista(); }
 }
 
@@ -714,9 +829,10 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont'), $('#grade-sug')]) {
     if (!el.offsetParent) continue;
-    el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
+    const abaixo = el.id === 'grade-sug' ? sgAbaixo() : 0;       // a sugestão tem o "🧮 Como calculei" embaixo da tabela
+    el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14 - abaixo) + 'px';
   }
 }
 window.addEventListener('resize', () => { clearTimeout(E._tAlt); E._tAlt = setTimeout(ajustarAltura, 100); });
@@ -754,6 +870,9 @@ CELULAR.addEventListener('change', () => {
   if (E.cVal && $('#vl-itens')) { desenharAvisosValor(); desenharItensValor(); }
   if (E.cAv && $('#av-lista')) desenharAvulsos();
   if (LC.iniciado) lcDesenhar();
+  if (SG.token) sgDesenhar();
+  if (SG.hd && $('#sg-hlista')) sgDesenharHistorico();
+  if (SG.buf && SG.buf.d && $('#bf-tabela')) sgDesenharBuffet();
 });
 
 // cliques na lista (tabela e cartões)
@@ -2063,13 +2182,16 @@ async function excluirVinculo(v) {
 
 // ---------------------------------------------- ✏️ corrigir quantidade / preço das compras
 function compraSel() { return E.vComp ? E.vComp.d.compras.find(c => c.item_id === E.vComp.sel) : null; }
-async function abrirCompras(vid, manter, aviso) {
+// op.voltar: quem abriu não foi a ficha do vínculo (o 📜 histórico da sugestão de compra): o botão de voltar vai para lá
+async function abrirCompras(vid, manter, aviso, op) {
   let d;
-  try { d = await api('GET', `${API_E}/vinculos/${vid}/compras`); } catch (e) { return erroVinculo(e, vid); }
+  try { d = await api('GET', `${API_E}/vinculos/${vid}/compras`); }
+  catch (e) { if (op && op.voltar) { if (e.status !== 401 && e.status !== 403) falhou(e); return; } return erroVinculo(e, vid); }
   const voltar = E.vEd && E.vEd.id === vid ? E.vEd.voltar : null;
   const cs = d.compras;
   const sel = (manter && cs.find(c => c.item_id === manter)) || cs.find(c => c.maior) || cs.find(c => c.fora) || cs[0];
-  E.vComp = {vid, d, sel: sel ? sel.item_id : null, xml: {}, voltar};
+  op = op && op.voltar ? op : null;
+  E.vComp = {vid, d, sel: sel ? sel.item_id : null, xml: {}, voltar, op};
   const vi = d.vinculo;
   janela(`<h3>✏️ Corrigir quantidade e preço das compras</h3>
     ${aviso ? `<div class="ok-box">${esc(aviso)}</div>` : ''}
@@ -2080,12 +2202,12 @@ async function abrirCompras(vid, manter, aviso) {
     <div id="cp-lista"></div>
     <div id="cp-form"></div>
     <div class="acoes-ficha" style="margin-top:10px">
-      <button class="btn" type="button" id="cp-voltar">⬅️ Voltar ao vínculo</button>
+      <button class="btn" type="button" id="cp-voltar">${op ? esc(op.voltar.rotulo) : '⬅️ Voltar ao vínculo'}</button>
       ${d.diferentes ? `<button class="btn" type="button" id="cp-todas">Usar o Qtd/Cx ${esc(vi.fator_txt)} em todas as compras (${d.diferentes} diferente(s))</button>` : ''}
     </div>`, null, 'largo');
   desenharListaCompras();
   desenharFormCompra();
-  $('#cp-voltar').onclick = async () => { await carregarVinculos(); abrirVinculo(vid, voltar); };
+  $('#cp-voltar').onclick = op ? () => op.voltar() : async () => { await carregarVinculos(); abrirVinculo(vid, voltar); };
   const bt = $('#cp-todas');
   if (bt) bt.onclick = async () => {
     bt.disabled = true;
@@ -2094,8 +2216,8 @@ async function abrirCompras(vid, manter, aviso) {
       if (!r) return;
       status(r.mensagem);
       recarregarDepoisDoVinculo();
-      abrirCompras(vid, E.vComp.sel, `✅ ${r.mensagem}\n${r.aviso || ''}`);
-    } catch (e) { falhou(e); if (e.status === 409) abrirCompras(vid, E.vComp.sel); }
+      abrirCompras(vid, E.vComp.sel, `✅ ${r.mensagem}\n${r.aviso || ''}`, op);
+    } catch (e) { falhou(e); if (e.status === 409) abrirCompras(vid, E.vComp.sel, undefined, op); }
     finally { if (bt.isConnected) bt.disabled = false; }
   };
 }
@@ -2231,10 +2353,10 @@ async function salvarCompra(ev) {
       } catch (e2) { falhou(e2); }
     }
     recarregarDepoisDoVinculo();
-    abrirCompras(vid, c.item_id, `✅ Compra corrigida! 👍${extra}\n${r.aviso || ''}`);
+    abrirCompras(vid, c.item_id, `✅ Compra corrigida! 👍${extra}\n${r.aviso || ''}`, comp.op);
   } catch (e) {
     falhou(e);
-    if (e.status === 409) abrirCompras(vid, c.item_id);
+    if (e.status === 409) abrirCompras(vid, c.item_id, undefined, comp.op);
   } finally { const b = $('#cp-salvar'); if (b) b.disabled = false; }
 }
 
@@ -3296,32 +3418,36 @@ $('#csel-juntar').onclick = () => {
   abrirJuntarContagens(sel.map(c => c.id), null);
 };
 
-// Baixa a planilha que o servidor monta (o erro dele aparece na tela, não numa página de texto)
+// Baixa o arquivo que o servidor monta (o erro dele aparece na tela, não numa página de texto). Com corpo, vai por POST.
+async function baixarArquivo(url, corpo) {
+  let r, blob;
+  const op = corpo ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)} : {};
+  try { r = await fetch(url, Object.assign({credentials: 'same-origin', cache: 'no-store'}, op)); }
+  catch (e) { throw new ErroApi('Sem conexão com o servidor da loja.', 0); }
+  if (!r.ok) {
+    let d = null;
+    try { d = await r.json(); } catch (e) {}
+    if (r.status === 401) mostrarLogin();
+    if (r.status === 403) mostrarLogin(true);
+    throw new ErroApi((d && d.erro) || `Erro ${r.status}`, r.status, d);
+  }
+  try { blob = await r.blob(); } catch (e) { throw new ErroApi('Sem conexão com o servidor da loja.', 0); }
+  const cd = r.headers.get('Content-Disposition') || '';
+  let nome = 'planilha.xlsx';
+  const m1 = /filename\*=UTF-8''([^;]+)/i.exec(cd), m2 = /filename="([^"]+)"/i.exec(cd);
+  if (m2) nome = m2[1];
+  if (m1) { try { nome = decodeURIComponent(m1[1]); } catch (e) {} }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  status(`📥 ${nome} baixado.`);
+}
 async function baixar(url, botao, aviso) {
   if (botao) { if (botao.disabled) return; botao.disabled = true; }
   if (aviso) status(aviso);
-  try {
-    let r;
-    try { r = await fetch(url, {credentials: 'same-origin', cache: 'no-store'}); }
-    catch (e) { throw new ErroApi('Sem conexão com o servidor da loja.', 0); }
-    if (!r.ok) {
-      let d = null;
-      try { d = await r.json(); } catch (e) {}
-      if (r.status === 401) mostrarLogin();
-      if (r.status === 403) mostrarLogin(true);
-      throw new ErroApi((d && d.erro) || `Erro ${r.status}`, r.status, d);
-    }
-    const blob = await r.blob(), cd = r.headers.get('Content-Disposition') || '';
-    let nome = 'planilha.xlsx';
-    const m1 = /filename\*=UTF-8''([^;]+)/i.exec(cd), m2 = /filename="([^"]+)"/i.exec(cd);
-    if (m2) nome = m2[1];
-    if (m1) { try { nome = decodeURIComponent(m1[1]); } catch (e) {} }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = nome;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status(`📥 ${nome} baixado.`);
-  } catch (e) { if (aviso) tirarStatus(aviso); if (e.status !== 401 && e.status !== 403) falhou(e); }
+  try { await baixarArquivo(url); }
+  catch (e) { if (aviso) tirarStatus(aviso); if (e.status !== 401 && e.status !== 403) falhou(e); }
   finally { if (botao && botao.isConnected) botao.disabled = false; }
 }
 // 📋 copiar: no servidor da loja (http) o navigator.clipboard não existe; aí vai pelo jeito antigo
@@ -5226,5 +5352,750 @@ function lcEscape() {
   const a = document.activeElement;
   if (a && ['lc-qtd', 'lc-emb', 'lc-add'].includes(a.id)) { $('#lc-busca').focus(); $('#lc-busca').select(); return; }
   if (a && a.id === 'lc-busca' && a.value) { a.value = ''; lcFiltrar(); }
+}
+// ------------------------------------------------------------------ 🛒 sugestão de compra (a aba 5 do programa do PC)
+// A conta é a do programa (o servidor usa a mesma função); a tabela é uma "foto" do banco na hora do 🔄 Gerar: mudar os
+// dias a cobrir ou o prazo refaz só a conta. Filtros, ordem e o "🧮 Como calculei" são feitos aqui, na tela.
+const API_S = `${API_E}/sugestao`;
+const SG = {
+  d: null, dCarga: null, dadosVelhos: false, res: null, linhas: [], porId: new Map(), token: null, fornPids: {}, cats: [],
+  busca: '', mostrar: 'ativos', cat: '', forn: '', ordem: null, sel: null, aberto: null, velha: null, gerada: null, calc: null,
+  seq: 0, ultimos: {}, visiveis: [], contMostrar: {}, tRecalc: null, ped: null, buf: null, sab: null, hist: null,
+  gseq: 0, gerando: null, recalcDepois: false,
+};
+const SG_CAMPOS = {janela: '#sg-janela', cobertura: '#sg-cob', prazo: '#sg-prazo'};
+const SG_GRAVIDADE = {critico: 0, conferir: 1, comprar: 2, ok: 3, nunca: 4, sem_giro: 5};
+const SG_COLS = [['nome', 'Produto', ''], ['un', 'UN', ''], ['ult', 'Última contagem', ''], ['est', 'Estoque hoje', 'num'],
+  ['cm', 'Consumo/mês', 'num'], ['acaba', 'Acaba em', ''], ['sug', 'Sugestão', 'num'], ['pedir', 'Pedir', ''], ['forn', 'Fornecedor', ''],
+  ['sit', 'Situação', '']];
+const SG_PRIMEIRO = "Primeiro clique em '🔄 Gerar sugestão'.";
+const SG_REFAZENDO = 'A sugestão que estava na tela não está mais no servidor (ele reiniciou ou passou muito tempo): calculando de novo…';
+
+function sgPrefs() { try { return JSON.parse(lerLocal('gb_sug_prefs', '{}')) || {}; } catch (e) { return {}; } }
+function sgGravarPrefs(extra) { gravarLocal('gb_sug_prefs', JSON.stringify(Object.assign(sgPrefs(), extra))); }
+
+function sgAbrir() {
+  if (!SG.d || SG.dadosVelhos) sgCarregarDados();
+  else { sgDesenharAvisos(); ajustarAltura(); }
+}
+function sgCarregarDados() {
+  if (SG.dCarga) return SG.dCarga;
+  SG.dCarga = (async () => {
+    try {
+      const d = await api('GET', `${API_S}/dados`);
+      const primeira = !SG.d;
+      SG.dadosVelhos = false;
+      sgMontarParametros(d, primeira);
+      if (!SG.token && d.contagens.length) await sgGerar();
+      else sgDesenhar();
+    } catch (e) {
+      if (e.status !== 401 && e.status !== 403 && !SG.d) {
+        $('#total-sug').textContent = '';
+        $('#grade-sug').innerHTML = $('#cartoes-sug').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" type="button" onclick="sgCarregarDados()">🔄 Tentar de novo</button></div>`;
+      } else if (e.status !== 401 && e.status !== 403) falhou(e);
+    } finally { SG.dCarga = null; }
+  })();
+  return SG.dCarga;
+}
+// Os Pontos A e B, os dias e os filtros. O Ponto B segue a contagem mais nova (se estava nela), como no programa.
+function sgMontarParametros(d, primeira) {
+  const p = sgPrefs(), antes = SG.d;
+  const fimAntes = $('#sg-fim').value, iniAntes = $('#sg-ini').value;
+  const ids = new Set(d.contagens.map(c => String(c.id)));
+  const naMaisNova = !antes || !antes.contagens.length || fimAntes === String(antes.contagens[0].id);
+  const fim = d.contagens.length ? ((naMaisNova || !ids.has(fimAntes)) ? String(d.contagens[0].id) : fimAntes) : '';
+  $('#sg-fim').innerHTML = d.contagens.length ? d.contagens.map(c => `<option value="${c.id}"${String(c.id) === fim ? ' selected' : ''}>${esc(c.rotulo)}</option>`).join('')
+    : '<option value="">(nenhuma contagem salva)</option>';
+  const modos = d.ponto_a.map(m => m.chave);
+  let ini = primeira ? (modos.includes(p.modo_a) ? p.modo_a : 'auto') : iniAntes;
+  if (!modos.includes(ini) && !ids.has(ini)) ini = 'auto';
+  $('#sg-ini').innerHTML = d.ponto_a.map(m => `<option value="${m.chave}"${m.chave === ini ? ' selected' : ''}>${esc(m.rotulo)}</option>`).join('') +
+    d.contagens.map(c => `<option value="${c.id}"${String(c.id) === ini ? ' selected' : ''}>${esc(c.rotulo)}</option>`).join('');
+  for (const [chave, sel] of Object.entries(SG_CAMPOS)) {
+    const lim = d.limites[chave], el = $(sel);
+    if (primeira) {
+      const v = Number.isInteger(p[chave]) && p[chave] >= lim.min && p[chave] <= lim.max ? p[chave] : lim.padrao;
+      el.value = v; SG.ultimos[chave] = v;
+    }
+    el.title = `de ${lim.min} a ${lim.max} dias (↑ ↓ mudam de 1 em 1)`;
+  }
+  if (primeira && d.mostrar.some(m => m.chave === p.mostrar)) SG.mostrar = p.mostrar;
+  if (SG.forn && !d.fornecedores.some(f => String(f.id) === SG.forn)) SG.forn = '';
+  $('#sg-forn').innerHTML = '<option value="">Fornecedor: todos</option>' +
+    d.fornecedores.map(f => `<option value="${f.id}"${String(f.id) === SG.forn ? ' selected' : ''}>Fornecedor: ${esc(f.nome)}</option>`).join('');
+  SG.d = d;
+  $('#sg-gerar').disabled = !d.contagens.length;
+  sgMostrarJanela();
+}
+function sgMostrarJanela() { $('#sg-janela-campo').hidden = $('#sg-ini').value !== 'auto'; }
+// O número de dias do campo; em branco ou errado ("2o") volta para o ÚLTIMO valor bom e avisa (como no programa)
+function sgDias(chave) {
+  const el = $(SG_CAMPOS[chave]), lim = SG.d.limites[chave], t = el.value.trim();
+  if (/^\d+$/.test(t) && +t >= lim.min && +t <= lim.max) { SG.ultimos[chave] = +t; if (el.value !== String(+t)) el.value = +t; return +t; }
+  const v = SG.ultimos[chave] != null ? SG.ultimos[chave] : lim.padrao;
+  el.value = v;
+  status(`Valor de dias inválido ('${t}'): voltou para ${v} (vale de ${lim.min} a ${lim.max}).`, 'aviso');
+  return v;
+}
+
+async function sgGerar(com) {
+  if (!SG.d) return false;
+  const corpo = com ? Object.assign({}, com) : {fim: $('#sg-fim').value, ini: $('#sg-ini').value, janela: sgDias('janela')};
+  if (!corpo.fim) { alert('Ainda não há contagem salva. Faça uma contagem primeiro (✍️ Lançar contagem ou o app de Compras).'); return false; }
+  corpo.cobertura = sgDias('cobertura'); corpo.prazo = sgDias('prazo');
+  const seq = ++SG.seq, gerando = SG.gerando = ++SG.gseq, bt = $('#sg-gerar');
+  bt.disabled = true;
+  status('Calculando a sugestão de compra…');
+  try {
+    const r = await api('POST', `${API_S}/gerar`, corpo);
+    if (seq !== SG.seq) return false;
+    tirarStatus('Calculando a sugestão');
+    SG.token = r.token; SG.res = r.res; SG.fornPids = r.forn_pids || {}; SG.cats = r.categorias || [];
+    SG.gerada = {fim: String(r.res.fim), ini: String(r.res.ini), janela: r.res.janela};
+    SG.velha = null;
+    SG.calc = {c: corpo.cobertura, p: corpo.prazo};
+    sgTrocarLinhas(r.linhas);
+    const modo = SG.d.ponto_a.some(m => m.chave === corpo.ini) ? {modo_a: corpo.ini} : {};
+    sgGravarPrefs(Object.assign({janela: corpo.janela, cobertura: corpo.cobertura, prazo: corpo.prazo, mostrar: SG.mostrar}, modo));
+    return true;
+  } catch (e) {
+    if (seq !== SG.seq) return false;
+    tirarStatus('Calculando a sugestão');
+    if (e.status === 409 || e.status === 400) alert(e.message);
+    else if (e.status !== 401 && e.status !== 403) falhou(e);
+    return false;
+  } finally {
+    if (SG.gerando === gerando) {                // o último "Gerar": libera o botão (e faz a conta dos dias mudados enquanto calculava)
+      SG.gerando = null;
+      tirarStatus('Calculando a sugestão');
+      bt.disabled = !SG.d.contagens.length;
+      if (SG.recalcDepois) { SG.recalcDepois = false; setTimeout(sgRecalcular, 0); }
+    }
+  }
+}
+// Mudou os dias a cobrir ou o prazo: refaz só a conta, com a mesma foto do banco
+async function sgRecalcular() {
+  clearTimeout(SG.tRecalc);
+  if (!SG.d) return;
+  if (SG.gerando) { SG.recalcDepois = true; return; }        // espera o 🔄 Gerar que está calculando
+  if (!SG.token) return;
+  const c = sgDias('cobertura'), p = sgDias('prazo');
+  if (SG.calc && SG.calc.c === c && SG.calc.p === p) return;
+  const seq = ++SG.seq;
+  try {
+    const r = await api('POST', `${API_S}/linhas`, {token: SG.token, cobertura: c, prazo: p});
+    if (seq !== SG.seq) return;
+    SG.res = r.res; SG.calc = {c, p};
+    sgTrocarLinhas(r.linhas);
+    sgGravarPrefs({cobertura: c, prazo: p});
+  } catch (e) {
+    if (seq !== SG.seq) return;
+    if (e.status === 410 && SG.gerada) { status(SG_REFAZENDO); return sgGerar(SG.gerada); }
+    if (e.status !== 401 && e.status !== 403) falhou(e);
+  }
+}
+// O servidor guarda a foto por algumas horas (e esquece se reiniciar): aí a tela gera de novo, com os mesmos Pontos A e B
+// (devolve null se não deu para gerar de novo: o erro já apareceu)
+async function sgComFoto(fn) {
+  try { return await fn(); }
+  catch (e) {
+    if (e.status !== 410 || !SG.gerada) throw e;
+    status(SG_REFAZENDO);
+    if (!await sgGerar(SG.gerada)) return null;
+    return await fn();
+  }
+}
+function sgTrocarLinhas(linhas) {
+  SG.linhas = linhas;
+  SG.porId = new Map(linhas.map(l => [l.id, l]));
+  if (SG.sel != null && !SG.porId.has(SG.sel)) SG.sel = null;
+  if (SG.aberto != null && !SG.porId.has(SG.aberto)) SG.aberto = null;
+  if (SG.cat && !SG.cats.includes(SG.cat)) SG.cat = '';
+  $('#sg-cat').innerHTML = '<option value="">Categoria: todas</option>' +
+    SG.cats.map(c => `<option value="${esc(c)}"${c === SG.cat ? ' selected' : ''}>Categoria: ${esc(c)}</option>`).join('');
+  sgDesenhar();
+}
+
+function sgPassa(chave, l) {
+  if (chave === 'todos') return true;
+  if (chave === 'nunca_recente') return l.tag === 'nunca' && l.recente;
+  if (chave === 'parados') return l.parado;
+  if (chave === 'comprar') return l.qtd > 0;
+  if (chave === 'conferir') return l.tag === 'conferir';
+  return l.tag !== 'nunca' && !l.parado;                  // ativos
+}
+// Os filtros do programa: categoria, fornecedor (os produtos com vínculo com ele), busca (várias palavras no nome e no ID)
+// e o "Mostrar" (as contas do "Mostrar" são feitas antes dele, com os outros filtros)
+function sgVisiveis() {
+  const palavras = semAcento(SG.busca).split(/\s+/).filter(Boolean);
+  const doForn = SG.forn ? new Set(SG.fornPids[SG.forn] || []) : null;
+  const cont = {};
+  (SG.d ? SG.d.mostrar : []).forEach(m => { cont[m.chave] = 0; });
+  const lista = [];
+  for (const l of SG.linhas) {
+    if (SG.cat && l.cat !== SG.cat) continue;
+    if (doForn && !doForn.has(l.id)) continue;
+    if (palavras.length) { const alvo = semAcento(`${l.nome} ${l.id}`); if (!palavras.every(w => alvo.includes(w))) continue; }
+    for (const k of Object.keys(cont)) if (sgPassa(k, l)) cont[k]++;
+    if (sgPassa(SG.mostrar, l)) lista.push(l);
+  }
+  const nome = l => semAcento(l.nome);
+  const por = (a, b) => { const x = nome(a), y = nome(b); return x < y ? -1 : x > y ? 1 : a.id - b.id; };
+  if (!SG.ordem) {
+    lista.sort((a, b) => (SG_GRAVIDADE[a.tag] ?? 9) - (SG_GRAVIDADE[b.tag] ?? 9) || por(a, b));
+  } else {
+    const {col, dir} = SG.ordem, nunca = l => l.tag === 'nunca';
+    const chave = {
+      nome, un: l => l.un, ult: l => l.ult || '', est: l => nunca(l) ? null : l.est, cm: l => nunca(l) ? null : l.cm,
+      acaba: l => nunca(l) || l.dias == null ? null : l.dias, sug: l => nunca(l) ? null : l.sug, pedir: l => l.qtd || 0,
+      forn: l => semAcento(l.forn) || null, sit: l => SG_GRAVIDADE[l.tag] ?? 9,
+    }[col] || nome;
+    lista.sort((a, b) => {
+      const x = chave(a), y = chave(b);
+      if (x == null || y == null) return x == null && y == null ? por(a, b) : x == null ? 1 : -1;   // sem valor: sempre no fim
+      return (x < y ? -1 : x > y ? 1 : por(a, b) * dir) * dir;
+    });
+  }
+  return {lista, cont};
+}
+
+function sgResumoHtml(lista) {
+  const n = {critico: 0, comprar: 0, ok: 0, conferir: 0, sem_giro: 0, nunca: 0};
+  let total = 0;
+  for (const l of lista) { n[l.tag] = (n[l.tag] || 0) + 1; total += l.custo || 0; }
+  return `🔴 <b>${n.critico}</b> crítico(s)   🟡 <b>${n.comprar}</b> para comprar   🟢 <b>${n.ok}</b> ok   ⚠️ <b>${n.conferir}</b> conferir   ⚪ <b>${n.sem_giro}</b> sem giro` +
+    (n.nunca ? `   ❔ <b>${n.nunca}</b> nunca contado(s)` : '') + `      Pedido estimado: <b>${rs(total)}</b>  ·  ${lista.length} produto(s) na tabela`;
+}
+function sgDesenhar() {
+  if (!SG.d) return;
+  if (!SG.d.contagens.length) {
+    $('#total-sug').textContent = ''; $('#sg-avisos').innerHTML = '';
+    $('#grade-sug').innerHTML = $('#cartoes-sug').innerHTML = '<div class="vazio">Ainda não há contagem salva. Faça uma contagem primeiro (✍️ Lançar contagem, ou no app de Compras) e volte aqui.</div>';
+    sgMostrarCalc(); return;
+  }
+  if (!SG.token) {
+    $('#sg-mostrar').innerHTML = SG.d.mostrar.map(m => `<option value="${m.chave}"${m.chave === SG.mostrar ? ' selected' : ''}>${esc(m.rotulo)}</option>`).join('');
+    $('#total-sug').textContent = '';
+    $('#grade-sug').innerHTML = $('#cartoes-sug').innerHTML = `<div class="vazio">Escolha os Pontos A e B e clique em <b>🔄 Gerar sugestão</b>.</div>`;
+    sgDesenharAvisos(); sgMostrarCalc(); return;
+  }
+  const {lista, cont} = sgVisiveis();
+  SG.visiveis = lista; SG.contMostrar = cont;
+  $('#sg-mostrar').innerHTML = SG.d.mostrar.map(m => `<option value="${m.chave}"${m.chave === SG.mostrar ? ' selected' : ''}>${esc(m.rotulo)} (${cont[m.chave] || 0})</option>`).join('');
+  $('#total-sug').innerHTML = sgResumoHtml(lista);
+  const vazio = `<div class="vazio">${SG.linhas.length ? 'Nenhum produto com estes filtros.' : 'Nenhum produto ativo no catálogo.'}</div>`;
+  if (CELULAR.matches) {
+    $('#grade-sug').innerHTML = '';
+    $('#cartoes-sug').innerHTML = lista.length ? lista.map(sgCartao).join('') : vazio;
+  } else {
+    $('#cartoes-sug').innerHTML = '';
+    const cab = '<tr>' + SG_COLS.map(([c, t, cls]) => {
+      const ativo = SG.ordem && SG.ordem.col === c;
+      return `<th class="${cls}"><button type="button" data-sord="${c}" class="${ativo ? 'ord' : ''}">${t}${ativo ? (SG.ordem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
+    }).join('') + '</tr>';
+    const linhas = lista.map(l => `<tr data-sid="${l.id}" tabindex="0" class="sg-${l.tag}${l.id === SG.sel ? ' sel' : ''}">` +
+      l.col.map((v, i) => `<td class="${['nome', '', '', 'num', 'num', '', 'num', 'pedir', '', ''][i]}">${esc(v)}</td>`).join('') + '</tr>').join('');
+    $('#grade-sug').innerHTML = `<table class="sg-tab"><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? '' : vazio}`;
+  }
+  sgDesenharAvisos();
+  sgMostrarCalc();
+  ajustarAltura();
+}
+function sgCartao(l) {
+  const aberto = l.id === SG.aberto, c = l.col;
+  const meio = l.tag === 'nunca' ? 'Nunca contado: sem contagem não dá para saber o estoque nem o consumo.'
+    : `Estoque hoje ${esc(c[3])} ${esc(l.un)} · consumo ${esc(c[4])}/mês · acaba ${esc(c[5])}`;
+  return `<div class="cartao sem-ck sg-${l.tag}${aberto ? ' sg-aberto' : ''}" data-sid="${l.id}" tabindex="0" aria-expanded="${aberto}">
+    <div class="corpo"><div class="t"><b>${esc(l.nome)}</b><span class="chip">${esc(l.sit)}</span></div>
+    <div class="l">${meio}</div>
+    <div class="l">${l.pedir ? `<b class="sg-pedir">Pedir: ${esc(l.pedir)}</b>` : (l.tag === 'nunca' ? '' : 'Não precisa comprar')}${l.forn ? `${l.pedir || l.tag !== 'nunca' ? ' · ' : ''}${esc(l.forn)}` : ''}${l.custo ? ' · ≈ ' + rs(l.custo) : ''}</div>
+    ${aberto ? `<div class="sg-exp">${esc(l.exp.slice(1).join('\n'))}</div>
+      <div class="acoes-ficha" style="margin-top:8px"><button class="btn" type="button" data-shist="${l.id}">📜 Histórico de compras</button>
+      <button class="btn" type="button" data-sgraf="${l.id}">📈 Gráfico</button></div>` : ''}</div></div>`;
+}
+// Os avisos sobre a tabela inteira (tabela de antes, Ponto B antigo, Ponto A colado no B) e os da tabela
+function sgDesenharAvisos() {
+  const el = $('#sg-avisos'), r = SG.res;
+  if (!r || !SG.d) { el.innerHTML = ''; return; }
+  const av = [];
+  let motivo = SG.velha;
+  if (!motivo && SG.gerada) {
+    if ($('#sg-fim').value !== SG.gerada.fim || $('#sg-ini').value !== SG.gerada.ini) motivo = 'o Ponto A ou o Ponto B mudou na lista';
+    else if (SG.gerada.ini === 'auto' && $('#sg-janela').value.trim() !== String(SG.gerada.janela)) motivo = "os 'últimos N dias' mudaram";
+  }
+  if (motivo) av.push(`<div class="velha">⚠️ A TABELA É DE ANTES (${esc(motivo)}). Clique em '🔄 Gerar sugestão' para atualizar.
+    <button type="button" data-sgerar="1">🔄 Gerar agora</button></div>`);
+  if (r.data_ref && r.data_ref < r.dia) {
+    av.push(`<div>📅 Posição em ${dataBR(r.data_ref)} (a data deste Ponto B), NÃO a de hoje: existe contagem mais nova, então as notas e o consumo depois dessa data não entram. Para a posição de hoje, escolha a contagem mais recente como Ponto B (quem não está nela usa a última contagem dele 📏).</div>`);
+  }
+  const minimo = SG.d.dias_minimos;
+  if (r.modo === 'fixo' && r.data_a && r.data_b && (Date.parse(r.data_b) - Date.parse(r.data_a)) / 864e5 < minimo) {
+    av.push(`<div>⚠️ O Ponto A (${dataBR(r.data_a)}) está a menos de ${minimo} dias do Ponto B: pouco tempo para medir o consumo. Cada produto usa a contagem anterior mais próxima (ou o consumo pelas compras, ≈): veja o 'Como calculei'.</div>`);
+  }
+  if (r.data_ref && r.data_b && r.data_ref > r.data_b) {
+    av.push(`<div class="info">Posição projetada para HOJE (${dataBR(r.data_ref)}): contagem de ${dataBR(r.data_b)} + notas importadas depois - consumo estimado.</div>`);
+  }
+  const nr = SG.contMostrar.nunca_recente || 0;
+  if (nr && SG.mostrar !== 'nunca_recente') {
+    av.push(`<div class="info">❔ ${nr} produto(s) foram comprados nos últimos ${r.janela} dias mas NUNCA foram contados (<button type="button" data-snunca="1">escolha em 'Mostrar' para ver</button>).</div>`);
+  }
+  el.innerHTML = av.join('');
+}
+function sgTextosAvisos() { return [...$('#sg-avisos').children].map(d => d.textContent.replace(/🔄 Gerar agora\s*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean); }
+function sgMostrarCalc() {
+  const l = SG.sel != null ? SG.porId.get(SG.sel) : null;
+  $('#sg-calc-txt').textContent = l ? l.exp.join('\n') : 'Clique num produto da tabela para ver a conta passo a passo. Duplo clique (ou Enter) no produto: 📜 histórico e correção das compras.';
+  $('#sg-calc-bts').hidden = !l;
+}
+function sgSelecionar(id, focarLinha) {
+  if (SG.sel === id) { if (focarLinha) { const tr = $(`#grade-sug [data-sid="${id}"]`); if (tr) tr.focus({preventScroll: true}); } return; }
+  const antes = SG.sel != null ? $(`#grade-sug [data-sid="${SG.sel}"]`) : null;
+  if (antes) antes.classList.remove('sel');
+  SG.sel = id;
+  const tr = $(`#grade-sug [data-sid="${id}"]`);
+  if (tr) { tr.classList.add('sel'); if (focarLinha) tr.focus({preventScroll: true}); if (tr.scrollIntoView) tr.scrollIntoView({block: 'nearest'}); }
+  sgMostrarCalc();
+}
+// qualquer gravação no estoque depois de gerar deixa a tabela "de antes" (como o programa avisa)
+function sgMarcarVelha(motivo) {
+  if (!SG.token) return;
+  SG.velha = motivo;
+  if (E.aba === 'sugestao') sgDesenharAvisos();
+}
+function sgMotivo(url) {
+  const u = String(url || '').replace(API_E, '');
+  if (u.startsWith('/sugestao') || u.startsWith('/buffet')) return null;
+  if (u.startsWith('/contagens/nova/salvar')) return 'uma contagem nova foi salva';
+  if (u.startsWith('/contagens/custo-manual')) return 'um custo foi mudado';
+  if (/^\/contagens\/(nova\/|juntar\/previa)/.test(u) || /\/valor\/(fechar|reabrir)$/.test(u)) return null;
+  if (u.startsWith('/contagens')) return 'uma contagem foi mudada';
+  if (u.startsWith('/notas/salvar')) return 'notas novas foram importadas';
+  if (/^\/notas\/(recalcular-aplicar|diferencas-aplicar)/.test(u)) return 'uma compra foi corrigida';
+  if (u.startsWith('/notas/nota/')) return 'um vínculo mudou';
+  if (u.startsWith('/notas')) return null;
+  if (/^\/vinculos\/\d+\/(compras\/|fator-em-todas)/.test(u)) return 'uma compra foi corrigida';
+  if (u.startsWith('/vinculos')) return 'um vínculo mudou';
+  if (/^\/produtos\/(nomes|duplicados)$/.test(u)) return null;
+  if (u.startsWith('/produtos') || u.startsWith('/categorias')) return 'o catálogo mudou';
+  if (u.startsWith('/fornecedores')) return 'um fornecedor mudou';
+  return null;
+}
+// (a api() da página base: depois de cada gravação que deu certo, vê se a sugestão ficou "de antes")
+const sgApiBase = api;
+api = async function (metodo, url, corpo) {
+  const r = await sgApiBase(metodo, url, corpo);
+  if (metodo !== 'GET' && !(r && (r.perguntas || r.escolha || r.ok === false))) {
+    const motivo = sgMotivo(url);
+    if (motivo) {
+      sgMarcarVelha(motivo);
+      if (motivo.includes('contagem')) SG.dadosVelhos = true;    // a lista dos Pontos A e B muda
+      if (motivo === 'um fornecedor mudou') SG.dadosVelhos = true;
+    }
+  }
+  return r;
+};
+
+(function sgLigar() {
+  $('#sg-gerar').onclick = () => sgGerar();
+  $('#sg-fim').onchange = $('#sg-ini').onchange = () => { sgMostrarJanela(); sgDesenharAvisos(); };
+  $('#sg-janela').addEventListener('input', sgDesenharAvisos);
+  for (const [chave, sel] of Object.entries(SG_CAMPOS)) {
+    const el = $(sel);
+    el.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {       // como o "spinbox" do programa
+        ev.preventDefault();
+        const lim = SG.d ? SG.d.limites[chave] : {min: 0, max: 999}, v = parseInt(el.value, 10);
+        el.value = Math.min(lim.max, Math.max(lim.min, (Number.isFinite(v) ? v : (SG.ultimos[chave] || lim.min)) + (ev.key === 'ArrowUp' ? 1 : -1)));
+        el.dispatchEvent(new Event('input'));
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (chave === 'janela') { sgDias('janela'); sgDesenharAvisos(); } else sgRecalcular();
+      }
+    });
+    el.addEventListener('blur', () => {
+      if (!SG.d) return;
+      if (chave === 'janela') { sgDias('janela'); sgDesenharAvisos(); } else sgRecalcular();
+    });
+    if (chave !== 'janela') el.addEventListener('input', () => {
+      clearTimeout(SG.tRecalc);
+      const t = el.value.trim(), lim = SG.d && SG.d.limites[chave];
+      if (lim && /^\d+$/.test(t) && +t >= lim.min && +t <= lim.max) SG.tRecalc = setTimeout(sgRecalcular, 450);
+    });
+  }
+  $('#sg-busca').addEventListener('input', () => { clearTimeout(SG._tBusca); SG._tBusca = setTimeout(() => { SG.busca = $('#sg-busca').value; sgDesenhar(); }, 120); });
+  $('#sg-mostrar').onchange = () => { SG.mostrar = $('#sg-mostrar').value; sgGravarPrefs({mostrar: SG.mostrar}); sgDesenhar(); };
+  $('#sg-cat').onchange = () => { SG.cat = $('#sg-cat').value; sgDesenhar(); };
+  $('#sg-forn').onchange = () => { SG.forn = $('#sg-forn').value; sgDesenhar(); };
+  $('#sg-avisos').addEventListener('click', ev => {
+    if (ev.target.closest('[data-sgerar]')) return sgGerar();
+    if (ev.target.closest('[data-snunca]')) { SG.mostrar = 'nunca_recente'; sgDesenhar(); }
+  });
+  $('#grade-sug').addEventListener('click', ev => {
+    const o = ev.target.closest('[data-sord]');
+    if (o) {
+      const c = o.dataset.sord;
+      SG.ordem = SG.ordem && SG.ordem.col === c ? (SG.ordem.dir > 0 ? {col: c, dir: -1} : null) : {col: c, dir: 1};   // 3º clique: volta à ordem por gravidade
+      sgDesenhar();
+      const de_novo = $(`#grade-sug [data-sord="${c}"]`);
+      if (de_novo) de_novo.focus({preventScroll: true});
+      return;
+    }
+    const tr = ev.target.closest('[data-sid]');
+    if (tr) sgSelecionar(+tr.dataset.sid, true);
+  });
+  $('#grade-sug').addEventListener('dblclick', ev => {
+    const tr = ev.target.closest('tbody [data-sid]');
+    if (tr) { sgSelecionar(+tr.dataset.sid); sgAbrirHistorico(+tr.dataset.sid); }
+  });
+  $('#grade-sug').addEventListener('keydown', ev => {
+    const tr = ev.target.closest('tbody [data-sid]');
+    if (!tr || ev.target !== tr) return;
+    if (ev.key === 'Enter') { ev.preventDefault(); sgSelecionar(+tr.dataset.sid); return sgAbrirHistorico(+tr.dataset.sid); }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const outro = ev.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+      if (outro && outro.dataset.sid) sgSelecionar(+outro.dataset.sid, true);
+    }
+  });
+  $('#grade-sug').addEventListener('focusin', ev => {
+    const tr = ev.target.closest('tbody [data-sid]');
+    if (tr && ev.target === tr && SG.sel !== +tr.dataset.sid) sgSelecionar(+tr.dataset.sid);
+  });
+  $('#cartoes-sug').addEventListener('click', ev => {
+    const h = ev.target.closest('[data-shist]');
+    if (h) return sgAbrirHistorico(+h.dataset.shist);
+    const g = ev.target.closest('[data-sgraf]');
+    if (g) return abrirGrafico(+g.dataset.sgraf);
+    if (ev.target.closest('.sg-exp')) return;                   // dá para selecionar o texto da conta
+    const c = ev.target.closest('[data-sid]');
+    if (!c) return;
+    const id = +c.dataset.sid;
+    SG.aberto = SG.aberto === id ? null : id;
+    SG.sel = id;
+    sgDesenhar();
+    const de_novo = $(`#cartoes-sug [data-sid="${id}"]`);
+    if (de_novo) de_novo.focus({preventScroll: true});
+  });
+  $('#cartoes-sug').addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' || !ev.target.matches('[data-sid]')) return;
+    ev.preventDefault(); ev.target.click();
+  });
+  $('#sg-hist').onclick = () => { if (SG.sel != null) sgAbrirHistorico(SG.sel); };
+  $('#sg-graf').onclick = () => { if (SG.sel != null) abrirGrafico(SG.sel); };
+  $('#sg-pedido').onclick = () => sgAbrirPedido();
+  $('#sg-imprimir').onclick = () => sgAbrirImprimir();
+  $('#sg-excel').onclick = ev => sgExcel(ev.currentTarget);
+  $('#sg-buffet').onclick = () => sgAbrirBuffet();
+})();
+
+// ---------------------------------------------------------------- 📊 Excel e 🖨️ PDF (o que está na tabela, na ordem da tabela)
+function sgCorpoTabela(extra) {
+  return Object.assign({token: SG.token, cobertura: SG.calc.c, prazo: SG.calc.p, ids: SG.visiveis.map(l => l.id)}, extra || {});
+}
+async function sgBaixar(url, corpoFn, botao, aviso) {
+  if (botao) { if (botao.disabled) return false; botao.disabled = true; }
+  if (aviso) status(aviso);
+  try { return !!await sgComFoto(() => baixarArquivo(url, corpoFn()).then(() => true)); }
+  catch (e) { if (aviso) tirarStatus(aviso); if (e.status !== 401 && e.status !== 403) falhou(e); return false; }
+  finally { if (botao && botao.isConnected) botao.disabled = false; }
+}
+function sgExcel(botao) {
+  if (!SG.token) return alert(SG_PRIMEIRO);
+  if (!SG.visiveis.length) return alert('Nenhum produto na tabela com estes filtros.');
+  sgBaixar(`${API_S}/tabela.xlsx`, () => sgCorpoTabela(), botao, 'Montando a planilha da sugestão…');
+}
+function sgFiltrosTexto() {
+  const m = SG.d.mostrar.find(x => x.chave === SG.mostrar), f = [`Mostrar: ${m ? m.rotulo : SG.mostrar}`];
+  if (SG.cat) f.push(`Categoria: ${SG.cat}`);
+  if (SG.forn) { const fo = SG.d.fornecedores.find(x => String(x.id) === SG.forn); if (fo) f.push(`Fornecedor: ${fo.nome}`); }
+  if (SG.busca.trim()) f.push(`Busca: ${SG.busca.trim()}`);
+  return f;
+}
+function sgAbrirImprimir() {
+  if (!SG.token || !SG.visiveis.length) return alert(SG.token ? 'Nenhum produto na tabela com estes filtros.' : SG_PRIMEIRO);
+  const n = SG.visiveis.length, nc = SG.visiveis.filter(l => l.qtd > 0).length;
+  janela(`<h3>🖨️ Imprimir sugestão de compra</h3>
+    <div class="form">
+      <div><b>O que imprimir?</b></div>
+      <label class="sg-op"><input type="radio" name="sg-quais" value="tabela" checked> Tudo o que está na tabela (${n} produto(s), com os filtros de agora)</label>
+      <label class="sg-op"><input type="radio" name="sg-quais" value="comprar"${nc ? '' : ' disabled'}> Só o que precisa comprar (${nc} produto(s))</label>
+      <label class="sg-op" style="margin-top:6px"><input type="checkbox" id="sg-pforn"> Separar por fornecedor (com o subtotal de cada um)</label>
+      <label class="sg-op"><input type="checkbox" id="sg-pcalc"> Incluir o "como calculei" de cada produto (letra pequena, mais páginas)</label>
+      <div class="sm">O PDF é baixado: abra o arquivo e mande imprimir (ou guarde).</div>
+      <div class="acoes-ficha"><button class="btn prim" type="button" id="sg-pdf">🖨️ Gerar PDF</button></div>
+    </div>`, null, 'estreito');
+  $('#sg-pdf').onclick = async ev => {
+    const so = document.querySelector('input[name="sg-quais"]:checked').value === 'comprar';
+    const marca = marcaJanela();
+    const ok = await sgBaixar(`${API_S}/imprimir.pdf`, () => sgCorpoTabela({so_comprar: so, separar: $('#sg-pforn').checked, calculo: $('#sg-pcalc').checked,
+      filtros: sgFiltrosTexto(), avisos: sgTextosAvisos()}), ev.currentTarget, 'Montando o PDF da sugestão…');
+    if (ok && marcaJanela() === marca) fecharModal();
+  };
+}
+
+// ---------------------------------------------------------------- 📤 pedido por fornecedor (a mensagem para o WhatsApp)
+async function sgAbrirPedido() {
+  if (!SG.token) return alert(SG_PRIMEIRO);
+  const fo = SG.forn ? SG.d.fornecedores.find(x => String(x.id) === SG.forn) : null;
+  SG.ped = {ids: SG.visiveis.map(l => l.id), filtro: fo, preferir: fo ? 'filtro' : 'ultimo', d: null, escolhido: null, textos: {}, seq: 0};
+  const ops = (fo ? [['filtro', `o fornecedor do filtro (${fo.nome.slice(0, 30)})`]] : [])
+    .concat([['ultimo', 'fornecedor da ÚLTIMA compra'], ['barato', 'fornecedor MAIS BARATO (últimos 12 meses)']]);
+  janela(`<h3>📤 Pedido de compra por fornecedor</h3>
+    <div class="sg-radios" role="radiogroup" aria-label="Comprar de"><b>Comprar de:</b>
+      ${ops.map(([v, t]) => `<label><input type="radio" name="sg-pref" value="${v}"${v === SG.ped.preferir ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+    <div class="sg-ped-total" id="sg-ptotal">Montando o pedido…</div>
+    <div class="sm" style="margin-bottom:8px">Só entram os itens da tabela (com os filtros atuais) que precisam de compra. Escolha o fornecedor, confira a mensagem (dá para editar) e clique em Copiar.</div>
+    <select id="sg-pforns" aria-label="Fornecedor do pedido" style="width:100%"></select>
+    <textarea id="sg-ptexto" class="sg-ped-txt" spellcheck="false" aria-label="Mensagem do pedido (dá para editar)"></textarea>
+    <div class="acoes-ficha">
+      <button class="btn prim" type="button" id="sg-pcopiar">📋 Copiar mensagem</button>
+      <button class="btn" type="button" id="sg-pwhats" title="Abre o WhatsApp com a mensagem pronta (você escolhe o contato do fornecedor)">📲 Abrir no WhatsApp</button>
+      <button class="btn" type="button" id="sg-pexcel">💾 Excel (todos os fornecedores)</button>
+    </div>`, () => { SG.ped = null; }, 'largo');
+  document.querySelectorAll('input[name="sg-pref"]').forEach(r => r.onchange = () => { SG.ped.preferir = r.value; SG.ped.textos = {}; sgMontarPedido(); });
+  $('#sg-pforns').onchange = () => { sgGuardarTextoPedido(); SG.ped.escolhido = $('#sg-pforns').value; sgMostrarPedido(); };
+  $('#sg-ptexto').addEventListener('input', sgGuardarTextoPedido);
+  $('#sg-pcopiar').onclick = () => {
+    const f = sgFornPedido();
+    if (!f) return;
+    copiarTexto($('#sg-ptexto').value.trim(), `Pedido de '${f.nome}' copiado. Cole no WhatsApp com Ctrl+V.`);
+  };
+  $('#sg-pwhats').onclick = () => {
+    if (!sgFornPedido()) return;
+    window.open(`https://wa.me/?text=${encodeURIComponent($('#sg-ptexto').value.trim())}`, '_blank', 'noopener');
+  };
+  $('#sg-pexcel').onclick = ev => {
+    if (!SG.ped || !SG.ped.d || !SG.ped.d.fornecedores.length) return alert('O pedido está vazio: pela sugestão (com os filtros da tabela), nada precisa ser comprado.');
+    sgBaixar(`${API_S}/pedido.xlsx`, () => sgCorpoPedido(), ev.currentTarget, 'Montando a planilha do pedido…');
+  };
+  sgMontarPedido();
+}
+function sgCorpoPedido() {
+  const p = SG.ped, c = {token: SG.token, cobertura: SG.calc.c, prazo: SG.calc.p, ids: p.ids, preferir: p.preferir === 'filtro' ? 'fornecedor' : p.preferir};
+  if (p.preferir === 'filtro') c.fornecedor_id = p.filtro.id;
+  return c;
+}
+async function sgMontarPedido() {
+  const p = SG.ped;
+  if (!p) return;
+  const seq = ++p.seq, marca = marcaJanela();
+  $('#sg-ptotal').textContent = 'Montando o pedido…';
+  ['#sg-pcopiar', '#sg-pwhats', '#sg-pexcel'].forEach(s => { $(s).disabled = true; });
+  try {
+    const d = await sgComFoto(() => api('POST', `${API_S}/pedido`, sgCorpoPedido()));
+    if (SG.ped !== p || seq !== p.seq || marcaJanela() !== marca) return;
+    if (!d) { $('#sg-ptotal').textContent = 'Não consegui montar o pedido. Clique em 🔄 Gerar sugestão e abra o pedido de novo.'; return; }
+    p.d = d;
+    const nomes = d.fornecedores.map(f => f.nome);
+    if (!nomes.includes(p.escolhido)) p.escolhido = nomes[0] || null;
+    $('#sg-ptotal').textContent = `${d.fornecedores.length} fornecedor(es) · valor estimado ${d.total_txt}`;
+    $('#sg-pforns').innerHTML = d.fornecedores.map(f => `<option value="${esc(f.nome)}"${f.nome === p.escolhido ? ' selected' : ''}>${esc(f.nome)}  (${f.n} itens · ${esc(f.total_txt)})</option>`).join('');
+    $('#sg-pforns').disabled = !d.fornecedores.length;
+    sgMostrarPedido();
+  } catch (e) {
+    if (SG.ped !== p || seq !== p.seq) return;
+    $('#sg-ptotal').textContent = e.message;
+    if (e.status !== 401 && e.status !== 403) falhou(e);
+  }
+}
+function sgFornPedido() { const p = SG.ped; return p && p.d ? p.d.fornecedores.find(f => f.nome === p.escolhido) : null; }
+function sgGuardarTextoPedido() { const f = sgFornPedido(); if (f && $('#sg-ptexto')) SG.ped.textos[f.nome] = $('#sg-ptexto').value; }
+function sgMostrarPedido() {
+  const f = sgFornPedido(), t = $('#sg-ptexto');
+  if (!t) return;
+  ['#sg-pcopiar', '#sg-pwhats'].forEach(s => { $(s).disabled = !f; });
+  $('#sg-pexcel').disabled = !(SG.ped.d && SG.ped.d.fornecedores.length);
+  if (!f) { t.value = 'Pela sugestão atual (com os filtros da tabela), nenhum produto precisa ser comprado. 🎉'; t.readOnly = true; return; }
+  t.readOnly = false;
+  t.value = SG.ped.textos[f.nome] != null ? SG.ped.textos[f.nome] : f.texto;
+}
+
+// ---------------------------------------------------------------- 📜 histórico e correção das compras do produto
+// (a janela do programa; "✏️ Corrigir" abre a mesma correção dos 🔗 Vínculos, que volta para cá)
+async function sgAbrirHistorico(pid) {
+  const marca = marcaJanela(), seq = SG.hist = (SG.hist || 0) + 1;
+  let d;
+  try { d = await api('GET', `${API_S}/historico/${pid}`); }
+  catch (e) { if (SG.hist === seq && e.status !== 401 && e.status !== 403) falhou(e); return; }
+  if (SG.hist !== seq || marcaJanela() !== marca) return;      // abriu outra coisa enquanto buscava
+  SG.hd = {pid, d};
+  janela(`<h3>📜 Histórico e correção de compras - ${esc(d.produto.nome)}</h3>
+    <div class="sg-dica">⚠️ DICA: clique em ✏️ Corrigir (ou dê um duplo clique na linha) para corrigir quantidades e custos antigos importados com fator errado.</div>
+    <div id="sg-hlista"></div>`,
+    () => { SG.hd = null; }, 'largo');
+  sgDesenharHistorico();
+}
+function sgDesenharHistorico() {
+  const el = $('#sg-hlista');
+  if (!SG.hd || !el) return;
+  const {d} = SG.hd, un = d.produto.unidade;
+  const c4 = v => v == null ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+  if (!d.compras.length) {
+    el.innerHTML = '<div class="vazio">Nenhuma compra deste produto (o custo manual do catálogo não é compra e não aparece aqui).</div>';
+  } else if (CELULAR.matches) {
+    el.innerHTML = `<div class="cp-cartoes">${d.compras.map(c => `<div class="cartao sem-ck" data-hlin="${c.vid}:${c.item_id}">
+      <div class="corpo"><div class="t"><b>NF ${esc(c.nf)}</b><span class="sm">${c.data ? dataBR(c.data) : '?'}</span></div>
+      <div class="l">${esc(c.fornecedor)} · ${esc(c.descricao)}</div>
+      <div class="l">${qtd(c.qtd)} ${esc(un)} a ${c4(c.custo)} · total ${rs(c.total)}</div>
+      <div class="l"><button class="btn" type="button" data-hcorr="${c.vid}:${c.item_id}">✏️ Corrigir</button></div></div></div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem"><table class="grade sg-htab"><thead><tr><th>Data compra</th><th>NF</th><th>Fornecedor</th><th>Como veio na nota</th>
+      <th class="num">Qtd (${esc(un)})</th><th class="num">Custo unit.</th><th class="num">Total</th><th></th></tr></thead><tbody>${d.compras.map(c => `<tr data-hlin="${c.vid}:${c.item_id}" tabindex="0">
+      <td>${c.data ? dataBR(c.data) : '--/--/----'}</td><td>${esc(c.nf)}</td><td>${esc(c.fornecedor)}</td><td>${esc(c.descricao)}</td>
+      <td class="num">${qtd(c.qtd)}</td><td class="num">${c4(c.custo)}</td><td class="num">${rs(c.total)}</td>
+      <td><button class="btn" type="button" data-hcorr="${c.vid}:${c.item_id}" title="Corrigir a quantidade e o preço desta compra">✏️ Corrigir</button></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const corrigir = alvo => {
+    const b = alvo && alvo.closest('[data-hcorr], [data-hlin]');
+    if (!b || !SG.hd) return;
+    const [vid, item] = (b.dataset.hcorr || b.dataset.hlin).split(':').map(Number), pid = SG.hd.pid;
+    abrirCompras(vid, item, null, {voltar: Object.assign(() => sgAbrirHistorico(pid), {rotulo: '⬅️ Voltar ao histórico'})});
+  };
+  el.onclick = ev => { if (ev.target.closest('[data-hcorr]')) corrigir(ev.target); };
+  el.ondblclick = ev => { if (ev.target.closest('tr[data-hlin]')) corrigir(ev.target); };
+  el.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('tr[data-hlin]')) { ev.preventDefault(); corrigir(ev.target); } };
+}
+
+// ---------------------------------------------------------------- 🍦 Gerenciador Inteligente de Buffet
+async function sgAbrirBuffet(aviso) {
+  const p = SG.buf && SG.buf.p ? SG.buf.p : {};
+  SG.buf = {p, d: null, seq: 0};
+  janela(`<h3>🍦 Gerenciador Inteligente de Buffet</h3>
+    ${aviso ? `<div class="ok-box">${esc(aviso)}</div>` : ''}
+    <div class="bf-topo">
+      <label class="sg-campo">Analisar últimos <input id="bf-dias" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(p.dias || '')}" aria-label="Analisar os últimos dias"> dias</label>
+      <label class="sg-campo">Vagas FIXAS (cubas) <input id="bf-vagas" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(p.vagas || '')}" aria-label="Vagas fixas (cubas)"></label>
+      <button class="btn" type="button" id="bf-atualizar">↻ Atualizar tabela</button>
+      <span class="dir"><button class="btn prim" type="button" id="bf-sabores">🛠️ Selecionar sabores do buffet</button></span>
+    </div>
+    <div class="sm" style="margin:6px 0">★ FIXO = fica sempre numa cuba (os que mais saem)   ·   ↻ ROTATIVO = entra quando abre vaga.   Medido pelas compras (notas) do período: em litros quando o nome diz o tamanho da caixa (CX 10L, CX 5L). Sabor novo é medido desde a 1ª compra.</div>
+    <div id="bf-tabela"><div class="vazio">Carregando…</div></div>
+    <div class="bf-resumo" id="bf-resumo"></div>`, () => { SG.buf = Object.assign(SG.buf || {}, {aberto: false}); }, 'largo');
+  SG.buf.aberto = true;
+  $('#bf-atualizar').onclick = () => sgCarregarBuffet();
+  $('#bf-sabores').onclick = () => sgAbrirSabores();
+  for (const id of ['#bf-dias', '#bf-vagas']) {
+    $(id).addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); sgCarregarBuffet(); }
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        const v = parseInt($(id).value, 10), passo = id === '#bf-dias' ? 15 : 1, [mi, ma] = id === '#bf-dias' ? [1, 3650] : [1, 500];
+        $(id).value = Math.min(ma, Math.max(mi, (Number.isFinite(v) ? v : mi) + (ev.key === 'ArrowUp' ? passo : -passo)));
+        clearTimeout(SG.buf.t); SG.buf.t = setTimeout(sgCarregarBuffet, 350);
+      }
+    });
+  }
+  sgCarregarBuffet(true);
+}
+async function sgCarregarBuffet(inicio) {
+  const b = SG.buf;
+  if (!b || !$('#bf-tabela')) return;
+  const seq = ++b.seq, marca = marcaJanela();
+  const q = inicio && !b.p.dias ? '' : `?dias=${encodeURIComponent($('#bf-dias').value.trim())}&vagas=${encodeURIComponent($('#bf-vagas').value.trim())}`;
+  $('#bf-atualizar').disabled = true;
+  try {
+    const d = await api('GET', `${API_E}/buffet${q}`);
+    if (SG.buf !== b || seq !== b.seq || marcaJanela() !== marca) return;
+    b.d = d; b.p = {dias: d.dias, vagas: d.vagas};
+    $('#bf-dias').value = d.dias; $('#bf-vagas').value = d.vagas;
+    sgDesenharBuffet();
+  } catch (e) {
+    if (SG.buf !== b || seq !== b.seq || marcaJanela() !== marca) return;
+    if (e.status === 400) { alert(e.message); return; }
+    if (e.status === 401 || e.status === 403) return;
+    b.d = null;
+    $('#bf-tabela').innerHTML = '<div class="vazio">✖ Não consegui ler as compras no banco.<br>Confira a rede/servidor e atualize.</div>';
+    const r = $('#bf-resumo'); r.textContent = e.message; r.className = 'bf-resumo n-erro';
+  } finally { if (SG.buf === b && seq === b.seq && $('#bf-atualizar')) $('#bf-atualizar').disabled = false; }
+}
+function sgDesenharBuffet() {
+  const b = SG.buf, d = b && b.d;
+  if (!d || !$('#bf-tabela')) return;
+  const r = $('#bf-resumo');
+  r.className = 'bf-resumo';
+  if (d.vazio) {
+    $('#bf-tabela').innerHTML = '<div class="vazio">⚠ Nenhum sabor selecionado.<br>Clique em “🛠️ Selecionar sabores do buffet”.</div>';
+    r.textContent = ''; return;
+  }
+  $('#bf-tabela').innerHTML = CELULAR.matches
+    ? `<div class="cp-cartoes">${d.itens.map(it => `<div class="cartao sem-ck bf-${it.tag}"><div class="corpo">
+        <div class="t"><b>#${it.pos} ${esc(it.sabor)}</b><span class="chip">${esc(it.status)}</span></div>
+        <div class="l">${esc(it.caixas)} caixa(s) · ${esc(it.semana)} ${d.semana.startsWith('Litros') ? 'L' : 'cx'}/semana · 1 caixa a cada ${esc(it.cada)}</div>
+        ${it.obs ? `<div class="l">${esc(it.obs)}</div>` : ''}</div></div>`).join('')}</div>`
+    : `<div class="tabela-rolagem" style="max-height:52vh"><table class="grade bf-tab"><thead><tr><th class="num">#</th><th>Status no buffet</th><th>Sabor (produto do estoque)</th>
+        <th class="num">Caixas compradas</th><th class="num">${esc(d.semana)}</th><th class="num">1 caixa a cada</th><th>Observação</th></tr></thead>
+        <tbody>${d.itens.map(it => `<tr class="bf-${it.tag}"><td class="num">${it.pos}</td><td>${esc(it.status)}</td><td>${esc(it.sabor)}</td>
+        <td class="num">${esc(it.caixas)}</td><td class="num">${esc(it.semana)}</td><td class="num">${esc(it.cada)}</td><td>${esc(it.obs)}</td></tr>`).join('')}</tbody></table></div>`;
+  r.textContent = d.resumo.join('\n');
+}
+async function sgAbrirSabores() {
+  let d;
+  try { d = await api('GET', `${API_E}/buffet/sabores`); }
+  catch (e) { if (e.status !== 401 && e.status !== 403) falhou(e); return; }
+  const existentes = new Set(d.produtos.map(p => p.id));
+  SG.sab = {d, marcados: new Set(d.marcados.filter(i => existentes.has(i))), busca: '', cat: '', so: false};
+  const voltar = () => sgAbrirBuffet();
+  janela(`<h3>🛠️ Selecione os sabores que vão para o buffet</h3>
+    <div style="font-weight:700;margin-bottom:6px">Clique nos sabores de massa que vão para o buffet (clique de novo para desmarcar).</div>
+    <div class="bf-filtros">
+      <input type="search" id="bf-busca" placeholder="🔎 Procurar" aria-label="Procurar sabor">
+      <select id="bf-cat" aria-label="Categoria"><option value="">Todas as categorias</option>${d.categorias.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
+      <label class="sg-op"><input type="checkbox" id="bf-so"> só os marcados</label>
+    </div>
+    <div class="bf-lista" id="bf-lista" role="group" aria-label="Sabores"></div>
+    <div class="sm" id="bf-conta" style="margin-top:6px"></div>
+    <div class="acoes-ficha" style="margin-top:10px"><button class="btn" type="button" id="bf-cancelar">⬅️ Voltar ao buffet</button>
+      <span class="dir"><button class="btn prim" type="button" id="bf-salvar">💾 Salvar seleção</button></span></div>`, null, 'estreito');
+  const filtrar = () => {
+    const s = SG.sab, palavras = semAcento(s.busca).split(/\s+/).filter(Boolean);
+    const vis = s.d.produtos.filter(p => (!s.cat || p.categoria === s.cat) && (!s.so || s.marcados.has(p.id)) &&
+      (!palavras.length || palavras.every(w => semAcento(p.nome).includes(w))));
+    $('#bf-lista').innerHTML = vis.length ? vis.map(p => `<label class="${s.marcados.has(p.id) ? 'marcado' : ''}"><input type="checkbox" data-bfs="${p.id}"${s.marcados.has(p.id) ? ' checked' : ''}>
+      <span>${esc(p.nome)}   ·   <span class="sm">${esc(p.categoria)}${p.inativo ? '   (inativo)' : ''}</span></span></label>`).join('')
+      : '<div class="vazio">Nenhum produto com estes filtros.</div>';
+    contar();
+  };
+  const contar = () => {
+    const s = SG.sab, fora = s.d.sumidos;
+    $('#bf-conta').textContent = `${s.marcados.size} sabores marcados` + (fora ? `  ·  ${fora} da seleção antiga não existem mais (saem ao salvar)` : '');
+  };
+  $('#bf-busca').addEventListener('input', () => { SG.sab.busca = $('#bf-busca').value; filtrar(); });
+  $('#bf-cat').onchange = () => { SG.sab.cat = $('#bf-cat').value; filtrar(); };
+  $('#bf-so').onchange = () => { SG.sab.so = $('#bf-so').checked; filtrar(); };
+  $('#bf-lista').addEventListener('change', ev => {
+    const ck = ev.target.closest('[data-bfs]');
+    if (!ck) return;
+    const id = +ck.dataset.bfs;
+    if (ck.checked) SG.sab.marcados.add(id); else SG.sab.marcados.delete(id);
+    ck.closest('label').classList.toggle('marcado', ck.checked);
+    contar();
+  });
+  $('#bf-cancelar').onclick = voltar;
+  $('#bf-salvar').onclick = async ev => {
+    const bt = ev.currentTarget;
+    if (bt.disabled) return;
+    bt.disabled = true;
+    try {
+      const r = await api('POST', `${API_E}/buffet/sabores`, {ids: [...SG.sab.marcados], antes: SG.sab.d.marcados});
+      status(r.mensagem);
+      sgAbrirBuffet(r.mensagem);
+    } catch (e) {
+      if (e.status !== 401 && e.status !== 403) falhou(e);
+      if (e.status === 409) sgAbrirSabores();
+    } finally { if (bt.isConnected) bt.disabled = false; }
+  };
+  filtrar();
+  $('#bf-busca').focus();
+}
+// Esc na aba: na busca, limpa
+function sgEscape() {
+  const a = document.activeElement;
+  if (a && a.id === 'sg-busca' && a.value) { a.value = ''; SG.busca = ''; sgDesenhar(); }
+}
+// a altura do que fica embaixo da tabela (o "🧮 Como calculei" e a legenda)
+function sgAbaixo() {
+  const c = $('#sg-calc'), r = document.querySelector('#area-sug .sg-rodape');
+  const gap = parseFloat(getComputedStyle($('#area-sug')).rowGap) || 0;
+  return (c && c.offsetParent ? c.offsetHeight + gap : 0) + (r && r.offsetParent ? r.offsetHeight + gap : 0);
 }
 {% endblock %}

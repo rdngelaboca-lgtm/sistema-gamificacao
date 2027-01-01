@@ -251,10 +251,57 @@ perguntas e a mesma gravação (uma contagem nova, como o botão Salvar do PC). 
 ### 1.5 Sugestão de compra
 | Função | Na Web | Status |
 |---|---|---|
-| Gerar sugestão (pontos A/B, janela de dias), ver o cálculo | Gestão › Sugestão (app usa o automático na lista) | 🟡 |
-| Exportar sugestão (Excel) | Gestão › Sugestão (baixar) | ⬜ |
-| Pedido por fornecedor + mensagem WhatsApp + Excel | App › Orçar faz o pedido por fornecedor | 🟡 |
-| 🍦 Buffet: top sabores e seleção de sabores (depurado 11/2026 no PC: litros 5L×10L, sabor novo, inativo, empate, erro do banco; regra em `database.ranking_buffet` para levar à Web) | Gestão › Sugestão › Buffet | ⬜ |
+| Gerar sugestão (pontos A/B, janela de dias), ver o cálculo | Gestão › 📦 Estoque › 🛒 Sugestão de compra (o app usa o automático na lista) | 🧪 |
+| Exportar sugestão (Excel) e 🖨️ imprimir (PDF) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📊 Excel / 🖨️ Imprimir | 🧪 |
+| Pedido por fornecedor + mensagem WhatsApp + Excel | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 📤 Pedido por fornecedor (o app › Orçar continua) | 🧪 |
+| 📜 Histórico de compras do produto e ✏️ correção (duplo clique) | Gestão › 📦 Estoque › 🛒 Sugestão de compra (duplo clique ou Enter no produto) | 🧪 |
+| 🍦 Buffet: top sabores e seleção de sabores (depurado 11/2026 no PC: litros 5L×10L, sabor novo, inativo, empate, erro do banco; regra em `database.ranking_buffet`) | Gestão › 📦 Estoque › 🛒 Sugestão de compra › 🍦 Buffet | 🧪 |
+
+**Como ficou na Web (etapa 5, 01/2027: Gestão › 📦 Estoque › 🛒 Sugestão de compra, só gestor).** A aba "5. Sugestão de
+Compra" do programa do PC com a MESMA conta: `database.calcular_sugestao_compra` (a do programa e do app) e a
+`calcular_linha_sugestao` do programa copiada sem mudar nada (o programa importa o tkinter, que o servidor não tem). Um
+teste compara a Web com o programa em 70 sugestões (Pontos, janela, dias a cobrir, prazo e fornecedor): 56.700 linhas
+iguais. No computador, tabela e o "🧮 Como calculei" embaixo; no celular, cartões (tocar abre a conta).
+- **Parâmetros do programa**: Ponto B (a contagem final; segue a mais nova quando uma contagem nova é salva), Ponto A
+  (🔄 automático pelos últimos N dias, 🧾 desde a primeira compra, ⏮️ todo o histórico ou uma contagem), **Comprar para
+  cobrir** e **Prazo de entrega** (↑ ↓ mudam de 1 em 1; valor errado volta para o último bom e avisa). Mudar os dias a
+  cobrir ou o prazo refaz só a conta, com a mesma "foto" do banco (como o programa); mudar os Pontos ou a janela pede
+  🔄 Gerar. Os dias, o Ponto A e o "Mostrar" ficam guardados neste navegador.
+- **Tabela**: as 10 colunas e as cores do programa (🔴 crítico, 🟡 comprar, 🟢 ok, ⚠️ conferir, ⚪ sem giro, ❔ nunca
+  contado), o resumo com o pedido estimado, a ordem por gravidade (clicar no título ordena; o 3º clique volta), busca
+  (nome ou ID, sem acento), categoria, fornecedor (os produtos com vínculo com ele) e **Mostrar** (ativos, só o que
+  comprar, conferir, nunca contados mas comprados, parados, todos) com a conta de cada um. Os avisos do programa: Ponto
+  B antigo (posição na data dele), Ponto A a menos de 7 dias do B, posição projetada para hoje e os nunca contados.
+- **Tabela "de antes"**: qualquer gravação no estoque feita nesta página depois de gerar (contagem salva ou mudada,
+  custo, nota importada, compra corrigida, vínculo, catálogo, fornecedor) mostra "⚠️ A TABELA É DE ANTES (motivo)" com
+  🔄 Gerar agora (o programa do PC e o app não avisam a Web: depois de mexer lá, gere de novo).
+- **📜 Histórico e correção de compras** (duplo clique ou Enter no produto, ou o botão embaixo da tabela): as compras do
+  produto, da mais nova para a mais antiga; **✏️ Corrigir** (ou duplo clique na linha) abre a mesma correção de
+  quantidade e preço dos 🔗 Vínculos, com **⬅️ Voltar ao histórico**. A mais que no PC: as colunas "Como veio na nota" e
+  Total, e o botão ✏️ Corrigir em cada linha. O custo manual do catálogo (nota de quantidade 0 do fornecedor interno)
+  não aparece como compra.
+- **📤 Pedido por fornecedor**: os itens da tabela (com os filtros) que precisam de compra, agrupados pelo fornecedor da
+  última compra, pelo mais barato em 12 meses ou pelo fornecedor do filtro; a mensagem pronta do programa (dá para
+  editar; cada fornecedor guarda a sua enquanto a janela está aberta), **📋 Copiar**, **📲 Abrir no WhatsApp** (abre o
+  WhatsApp de quem está usando com a mensagem pronta; a pessoa escolhe o contato e manda: o servidor não envia nada) e
+  **💾 Excel** (resumo + uma aba por fornecedor). A mais que no PC: o grupo "Sem fornecedor" começa com "Olá! Tudo bem?"
+  (o programa escrevia "Olá, Sem fornecedor (nunca comprado)!").
+- **📊 Excel** (as 13 colunas do programa, na ordem da tela) e **🖨️ Imprimir**: o MESMO PDF do programa
+  (`sugestao_pdf.py`): tudo da tabela ou só o que comprar, separado por fornecedor e com o "como calculei"; os filtros e
+  os avisos da tela vão no cabeçalho (como lista). Precisa da biblioteca `fpdf2` no servidor (`pip install fpdf2`); sem
+  ela, a tela avisa e o Excel continua funcionando.
+- **🍦 Buffet** (o Gerenciador Inteligente de Buffet): a mesma conta (`database.ranking_buffet`: litros por semana, sabor
+  novo, inativo, empate) e os MESMOS arquivos do programa (`config_sabores_buffet.json` com os sabores marcados e
+  `config_buffet_preferencias.json` com os dias e as vagas, na pasta do sistema): o que se marca na Web vale no PC e
+  vice-versa. **🛠️ Selecionar sabores** (busca, categoria, só os marcados); se a seleção mudou no PC enquanto marcava,
+  a Web avisa e não grava por cima.
+- A "foto" do 🔄 Gerar fica no servidor por até 4 horas (no máximo 12, de quem gerou); se o servidor reiniciar, a tela
+  gera de novo sozinha com os mesmos Pontos. Escolha errada dos Pontos (iguais, A depois do B) só avisa (não vira erro
+  no log).
+- Código: `gestao_sugestao.py` + `sugestao_pdf.py` (o do programa) + `planilha_xlsx.py` + `templates/gestao_estoque.html`.
+  Rotas (só gestor): `GET /api/gestao/estoque/sugestao/dados`, `POST .../sugestao/{gerar,linhas,pedido}`,
+  `POST .../sugestao/{pedido.xlsx,tabela.xlsx,imprimir.pdf}`, `GET .../sugestao/historico/<produto>`,
+  `GET /api/gestao/estoque/buffet?dias=&vagas=`, `GET|POST /api/gestao/estoque/buffet/sabores`.
 
 ### 1.6 Solicitações dos líderes
 | Função | Na Web | Status |
