@@ -478,6 +478,9 @@ janela).
 > - **Para ligar de novo:** `GAMIFICACAO_ATIVA = True` no config.py, reiniciar a API e o agendador e
 >   `sudo systemctl enable --now gamificacao-bot.service`. Nenhum dado foi apagado (tarefas, pontos, ranking e metas
 >   antigas continuam no banco).
+> **Instalada no servidor e conferida pelo Rodrigo em 01/01/2027** (com o `.bak137` e o bot desligado com
+> `disable --now`: "funcionou, até o momento sem erros"). Próxima conferência natural: 01/02/2027 depois das 00:05, a TV
+> deve mostrar a "Meta 02/2027" criada sozinha.
 > Teste: `teste_gami_servico.py` (o banco de mentira `gami_banco.py`), com a chave desligada e ligada.
 
 O painel Web de hoje (`/`) **mostra** tarefas, validação, feed, resgates, metas e lucro (tela de TV),
@@ -1356,7 +1359,8 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
    **Instaladas no servidor e conferidas pelo Rodrigo em 01/01/2027** (as etapas 1 a 7 de uma vez, com o `.bak136`:
    "tudo funcionando"). Agora: usar em paralelo com o programa do PC por alguns dias → marcar ✅ aqui → desligar o
    `gestao_estoque_main.py`.
-5. ~~**Painel do Gestor** (gamificação)~~ — **não migrar**: desligada em 01/2027 (a loja usa outro programa; ver a seção 2).
+5. ~~**Painel do Gestor** (gamificação)~~ — **não migrar**: desligada em 01/2027 (a loja usa outro programa; ver a seção 2;
+   instalada e conferida em 01/01/2027, com o `.bak137`).
 6. **Gestão de Pessoas (RH)**.
 
 Antes de abrir qualquer parte da Gestão **pela internet**: projeto privado no GitHub, senhas
