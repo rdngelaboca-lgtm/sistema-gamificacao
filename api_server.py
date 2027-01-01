@@ -2888,6 +2888,124 @@ def api_gestao_estoque_notas_diferenca(usuario, nota_id):
     return _resposta_notas('previa_diferenca', nota_id)
 
 
+# [ESTOQUE WEB] 📝 Gestão › Estoque › Contagens: o "Histórico de Contagens" da aba 4 do programa do PC (ver, editar,
+# juntar, itens avulsos, folha de contagem) e o 💰 Valor do Estoque. Só gestor. Regras no gestao_contagens.py.
+try:
+    import gestao_contagens
+except Exception as _erro_import_contagens:
+    gestao_contagens = None
+    logger.error(f"Gestão › Estoque › Contagens DESLIGADA: não consegui carregar gestao_contagens.py ({_erro_import_contagens})")
+
+_MSG_SEM_CONTAGENS = "As Contagens do Estoque na Web não estão instaladas no servidor (falta gestao_contagens.py ou planilha_xlsx.py)."
+
+
+def _resposta_contagens(nome_funcao, *args):
+    if gestao_contagens is None:
+        return jsonify({"erro": _MSG_SEM_CONTAGENS}), 503
+    try:
+        return jsonify(getattr(gestao_contagens, nome_funcao)(*args)), 200
+    except gestao_contagens.ErroEstoque as e:
+        return jsonify({"erro": str(e)}), e.status
+    except Exception as e:
+        logger.exception(f"Erro nas Contagens do Estoque da Gestão ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
+
+
+def _planilha_contagens(nome_funcao, *args):
+    """Baixar a planilha (.xlsx) feita pelo gestao_contagens (folha de contagem, valor do estoque)."""
+    if gestao_contagens is None:
+        return jsonify({"erro": _MSG_SEM_CONTAGENS}), 503
+    try:
+        conteudo, nome = getattr(gestao_contagens, nome_funcao)(*args)
+    except gestao_contagens.ErroEstoque as e:
+        return jsonify({"erro": str(e)}), e.status
+    except Exception as e:
+        logger.exception(f"Erro ao gerar a planilha das Contagens ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor ao gerar a planilha. Tente de novo; se continuar, veja o log."}), 500
+    from urllib.parse import quote
+    resposta = app.make_response(conteudo)
+    resposta.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    resposta.headers['Content-Disposition'] = (f'attachment; filename="{gestao_contagens.planilha_xlsx.nome_ascii(nome)}"; '
+                                               f"filename*=UTF-8''{quote(nome)}")
+    resposta.headers['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@app.route('/api/gestao/estoque/contagens', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens(usuario):
+    return _resposta_contagens('listar')
+
+
+@app.route('/api/gestao/estoque/contagens/<int:contagem_id>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem(usuario, contagem_id):
+    return _resposta_contagens('contagem', contagem_id)
+
+
+@app.route('/api/gestao/estoque/contagens/<int:contagem_id>/itens', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_itens(usuario, contagem_id):
+    return _resposta_contagens('editar_item', contagem_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/contagens/juntar/previa', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_juntar_previa(usuario):
+    return _resposta_contagens('previa_juntar', ler_json() or {})
+
+
+@app.route('/api/gestao/estoque/contagens/juntar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_juntar(usuario):
+    return _resposta_contagens('juntar', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/contagens/avulsos', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_avulsos(usuario):
+    return _resposta_contagens('avulsos')
+
+
+@app.route('/api/gestao/estoque/contagens/avulsos/resolver', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_avulso_resolver(usuario):
+    return _resposta_contagens('resolver_avulso', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/contagens/folha.xlsx', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_folha(usuario):
+    return _planilha_contagens('folha_contagem')
+
+
+@app.route('/api/gestao/estoque/contagens/custo-manual', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagens_custo(usuario):
+    return _resposta_contagens('custo_manual', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/contagens/<int:contagem_id>/valor', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_valor(usuario, contagem_id):
+    return _resposta_contagens('valor', contagem_id)
+
+
+@app.route('/api/gestao/estoque/contagens/<int:contagem_id>/valor.xlsx', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_valor_excel(usuario, contagem_id):
+    return _planilha_contagens('valor_excel', contagem_id)
+
+
+@app.route('/api/gestao/estoque/contagens/<int:contagem_id>/valor/<acao>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_valor_acao(usuario, contagem_id, acao):
+    funcoes = {'fechar': 'fechar_valor', 'reabrir': 'reabrir_valor', 'quantidade': 'informar_quantidade'}
+    if acao not in funcoes:
+        return jsonify({"erro": "Ação inválida."}), 404
+    return _resposta_contagens(funcoes[acao], contagem_id, ler_json() or {}, usuario)
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery

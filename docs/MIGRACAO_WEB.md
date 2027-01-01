@@ -170,12 +170,47 @@ celular, cartões.
 |---|---|---|
 | Fazer contagem (busca, embalagem, somar locais, rascunho) | App › Início / Estoque | ✅ |
 | Painel do balanço e diferenças em R$ | App › Estoque | ✅ |
-| Histórico de contagens (ver itens) | Gestão › Contagens | ⬜ |
-| Editar contagem (inserir, mudar qtd, remover) | Gestão › Contagens | ⬜ |
-| Consolidar contagens | Gestão › Contagens | ⬜ |
-| Resolver itens avulsos (produto normal / desmembrar caixa) | Gestão › Contagens | ⬜ |
-| Exportar folha de contagem (Excel) | Gestão › Contagens (baixar) | ⬜ |
-| 💰 Valor do Estoque: recalcular, fechar/reabrir valor, copiar total, Excel | Gestão › Valor do Estoque | ⬜ |
+| Histórico de contagens (ver itens) | Gestão › 📦 Estoque › 📝 Contagens | 🧪 |
+| Editar contagem (inserir, mudar qtd, remover) | Gestão › 📦 Estoque › 📝 Contagens (clicar na contagem) | 🧪 |
+| Consolidar contagens | Gestão › 📦 Estoque › 📝 Contagens › 🗜️ Juntar as marcadas | 🧪 |
+| Resolver itens avulsos (produto normal / desmembrar caixa) | Gestão › 📦 Estoque › 📝 Contagens › ⚠️ Itens avulsos | 🧪 |
+| Exportar folha de contagem (Excel) | Gestão › 📦 Estoque › 📝 Contagens › 📊 Folha de contagem | 🧪 |
+| 💰 Valor do Estoque: recalcular, fechar/reabrir valor, copiar total, Excel | Gestão › 📦 Estoque › 📝 Contagens › 💰 Valor do estoque | 🧪 |
+| Lançar contagem pelo computador (teclado e leitor de código de barras) | Gestão › 📦 Estoque (etapa 4B) | ⬜ |
+
+**Como ficou na Web (etapa 4A, 01/2027: Gestão › 📦 Estoque › 📝 Contagens, só gestor).** O "Histórico de Contagens
+Realizadas" da aba 4 do programa do PC e a janela 💰 Valor do Estoque, com as mesmas regras e as mesmas gravações (as
+funções do `database.py` são as mesmas). No computador, tabela; no celular, cartões.
+- **Lista**: as contagens do app e do PC, da mais recente para a mais antiga: ID, data, nome, responsável, produtos,
+  avulsos e o valor do estoque fechado (🔒) ou em aberto (🔓); 📋 marca o dia com mais de uma contagem. Busca sem acento
+  (nome, responsável, data, ID, valor), **Mostrar** (todas, valor em aberto, valor fechado, com avulsos, mais de uma no
+  dia), colunas que ordenam; a lista cresce de 150 em 150.
+- **Clicar abre a contagem**: os itens (avulsos primeiro, em laranja), com busca. **✏️ Mudar a quantidade** (aceita a
+  conta: 36, 3x12, 3x12+5, 2,5; lançamentos repetidos viram um), **🗑️ Remover** (pergunta antes) e **➕ Inserir item
+  esquecido** (busca por nome, EAN ou ID; produto que já está na contagem pergunta se soma ou substitui). Contagem com o
+  valor FECHADO só mostra: para corrigir, 💰 Valor do estoque › 🔓 Reabrir.
+- **🗜️ Juntar** (o "Consolidar" do PC): marque duas ou mais (ou **Juntar as do dia** na contagem). A prévia mostra a data
+  que fica, os produtos que estão em mais de uma (serão SOMADOS) e avisa se são de dias diferentes. As de origem deixam
+  de existir (a lista do app passa para a nova). Contagem com o valor fechado não junta.
+- **⚠️ Itens avulsos** (todos, ou só os da contagem), com dica quando o EAN bipado já é de um produto. **Opção A** (produto
+  normal: escolhe o produto, a quantidade e se aprende o EAN) e **Opção B** (desmembrar caixa: o cadastro da caixa,
+  quantas unidades vêm nela e quantas foram contadas; antes de gravar mostra tudo o que muda: o produto passa a ser em
+  unidades, compras e contagens × N, custo ÷ N). O mesmo avulso digitado com maiúsculas diferentes ('Leite' e 'LEITE') é
+  um item só, como o banco compara.
+- **📊 Folha de contagem (Excel)**: a mesma planilha do PC (produtos ativos por categoria, com a caixa e espaço para anotar).
+- **💰 Valor do estoque** (de uma contagem): itens com quantidade, custo (média ponderada das compras dos 90 dias até a
+  data da contagem + custo adicional da categoria) e a origem do custo, total por categoria e o TOTAL. **Conferência
+  antes de fechar** com a ação em cada aviso: ❓ não contado (digite a quantidade, 0 se tinha acabado), 💲 sem custo
+  (digite o custo), 🔍 custo suspeito (abre os 🔗 Vínculos do produto, com ⬅️ Voltar ao valor), 📦 avulso (resolver) e
+  📋 outra contagem do dia (juntar). **🔒 Fechar valor** grava o retrato (se o total mudou desde que a janela abriu, avisa
+  e mostra o novo), **🔓 Reabrir**, **🔄 Recalcular**, **📋 Copiar total** (só o número, para colar) e **💾 Exportar para Excel**.
+- Proteções: clique duplo não grava duas vezes; se a contagem foi juntada, excluída ou teve o valor fechado em outra tela
+  (ou no PC), a Web avisa e mostra o que está gravado; com o banco fora do ar, nada é gravado e não aparece erro cru.
+- Código: `gestao_contagens.py` + `planilha_xlsx.py` (Excel sem instalar nada) + `templates/gestao_estoque.html`. Rotas
+  (só gestor): `GET /api/gestao/estoque/contagens`, `GET .../contagens/<id>`, `POST .../contagens/<id>/itens`,
+  `POST .../contagens/juntar/previa`, `POST .../contagens/juntar`, `GET .../contagens/avulsos`,
+  `POST .../contagens/avulsos/resolver`, `GET .../contagens/folha.xlsx`, `POST .../contagens/custo-manual`,
+  `GET .../contagens/<id>/valor`, `GET .../contagens/<id>/valor.xlsx`, `POST .../contagens/<id>/valor/{fechar,reabrir,quantidade}`.
 
 ### 1.5 Sugestão de compra
 | Função | Na Web | Status |
@@ -1105,7 +1140,7 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 41 | 8 | 16 | 4 | 13 |
+| Gestão de Estoque | 42 | 8 | 22 | 4 | 8 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |

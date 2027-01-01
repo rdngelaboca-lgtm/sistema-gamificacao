@@ -225,6 +225,28 @@
   table.grade td.ck input, table.grade th.ck input { width: 17px; height: 17px; }
   .resumo-aj { font-size: 13px; margin: 6px 0; }
 
+  /* 📝 contagens e 💰 valor do estoque */
+  #grade-cont tr[data-cid]:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .it-cartoes .bt-item { display: flex; gap: 6px; flex-wrap: wrap; }
+  td.bt-item .btn + .btn { margin-left: 4px; }
+  .form label.ck-linha { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; color: var(--texto); font-size: 14px; }
+  .form label.ck-linha input { width: 18px; height: 18px; flex: none; }
+  .vl-form { display: flex; gap: 6px; align-items: center; }
+  .vl-form input { width: 110px; border: 1px solid var(--linha); border-radius: 8px; padding: 5px 8px; font: inherit; }
+  .vl-rodape { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 10px; }
+  .vl-rodape table.vl-cat { width: auto; min-width: 280px; }
+  .vl-dir { margin-left: auto; display: grid; gap: 8px; justify-items: end; }
+  .vl-total { font-size: 22px; font-weight: 800; color: var(--ok); font-variant-numeric: tabular-nums; }
+  .vl-tab th button { border: 0; background: none; font: inherit; font-weight: 700; color: inherit; padding: 0; white-space: nowrap; }
+  .vl-tab th button.ord { color: var(--verde-esc); }
+  @media (max-width: 700px) {
+    .vl-dir { margin-left: 0; justify-items: stretch; width: 100%; }
+    .vl-rodape table.vl-cat { min-width: 0; width: 100%; }
+    #vl-cats, .vl-form { width: 100%; }
+    .vl-form input { flex: 1 1 0; width: 0; min-width: 0; }
+    .vl-total { text-align: center; }
+  }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
   }
@@ -233,7 +255,9 @@
   }
   @media (max-width: 700px) {
     .area { padding: 8px 10px 40px; }
-    .abas { width: 100%; gap: 2px; } .abas button { flex: 1 1 auto; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; }
+    .abas { width: 100%; gap: 2px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .abas button { grid-column: span 2; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .abas button:nth-child(n+4) { grid-column: span 3; }
     .barra select { max-width: none; flex: 1 1 140px; min-width: 0; }
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; } .acoes .btn { justify-content: center; padding: 7px 6px; }
     .linha-massa { grid-template-columns: 1fr; gap: 4px; }
@@ -252,13 +276,14 @@
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos ou fornecedores">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores ou contagens">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
         <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
         <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
+        <button role="tab" data-aba="contagens" id="aba-contagens">📝 Contagens</button>
       </span>
-      <span class="nota-pc">Contagens, valor do estoque e sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
+      <span class="nota-pc">Lançar contagem pelo computador (teclado e leitor) e a sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -300,6 +325,16 @@
       <input type="search" id="busca-forn" placeholder="🔎 Buscar: nome ou CNPJ" aria-label="Buscar fornecedor">
       <button class="btn prim" id="btn-novo-forn">➕ Novo fornecedor</button>
     </div>
+    <div class="linha" id="barra-cont" hidden>
+      <input type="search" id="busca-cont" placeholder="🔎 Buscar: nome, responsável, data ou ID" aria-label="Buscar contagem">
+      <select id="f-cmostrar" aria-label="Mostrar"></select>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn" id="btn-cavulsos" title="Itens contados sem produto do catálogo: não entram no valor do estoque">⚠️ <span class="txt">Itens avulsos</span><span class="curto">Avulsos</span></button>
+        <button class="btn" id="btn-cfolha" title="Planilha com os produtos ativos para contar no papel">📊 <span class="txt">Folha de contagem (Excel)</span><span class="curto">Folha (Excel)</span></button>
+        <button class="btn" id="btn-catualizar" title="Lê as contagens de novo">🔄 Atualizar</button>
+      </span>
+    </div>
   </div>
 
   <main class="area" id="area-cat">
@@ -335,7 +370,8 @@
 
   <main class="area" id="area-vinc" hidden>
     <div class="restrito" id="vinc-restrito" hidden>Mostrando só os vínculos de: <span id="vinc-restrito-nome"></span>
-      <button class="btn" type="button" id="vinc-todos">Mostrar todos os vínculos</button></div>
+      <button class="btn" type="button" id="vinc-todos">Mostrar todos os vínculos</button>
+      <button class="btn" type="button" id="vinc-voltar" hidden></button></div>
     <div class="total" id="total-vinc">Carregando…</div>
     <div class="legenda-vinc"><span><i style="background:#ffd6d6"></i>vermelho = fator ou custo provavelmente errado</span>
       <span><i style="background:#ece4ff"></i>lilás = duplicado</span><span><i style="background:#ffe3b3"></i>laranja = sem produto</span>
@@ -348,6 +384,19 @@
     <div class="total" id="total-forn"></div>
     <div class="grade-cat" id="grade-forn"></div>
     <div class="cartoes" id="cartoes-forn"></div>
+  </main>
+
+  <main class="area" id="area-cont" hidden>
+    <div class="total" id="total-cont">Carregando…</div>
+    <div class="legenda-vinc"><span>🔒 = valor do estoque fechado (a contagem não muda mais)</span><span>📋 = mais de uma contagem no mesmo dia</span>
+      <span>Clique na contagem para ver os itens, corrigir e abrir o 💰 valor do estoque. Marque (✔) duas ou mais para juntar.</span></div>
+    <div class="selbar" id="selbar-cont" hidden>
+      <b id="csel-n"></b>
+      <button class="btn" id="csel-juntar">🗜️ Juntar as marcadas</button>
+      <button class="btn fechar" id="csel-limpar" title="Desmarcar todas (Esc)">✕ Desmarcar</button>
+    </div>
+    <div class="grade-cat" id="grade-cont"></div>
+    <div class="cartoes" id="cartoes-cont"></div>
   </main>
   <datalist id="lista-unidades"></datalist>
 {% endblock %}
@@ -363,6 +412,10 @@ const E = {
   // 🧾 notas
   notas: null, notaPorChave: new Map(), nSel: new Set(), nBusca: '', nMostrar: 'todas', nOrdem: {col: 'emissao', dir: 1},
   nCarga: null, nCargaDeNovo: false, nAberta: null, nVi: null, nSefaz: null, rc: null, aj: null,
+  // 📝 contagens
+  cont: null, contPorId: new Map(), cSel: new Set(), cUltimo: null, cBusca: '', cMostrar: 'todas', cOrdem: {col: 'data', dir: -1},
+  cLimite: 150, cCarga: null, cCargaDeNovo: false, cAberta: null, ctId: null, ctBusca: '', cEd: null, cIns: null,
+  cVal: null, cAv: null, cRes: null, cJu: null, vVoltar: null,
 };
 const CELULAR = window.matchMedia('(max-width: 899px)');
 const ROTULO_SIT = {sem_custo: ['⚠️ sem custo', 'forte'], custo_manual: ['✍️ manual', ''], sem_compra_90: ['💤 +90 dias', '']};
@@ -399,7 +452,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'contagens'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -410,6 +463,7 @@ function trocarAba(aba, semGravar) {
   $('#barra-notas').hidden = $('#area-notas').hidden = E.aba !== 'notas';
   $('#barra-vinc').hidden = $('#area-vinc').hidden = E.aba !== 'vinculos';
   $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
+  $('#barra-cont').hidden = $('#area-cont').hidden = E.aba !== 'contagens';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
     const u = new URL(location.href); u.searchParams.set('aba', E.aba); history.replaceState(null, '', u);
@@ -418,6 +472,7 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'catalogo' && !E.dados) carregarCatalogo();
   if (E.aba === 'vinculos' && !E.vinc) carregarVinculos();
   if (E.aba === 'notas' && !E.notas) carregarNotas();
+  if (E.aba === 'contagens' && !E.cont) carregarContagens();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -449,6 +504,7 @@ function primeiraFrase(t) {
 }
 function aoEscape() {
   if (E.aba === 'notas') { if (E.nSel.size) { E.nSel.clear(); desenharNotas(); } return; }
+  if (E.aba === 'contagens') { if (E.cSel.size) { E.cSel.clear(); desenharContagens(); } return; }
   if (E.sel.size) { E.sel.clear(); desenharLista(); }
 }
 
@@ -534,7 +590,7 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-cont')]) {
     if (!el.offsetParent) continue;
     el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
   }
@@ -569,6 +625,10 @@ CELULAR.addEventListener('change', () => {
   if (E.nAberta && $('#nt-itens')) desenharItensNota();
   if (E.rc && E.rc.d && $('#rc-res')) desenharRecalculo();
   if (E.aj && E.aj.d && $('#aj-lista')) desenharAjuste();
+  if (E.cont) desenharContagens();
+  if (E.cAberta && $('#ct-itens')) desenharItensContagem();
+  if (E.cVal && $('#vl-itens')) { desenharAvisosValor(); desenharItensValor(); }
+  if (E.cAv && $('#av-lista')) desenharAvulsos();
 });
 
 // cliques na lista (tabela e cartões)
@@ -613,7 +673,7 @@ $('#grade-cat').addEventListener('keydown', teclaLista);
 $('#cartoes').addEventListener('keydown', teclaLista);
 // depois de redesenhar, o foco volta para o mesmo controle (quem usa o teclado não perde o lugar)
 function focar(seletor) {
-  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-notas ${seletor}, #cartoes-notas ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #modal ${seletor}`);
+  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-notas ${seletor}, #cartoes-notas ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #grade-cont ${seletor}, #cartoes-cont ${seletor}, #modal ${seletor}`);
   if (el) el.focus({preventScroll: true});
 }
 
@@ -1464,17 +1524,25 @@ $('#f-vforn').onchange = () => { E.vForn = $('#f-vforn').value; desenharVinculos
 $('#f-vmostrar').onchange = () => { E.vMostrar = $('#f-vmostrar').value; desenharVinculos(); };
 $('#btn-vlimpar').onclick = () => {
   clearTimeout(E._tvBusca);
-  E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos'; E.vProduto = null;
+  E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos'; E.vProduto = null; E.vVoltar = null;
   $('#busca-vinc').value = ''; $('#f-vforn').value = ''; $('#f-vmostrar').value = 'todos';
   desenharVinculos(); $('#busca-vinc').focus();
 };
-$('#vinc-todos').onclick = () => { E.vProduto = null; desenharVinculos(); };
+$('#vinc-todos').onclick = () => { E.vProduto = null; E.vVoltar = null; desenharVinculos(); };
+$('#vinc-voltar').onclick = () => {
+  const voltar = E.vVoltar;
+  E.vVoltar = null; E.vProduto = null;
+  desenharVinculos();
+  trocarAba('contagens');
+  if (voltar) voltar();
+};
 $('#btn-vjuntar').onclick = () => abrirJuntarVinc();
 
-// Catálogo › 🔗 (ou a ficha): a aba Vínculos só com os deste produto
-function verVinculosDoProduto(pid) {
+// Catálogo › 🔗 (ou a ficha, ou o 💰 valor do estoque): a aba Vínculos só com os deste produto.
+// voltar = de onde veio (o botão '⬅️ Voltar…' aparece na faixa azul)
+function verVinculosDoProduto(pid, voltar) {
   clearTimeout(E._tvBusca);
-  E.vProduto = pid; E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos';
+  E.vProduto = pid; E.vBusca = ''; E.vForn = ''; E.vMostrar = 'todos'; E.vVoltar = voltar || null;
   $('#busca-vinc').value = '';
   trocarAba('vinculos');
   if (E.vinc) { montarFiltrosVinc(); desenharVinculos(); }
@@ -1522,6 +1590,9 @@ function desenharVinculos() {
     const p = E.prodPorId.get(E.vProduto);
     $('#vinc-restrito-nome').textContent = p ? `${p.nome} (ID ${p.id})` : `Produto ${E.vProduto}`;
   }
+  const bvv = $('#vinc-voltar');
+  bvv.hidden = E.vProduto == null || !E.vVoltar;
+  if (!bvv.hidden) bvv.textContent = E.vVoltar.rotulo;
   $('#total-vinc').innerHTML = `<b>${lista.length}</b> de ${total} vínculo(s) na lista`;
   const vazio = `<div class="vazio">${!total ? 'Nenhum vínculo ainda: eles são criados quando uma nota fiscal é importada.' :
     E.vProduto != null && !E.vinc.vinculos.some(v => v.produto_id === E.vProduto) ? 'Este produto ainda não tem vínculo: ele ganha um quando chegar uma nota dele.' :
@@ -1755,6 +1826,7 @@ async function enviarVinculo(url, corpo, vivo) {
     if ((r.perguntas || r.escolha) && vivo && !vivo()) return null;
     if (r.perguntas) {
       for (const q of r.perguntas) { if (!confirm(`${q.titulo}\n\n${q.texto}`)) return null; confirmar.push(q.chave); }
+      if (r.assinatura) corpo.assinatura = r.assinatura;     // o que foi perguntado: se mudar até a resposta, o servidor pergunta de novo
       continue;
     }
     if (r.escolha) {
@@ -2906,5 +2978,994 @@ async function aplicarAjuste() {
     if (vivo()) abrirAjuste('✅ ' + r.mensagem);
   } catch (e) { falhou(e); if (e.status === 409 && vivo()) abrirAjuste(); }
   finally { aj.gravando = false; if (b.isConnected) b.disabled = false; }
+}
+// ================================================================== 📝 contagens
+// O "Histórico de Contagens Realizadas" da aba 4 do programa do PC: ver os itens, ✏️ editar, 🗜️ juntar (consolidar),
+// ⚠️ itens avulsos, 📊 folha de contagem e 💰 valor do estoque (conferência, 🔒 fechar / 🔓 reabrir, Excel).
+// A contagem com o valor FECHADO não muda: o servidor recusa (409) e a janela mostra como reabrir.
+const API_C = `${API_E}/contagens`;
+const C_MOSTRAR = [['todas', 'todas'], ['abertas', '🔓 valor em aberto'], ['fechadas', '🔒 valor fechado'],
+  ['avulsos', '⚠️ com itens avulsos'], ['mesmo_dia', '📋 mais de uma no mesmo dia']];
+const C_PASSO = 150;              // a lista cresce de 150 em 150 (anos de histórico são milhares de contagens)
+const MSG_QTD_RUIM = '⚠️ Não entendi a quantidade. Exemplos: 36 · 3x12 (3 caixas de 12) · 3x12+5 · 2,5';
+function dataCont(iso, comDia) { return iso ? dataBR(iso, comDia) : 'sem data'; }
+// 'AAAA-MM-DDTHH:MM' -> 'dd/mm/aaaa hh:mm'
+function diaHoraBR(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(s || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ''}` : String(s || '');
+}
+function tirarStatus(comeco) { if ($('#status').textContent.startsWith(comeco)) $('#status').hidden = true; }
+// a conta da quantidade, como o servidor: 36 · 3x12 · 3*12 · 3x12+5 · 2,5 (null = não entendi; quem decide é o servidor)
+function lerQtdConta(t) {
+  const b = String(t == null ? '' : t).trim().toLowerCase().replace(/×/g, 'x').replace(/\*/g, 'x').replace(/ /g, '');
+  if (!b || b.length > 60) return null;
+  let total = 0;
+  for (const termo of b.split('+')) {
+    const f = termo.split('x');
+    if (!termo || f.length > 2 || f.some(x => !x)) return null;
+    const ns = f.map(lerNum);
+    if (ns.some(n => n == null)) return null;
+    total += ns.length === 2 ? ns[0] * ns[1] : ns[0];
+  }
+  return total < 1e9 ? Math.round(total * 1000) / 1000 : null;
+}
+// embaixo do campo: "Vai ficar: 41 UN (hoje: 36 UN)"
+function previaQtd(el, valor, un, antes) {
+  if (!el) return;
+  const n = lerQtdConta(valor);
+  if (!String(valor || '').trim()) { el.className = 'previa cinza'; el.textContent = 'Digite a quantidade (ex.: 36   ou   3x12+5).'; return; }
+  if (n == null) { el.className = 'previa erro'; el.textContent = MSG_QTD_RUIM; return; }
+  el.className = 'previa';
+  el.textContent = `Vai ficar: ${qtd(n)} ${un}` + (antes != null ? ` (hoje: ${qtd(antes)} ${un})` : '');
+}
+// "⬅️ Voltar": reabre a janela de antes, lida de novo do servidor (msg = o que acabou de ser feito)
+function voltarContagem(cid) { return Object.assign((msg, quieto) => abrirContagem(cid, {msg, quieto}), {rotulo: '⬅️ Voltar à contagem'}); }
+function voltarValor(cid, antes) { return Object.assign((msg, quieto) => abrirValor(cid, antes, {msg, quieto}), {rotulo: '⬅️ Voltar ao 💰 Valor do estoque'}); }
+function voltarAvulsos(cid, antes) { return Object.assign(msg => abrirAvulsos(cid, antes, {msg}), {rotulo: '⬅️ Voltar aos itens avulsos'}); }
+
+function carregarContagens() {
+  if (E.cCarga) { E.cCargaDeNovo = true; return E.cCarga; }
+  E.cCarga = (async () => {
+    try {
+      do { E.cCargaDeNovo = false; await carregarContagensUmaVez(); } while (E.cCargaDeNovo);
+    } finally { E.cCarga = null; }
+  })();
+  return E.cCarga;
+}
+async function carregarContagensUmaVez() {
+  try {
+    const d = await api('GET', API_C);
+    d.contagens.forEach((c, i) => { c._i = i; });          // a ordem do servidor (data, ID) desempata
+    E.cont = d;
+    E.contPorId = new Map(d.contagens.map(c => [c.id, c]));
+    for (const id of [...E.cSel]) if (!E.contPorId.has(id)) E.cSel.delete(id);
+    desenharContagens();
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) {
+      $('#total-cont').textContent = ''; $('#selbar-cont').hidden = true;
+      $('#grade-cont').innerHTML = $('#cartoes-cont').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" onclick="carregarContagens()">🔄 Tentar de novo</button></div>`;
+    }
+  }
+}
+$('#f-cmostrar').innerHTML = C_MOSTRAR.map(([k, t]) => `<option value="${k}">Mostrar: ${esc(t)}</option>`).join('');
+$('#busca-cont').addEventListener('input', () => { clearTimeout(E._tcBusca); E._tcBusca = setTimeout(() => { E.cBusca = $('#busca-cont').value; E.cLimite = C_PASSO; desenharContagens(); }, 120); });
+$('#f-cmostrar').onchange = () => { E.cMostrar = $('#f-cmostrar').value; E.cLimite = C_PASSO; desenharContagens(); };
+$('#btn-catualizar').onclick = () => { status('Atualizando as contagens…'); carregarContagens(); };
+$('#btn-cavulsos').onclick = () => abrirAvulsos(null, null);
+$('#btn-cfolha').onclick = ev => baixar(`${API_C}/folha.xlsx`, ev.currentTarget, 'Montando a folha de contagem…');
+
+function contagensVisiveis() {
+  if (!E.cont) return [];
+  const palavras = semAcento(E.cBusca).split(/\s+/).filter(Boolean);
+  const lista = E.cont.contagens.filter(c => {
+    if (E.cMostrar === 'abertas' && c.fechado) return false;
+    if (E.cMostrar === 'fechadas' && !c.fechado) return false;
+    if (E.cMostrar === 'avulsos' && !c.avulsos) return false;
+    if (E.cMostrar === 'mesmo_dia' && c.no_dia < 2) return false;
+    if (palavras.length) {
+      const alvo = semAcento(`${c.id} ${c.nome} ${c.responsavel} ${dataCont(c.data)} ${c.fechado ? c.fechado.valor_txt : ''}`);
+      if (!palavras.every(w => alvo.includes(w))) return false;
+    }
+    return true;
+  });
+  const {col, dir} = E.cOrdem;
+  const chave = {
+    id: c => c.id, data: c => c.data || '', nome: c => semAcento(c.nome), responsavel: c => semAcento(c.responsavel),
+    itens: c => c.itens, avulsos: c => c.avulsos, valor: c => c.fechado ? c.fechado.valor : -1,
+  }[col] || (c => c.data || '');
+  return lista.sort((a, b) => {
+    const x = chave(a), y = chave(b);
+    return x < y ? -dir : x > y ? dir : col === 'data' ? (b._i - a._i) * dir : a._i - b._i;
+  });
+}
+const COLS_C = [['id', 'ID', 'num'], ['data', 'Data', ''], ['nome', 'Nome / referência', ''], ['responsavel', 'Responsável', ''],
+  ['itens', 'Produtos', 'num'], ['avulsos', 'Avulsos', 'num'], ['valor', 'Valor fechado', 'num']];
+function desenharContagens() {
+  if (!E.cont) return;
+  const d = E.cont, todas = contagensVisiveis(), lista = todas.slice(0, E.cLimite), resto = todas.length - lista.length;
+  E.contVisiveis = lista;
+  const fechadas = d.contagens.filter(c => c.fechado).length;
+  $('#total-cont').innerHTML = `<b>${todas.length}</b> de ${d.contagens.length} contagem(ns)` + (fechadas ? ` · 🔒 ${fechadas} com o valor fechado` : '') +
+    (d.avulsos ? ` · <button type="button" id="tc-avulsos">⚠️ ${d.avulsos} item(ns) avulso(s) para resolver</button>` : '');
+  const ta = $('#tc-avulsos');
+  if (ta) ta.onclick = () => abrirAvulsos(null, null);
+  $('#btn-cavulsos').innerHTML = `⚠️ <span class="txt">Itens avulsos</span><span class="curto">Avulsos</span>${d.avulsos ? ` (${d.avulsos})` : ''}`;
+  const vazio = `<div class="vazio">${d.contagens.length ? 'Nenhuma contagem com estes filtros.' : 'Nenhuma contagem ainda. As contagens feitas no app de compras (celular) e no programa do PC aparecem aqui.'}</div>`;
+  const mais = resto > 0 ? `<div class="vazio"><button class="btn" type="button" data-cmais="1">Mostrar mais ${Math.min(C_PASSO, resto)} (faltam ${resto})</button></div>` : '';
+  const valorTxt = c => c.fechado ? `🔒 ${esc(c.fechado.valor_txt)}` : '<span class="sm">🔓 em aberto</span>';
+  const diaTxt = c => `${dataCont(c.data, true)}${c.data && c.data === d.hoje ? ' <span class="chip">hoje</span>' : ''}` +
+    (c.no_dia > 1 ? ` <span class="chip" title="${c.no_dia} contagens neste dia: a sugestão de compra e o catálogo somam as do mesmo dia">📋 ${c.no_dia} no dia</span>` : '');
+  if (CELULAR.matches) {
+    $('#grade-cont').innerHTML = '';
+    $('#cartoes-cont').innerHTML = lista.length ? lista.map(c => `<div class="cartao${E.cSel.has(c.id) ? ' sel' : ''}" data-cid="${c.id}" tabindex="0">
+      <label class="ck"><input type="checkbox" data-cck="${c.id}" aria-label="Marcar a contagem ${c.id}"${E.cSel.has(c.id) ? ' checked' : ''}></label>
+      <div class="corpo"><div class="t"><b>${esc(c.nome)}</b><span class="sm">#${c.id}</span></div>
+      <div class="l">${diaTxt(c)} · ${esc(c.responsavel)}</div>
+      <div class="l">${c.itens} produto(s)${c.avulsos ? ` · <span class="falta">${c.avulsos} avulso(s)</span>` : ''} · ${valorTxt(c)}</div></div></div>`).join('') + mais : vazio;
+  } else {
+    $('#cartoes-cont').innerHTML = '';
+    const todosMarc = lista.length && lista.every(c => E.cSel.has(c.id));
+    const cab = `<tr><th class="ck"><input type="checkbox" id="cck-todos" aria-label="Marcar todas as exibidas"${todosMarc ? ' checked' : ''}></th>` +
+      COLS_C.map(([c, t, cls]) => `<th class="${cls}"><button type="button" data-cord="${c}" class="${E.cOrdem.col === c ? 'ord' : ''}">${t}${E.cOrdem.col === c ? (E.cOrdem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '<th></th></tr>';
+    const linhas = lista.map(c => `<tr data-cid="${c.id}" tabindex="0" class="${E.cSel.has(c.id) ? 'sel' : ''}">
+      <td class="ck"><input type="checkbox" data-cck="${c.id}" aria-label="Marcar a contagem ${c.id}"${E.cSel.has(c.id) ? ' checked' : ''}></td>
+      <td class="num id">${c.id}</td><td>${diaTxt(c)}</td><td class="nome">${esc(c.nome)}</td><td>${esc(c.responsavel)}</td>
+      <td class="num">${c.itens}</td><td class="num">${c.avulsos ? `<span class="falta">${c.avulsos}</span>` : '0'}</td><td class="num">${valorTxt(c)}</td>
+      <td class="bts"><button type="button" data-cval="${c.id}" title="💰 Valor do estoque desta contagem" aria-label="Valor do estoque da contagem ${c.id}">💰</button></td></tr>`).join('');
+    $('#grade-cont').innerHTML = `<table><thead>${cab}</thead><tbody>${linhas}</tbody></table>${lista.length ? mais : vazio}`;
+  }
+  atualizarSelbarCont();
+  ajustarAltura();
+}
+function contagensMarcadas() { return [...E.cSel].map(id => E.contPorId.get(id)).filter(Boolean); }
+function atualizarSelbarCont() {
+  const sel = contagensMarcadas();
+  $('#selbar-cont').hidden = !sel.length;
+  if (!sel.length) return;
+  $('#csel-n').textContent = `${sel.length} contagem(ns) marcada(s)`;
+  const bj = $('#csel-juntar');
+  bj.disabled = sel.length < 2;
+  bj.title = sel.length < 2 ? 'Marque pelo menos duas contagens para juntar' : 'Junta as marcadas numa contagem só (ex.: Freezer + Depósito do mesmo dia)';
+}
+function cliqueContagens(ev) {
+  const ord = ev.target.closest('[data-cord]');
+  if (ord) {
+    const c = ord.dataset.cord;
+    E.cOrdem = {col: c, dir: E.cOrdem.col === c ? -E.cOrdem.dir : ({data: -1, valor: -1, itens: -1, avulsos: -1}[c] || 1)};
+    desenharContagens(); return focar(`[data-cord="${c}"]`);
+  }
+  if (ev.target.id === 'cck-todos') {
+    const lista = E.contVisiveis || [];
+    if (ev.target.checked) lista.forEach(c => E.cSel.add(c.id)); else lista.forEach(c => E.cSel.delete(c.id));
+    desenharContagens(); return focar('#cck-todos');
+  }
+  const ck = ev.target.closest('[data-cck]');
+  if (ck) {
+    const id = +ck.dataset.cck, ids = (E.contVisiveis || []).map(c => c.id);
+    const a = ev.shiftKey && E.cUltimo != null ? ids.indexOf(E.cUltimo) : -1, b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) {                                 // Shift + clique: marca (ou desmarca) do último até esta
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => ck.checked ? E.cSel.add(x) : E.cSel.delete(x));
+    } else if (ck.checked) E.cSel.add(id); else E.cSel.delete(id);
+    E.cUltimo = id;
+    desenharContagens(); return focar(`[data-cck="${id}"]`);
+  }
+  if (ev.target.closest('[data-cmais]')) { E.cLimite += C_PASSO; return desenharContagens(); }
+  const bv = ev.target.closest('[data-cval]');
+  if (bv) { const id = +bv.dataset.cval; return abrirValor(id, voltarContagem(id)); }
+  if (ev.target.closest('label.ck, td.ck')) return;
+  const l = ev.target.closest('[data-cid]');
+  if (l) abrirContagem(+l.dataset.cid);
+}
+$('#grade-cont').addEventListener('click', cliqueContagens);
+$('#cartoes-cont').addEventListener('click', cliqueContagens);
+function teclaContagens(ev) {
+  if (ev.key !== 'Enter' || !ev.target.matches('[data-cid]')) return;
+  ev.preventDefault(); abrirContagem(+ev.target.dataset.cid);
+}
+$('#grade-cont').addEventListener('keydown', teclaContagens);
+$('#cartoes-cont').addEventListener('keydown', teclaContagens);
+$('#csel-limpar').onclick = () => { E.cSel.clear(); desenharContagens(); };
+$('#csel-juntar').onclick = () => {
+  const sel = contagensMarcadas().sort((a, b) => (a.data || '') < (b.data || '') ? -1 : (a.data || '') > (b.data || '') ? 1 : a.id - b.id);
+  if (sel.length < 2) return alert('Marque pelo menos duas contagens no histórico para juntar.');
+  abrirJuntarContagens(sel.map(c => c.id), null);
+};
+
+// Baixa a planilha que o servidor monta (o erro dele aparece na tela, não numa página de texto)
+async function baixar(url, botao, aviso) {
+  if (botao) { if (botao.disabled) return; botao.disabled = true; }
+  if (aviso) status(aviso);
+  try {
+    let r;
+    try { r = await fetch(url, {credentials: 'same-origin', cache: 'no-store'}); }
+    catch (e) { throw new ErroApi('Sem conexão com o servidor da loja.', 0); }
+    if (!r.ok) {
+      let d = null;
+      try { d = await r.json(); } catch (e) {}
+      if (r.status === 401) mostrarLogin();
+      if (r.status === 403) mostrarLogin(true);
+      throw new ErroApi((d && d.erro) || `Erro ${r.status}`, r.status, d);
+    }
+    const blob = await r.blob(), cd = r.headers.get('Content-Disposition') || '';
+    let nome = 'planilha.xlsx';
+    const m1 = /filename\*=UTF-8''([^;]+)/i.exec(cd), m2 = /filename="([^"]+)"/i.exec(cd);
+    if (m2) nome = m2[1];
+    if (m1) { try { nome = decodeURIComponent(m1[1]); } catch (e) {} }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status(`📥 ${nome} baixado.`);
+  } catch (e) { if (aviso) tirarStatus(aviso); if (e.status !== 401 && e.status !== 403) falhou(e); }
+  finally { if (botao && botao.isConnected) botao.disabled = false; }
+}
+// 📋 copiar: no servidor da loja (http) o navigator.clipboard não existe; aí vai pelo jeito antigo
+async function copiarTexto(texto, msg) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(texto); status(msg); return; }
+  } catch (e) {}
+  const antes = document.activeElement, t = document.createElement('textarea');
+  t.value = texto; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  (document.querySelector('#modal') || document.body).appendChild(t);
+  t.select(); t.setSelectionRange(0, texto.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  t.remove();
+  if (antes && antes.focus) antes.focus({preventScroll: true});
+  if (ok) status(msg); else prompt('Copie o total (Ctrl+C):', texto);
+}
+// os produtos do estoque (para escolher) vêm da lista dos vínculos
+async function produtosCarregados(aindaAqui) {
+  if (!E.vinc || E.vCarga) {
+    const marca = marcaJanela();
+    status('Carregando os produtos do estoque…');
+    await carregarVinculos();
+    tirarStatus('Carregando os produtos');
+    if (marcaJanela() !== marca || (aindaAqui && !aindaAqui())) return false;   // fechou (ou abriu outra janela) enquanto carregava
+  }
+  if (!E.vinc) { alert('Não consegui carregar os produtos agora. Tente de novo em alguns segundos.'); return false; }
+  return true;
+}
+function setasLista(ev, lista, busca) {
+  if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+  const bs = [...$(lista).querySelectorAll('[data-pid], [data-rvid]')], i = bs.indexOf(document.activeElement);
+  if (i < 0) return;
+  ev.preventDefault();
+  if (ev.key === 'ArrowUp' && i === 0) return $(busca).focus();
+  bs[Math.min(bs.length - 1, Math.max(0, i + (ev.key === 'ArrowDown' ? 1 : -1)))].focus();
+}
+function ligarBusca(busca, lista, preencher, escolher, ids) {
+  let t = null;
+  $(busca).addEventListener('input', () => { clearTimeout(t); t = setTimeout(preencher, 100); });
+  $(busca).addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!$(busca).value.trim()) return;
+      clearTimeout(t); preencher();
+      const x = ids();
+      if (x.length) escolher(x[0]);
+    } else if (ev.key === 'ArrowDown') {
+      const b = $(lista).querySelector('[data-pid], [data-rvid]');
+      if (b) { ev.preventDefault(); b.focus(); }
+    }
+  });
+  $(lista).onclick = ev => { const b = ev.target.closest('[data-pid], [data-rvid]'); if (b) escolher(+(b.dataset.pid || b.dataset.rvid)); };
+  $(lista).addEventListener('keydown', ev => setasLista(ev, lista, busca));
+}
+
+// ---------------------------------------------- a contagem aberta (itens)
+async function abrirContagem(cid, op = {}) {
+  const seq = E.cAbrir = (E.cAbrir || 0) + 1, marca = marcaJanela();   // clique duplo / outra contagem clicada: vale a última
+  let d;
+  try { d = await api('GET', `${API_C}/${cid}`); }
+  catch (e) {
+    if (seq !== E.cAbrir) return;
+    if (!op.quieto) falhou(e);
+    if (e.status === 404) { if (marcaJanela() === marca) fecharModal(); carregarContagens(); }
+    return;
+  }
+  if (seq !== E.cAbrir || marcaJanela() !== marca) return;     // abriu outra janela (ou fechou) enquanto carregava
+  mostrarContagem(d, op.msg);
+}
+function mostrarContagem(d, msgOk) {
+  if (E.ctId !== d.id) E.ctBusca = '';
+  E.ctId = d.id; E.cAberta = d;
+  const f = d.fechado, av = d.avulsos, prods = d.itens.length - av;
+  janela(`<h3>📝 Contagem ID ${d.id} — ${esc(d.nome)}</h3>
+    <div class="vinc-cab">${dataCont(d.data, true)}  •  responsável: ${esc(d.responsavel)}  •  ${prods} produto(s)${av ? `  •  <span class="falta">${av} item(ns) avulso(s)</span>` : ''}</div>
+    ${msgOk ? `<div class="ok-box">${esc(msgOk)}</div>` : ''}
+    ${f ? `<div class="prod-atual ok">🔒 Valor do estoque FECHADO: ${esc(f.valor_txt)}${f.data ? ` (em ${esc(diaHoraBR(f.data))})` : ''}. Esta contagem não muda mais: para corrigir, abra o 💰 Valor do estoque e clique em 🔓 Reabrir.</div>` : ''}
+    ${d.mesmo_dia.length ? `<div class="aviso-nota info" style="margin-top:8px">📋 No mesmo dia também há: ${d.mesmo_dia.map(o => `ID ${o.id} (${esc(o.nome)})`).join(', ')}. A sugestão de compra e o catálogo SOMAM as contagens do mesmo dia; o 💰 valor do estoque é de uma contagem só.${f ? '' : ' <button class="btn" type="button" id="ct-juntar-dia">🗜️ Juntar as do dia</button>'}</div>` : ''}
+    ${av && !f ? `<div class="aviso-nota erro" style="margin-top:8px">⚠️ ${av} item(ns) avulso(s): contado(s) sem produto do catálogo, não entra(m) no valor do estoque. <button class="btn" type="button" id="ct-avulsos">⚠️ Resolver</button></div>` : ''}
+    <div class="filtros-aj"><input type="search" id="ct-busca" placeholder="🔎 Buscar item nesta contagem" aria-label="Buscar item nesta contagem" value="${esc(E.ctBusca)}"><span class="sm" id="ct-n"></span></div>
+    <div id="ct-itens"></div>
+    <div class="acoes-ficha" style="margin-top:10px">
+      ${f ? '' : '<button class="btn prim" type="button" id="ct-inserir">➕ Inserir item esquecido</button>'}
+      <button class="btn${f ? ' prim' : ''}" type="button" id="ct-valor">💰 Valor do estoque</button>
+      <span class="dir"><button class="btn" type="button" id="ct-atualizar" title="Lê a contagem de novo">🔄 Atualizar</button></span>
+    </div>`, () => { E.cAberta = null; E.ctId = null; }, 'largo');
+  desenharItensContagem();
+  $('#ct-busca').addEventListener('input', () => { clearTimeout(E._tct); E._tct = setTimeout(() => { E.ctBusca = $('#ct-busca').value; desenharItensContagem(); }, 100); });
+  $('#ct-itens').onclick = ev => {
+    const b = ev.target.closest('[data-calt], [data-crem], [data-cres]');
+    if (!b || E.cAberta !== d) return;
+    if (b.dataset.calt != null) abrirQtdItem(d, +b.dataset.calt);
+    else if (b.dataset.crem != null) removerItemContagem(d, +b.dataset.crem);
+    else {
+      const it = d.itens[+b.dataset.cres];
+      if (it) abrirResolverAvulso({contagem_id: d.id, data: d.data, contagem: d.nome, nome: it.avulso, qtd: it.qtd, ean: it.ean}, voltarContagem(d.id));
+    }
+  };
+  const bi = $('#ct-inserir');
+  if (bi) bi.onclick = () => abrirInserirItem(d);
+  $('#ct-valor').onclick = () => abrirValor(d.id, voltarContagem(d.id));
+  $('#ct-atualizar').onclick = () => abrirContagem(d.id);
+  const bj = $('#ct-juntar-dia');
+  if (bj) bj.onclick = () => abrirJuntarContagens([d.id, ...d.mesmo_dia.map(o => o.id)], voltarContagem(d.id));
+  const ba = $('#ct-avulsos');
+  if (ba) ba.onclick = () => abrirAvulsos(d.id, voltarContagem(d.id));
+}
+function desenharItensContagem() {
+  const d = E.cAberta, el = $('#ct-itens');
+  if (!d || !el) return;
+  const palavras = semAcento(E.ctBusca).split(/\s+/).filter(Boolean);
+  const lista = d.itens.map((it, i) => [it, i]).filter(([it]) => !palavras.length ||
+    palavras.every(w => semAcento(`${it.nome} ${it.categoria} ${it.ean} ${it.produto_id != null ? 'id ' + it.produto_id : 'avulso'}`).includes(w)));
+  $('#ct-n').textContent = palavras.length ? `${lista.length} de ${d.itens.length} item(ns)` : `${d.itens.length} item(ns)`;
+  if (!lista.length) { el.innerHTML = `<div class="vazio">${d.itens.length ? 'Nenhum item com esta busca.' : 'Esta contagem está vazia (sem itens).'}</div>`; return; }
+  const pode = !d.fechado;
+  const bts = (it, i) => !pode || (it.produto_id == null && !it.avulso) ? '' :
+    `<button type="button" class="btn" data-calt="${i}" title="Mudar a quantidade" aria-label="Mudar a quantidade de ${esc(it.nome)}">✏️</button>` +
+    `<button type="button" class="btn" data-crem="${i}" title="Remover da contagem" aria-label="Remover ${esc(it.nome)} da contagem">🗑️</button>` +
+    (it.produto_id == null ? `<button type="button" class="btn" data-cres="${i}">⚠️ Resolver</button>` : '');
+  const nome = it => `${esc(it.nome)}${it.produto_id == null ? ' <span class="chip forte">avulso</span>' : ''}${it.inativo ? ' <span class="chip">💤 inativo</span>' : ''}${it.excluido ? ' <span class="chip forte">fora do catálogo</span>' : ''}`;
+  const cod = it => [it.produto_id != null ? `ID ${it.produto_id}` : it.ean ? `EAN ${esc(it.ean)}` : 'sem código de barras',
+    it.linhas > 1 ? `${it.linhas} lançamentos somados` : ''].filter(Boolean).join(' · ');
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="it-cartoes">${lista.map(([it, i]) => `<div class="cartao${it.produto_id == null ? ' it-falta' : ''}">
+      <div><b>${nome(it)}</b></div><div class="l"><b>${qtd(it.qtd)} ${esc(it.unidade)}</b>${it.categoria ? ' · ' + esc(it.categoria) : ''} · ${cod(it)}</div>
+      ${bts(it, i) ? `<div class="bt-item">${bts(it, i)}</div>` : ''}</div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem" style="max-height:48vh"><table class="grade"><thead><tr><th>Produto</th><th>Categoria</th>
+      <th class="num">Qtd</th><th>UN</th><th>Código</th>${pode ? '<th></th>' : ''}</tr></thead><tbody>${lista.map(([it, i]) => `<tr class="${it.produto_id == null ? 'it-falta' : ''}">
+      <td class="prod">${nome(it)}</td><td>${esc(it.categoria)}</td><td class="num"><b>${qtd(it.qtd)}</b></td><td>${esc(it.unidade)}</td>
+      <td class="sm">${cod(it)}</td>${pode ? `<td class="bt-item">${bts(it, i)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  }
+}
+// depois de inserir / mudar / remover: a lista, o catálogo (última contagem de cada produto) e a contagem aberta
+function depoisDeEditarContagem(r, aqui) {
+  status(r.mensagem);
+  carregarContagens();
+  if (E.dados) carregarCatalogo();
+  if (aqui && r.contagem) mostrarContagem(r.contagem, '✅ ' + r.mensagem);
+}
+// 404 = a contagem (ou o item) sumiu; 409 = o valor foi fechado em outra tela: avisa, atualiza e reabre a contagem
+function erroContagem(e, cid, vivo) {
+  falhou(e);
+  if (e.status === 404 && /produto não existe mais/i.test(e.message)) { carregarVinculos(); return; }
+  if (e.status !== 404 && e.status !== 409) return;
+  carregarContagens();
+  if (!vivo || vivo()) abrirContagem(cid, {quieto: true});
+}
+async function removerItemContagem(d, i) {
+  const it = d.itens[i];
+  if (!it || d._enviando) return;
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cAberta === d;
+  d._enviando = true;
+  try {
+    const corpo = {acao: 'remover'};
+    if (it.produto_id != null) corpo.produto_id = it.produto_id; else corpo.avulso = it.avulso;
+    const r = await enviarVinculo(`${API_C}/${d.id}/itens`, corpo, vivo);
+    if (r) depoisDeEditarContagem(r, vivo());
+  } catch (e) { erroContagem(e, d.id, vivo); }
+  finally { d._enviando = false; }
+}
+function abrirQtdItem(d, i) {
+  const it = d.itens[i];
+  if (!it) return;
+  const ed = E.cEd = {d, it, enviando: false};
+  janela(`<h3>✏️ Mudar a quantidade</h3>
+    <div class="vinc-cab">${esc(it.nome)}${it.produto_id == null ? ' <span class="chip forte">avulso</span>' : ''}</div>
+    <div class="info-custo">Contagem ID ${d.id} — ${esc(d.nome)} (${dataCont(d.data)})  •  hoje: <b>${qtd(it.qtd)} ${esc(it.unidade)}</b>${it.linhas > 1 ? ` (soma de ${it.linhas} lançamentos: vira um só)` : ''}</div>
+    <form id="f-cq" class="form" autocomplete="off" style="margin-top:10px">
+      <label>Nova quantidade (${esc(it.unidade)}): pode digitar a conta, ex.: 36   ou   3x12   ou   3x12+5
+        <input id="cq-qtd" maxlength="60" value="${esc(numCampo(it.qtd))}"></label>
+      <div class="previa" id="cq-previa" aria-live="polite"></div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="cq-ok">💾 Salvar quantidade</button>
+        <span class="dir"><button class="btn" type="button" id="cq-voltar">⬅️ Voltar à contagem</button></span></div>
+    </form>`, () => { E.cEd = null; E.cAberta = null; E.ctId = null; }, 'estreito');
+  const campo = $('#cq-qtd'), previa = () => previaQtd($('#cq-previa'), campo.value, it.unidade, it.qtd);
+  previa();
+  campo.addEventListener('input', previa);
+  campo.focus(); campo.select();
+  $('#cq-voltar').onclick = () => abrirContagem(d.id);
+  $('#f-cq').onsubmit = async ev => {
+    ev.preventDefault();
+    if (ed.enviando) return;
+    const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cEd === ed;
+    ed.enviando = true; $('#cq-ok').disabled = true;
+    try {
+      const corpo = {acao: 'alterar', qtd: campo.value};
+      if (it.produto_id != null) corpo.produto_id = it.produto_id; else corpo.avulso = it.avulso;
+      const r = await enviarVinculo(`${API_C}/${d.id}/itens`, corpo, vivo);
+      if (r) depoisDeEditarContagem(r, vivo());
+    } catch (e) { erroContagem(e, d.id, vivo); }
+    finally { ed.enviando = false; const b = $('#cq-ok'); if (b && vivo()) b.disabled = false; }
+  };
+}
+async function abrirInserirItem(d) {
+  if (!await produtosCarregados(() => E.cAberta === d)) return;
+  const ins = E.cIns = {d, pid: null, ids: [], enviando: false,
+    na: new Map(d.itens.filter(it => it.produto_id != null).map(it => [it.produto_id, it]))};
+  janela(`<h3>➕ Inserir item esquecido</h3>
+    <div class="vinc-cab">Contagem ID ${d.id} — ${esc(d.nome)} (${dataCont(d.data)})</div>
+    <form id="f-ci" class="form" autocomplete="off">
+      <div class="prod-atual falta" id="ci-atual"></div>
+      <label>Produto: digite parte do nome, o EAN ou o ID e escolha na lista
+        <input type="search" id="ci-busca" placeholder="🔎 nome, EAN ou ID do produto" enterkeyhint="search"></label>
+      <div class="lista-prod" id="ci-lista" aria-label="Produtos do estoque"></div>
+      <label>Quantidade contada, na unidade do produto (ex.: 36   ou   3x12+5)
+        <input id="ci-qtd" maxlength="60"></label>
+      <div class="previa cinza" id="ci-previa" aria-live="polite"></div>
+      <div class="acoes-ficha">
+        <button class="btn prim" type="submit" id="ci-ok">➕ Inserir na contagem</button>
+        <span class="dir"><button class="btn" type="button" id="ci-voltar">⬅️ Voltar à contagem</button></span>
+      </div>
+    </form>`, () => { E.cIns = null; E.cAberta = null; E.ctId = null; }, 'largo');
+  mostrarEscolhidoCi(); preencherListaCi(); previaCi();
+  ligarBusca('#ci-busca', '#ci-lista', preencherListaCi, escolherCi, () => ins.ids);
+  $('#ci-qtd').addEventListener('input', previaCi);
+  $('#f-ci').onsubmit = confirmarCi;
+  $('#ci-voltar').onclick = () => abrirContagem(d.id);
+  $('#ci-busca').focus();
+}
+function mostrarEscolhidoCi() {
+  const ins = E.cIns, el = $('#ci-atual');
+  if (!ins || !el) return;
+  if (ins.pid == null) { el.className = 'prod-atual falta'; el.textContent = 'Escolha abaixo o produto que ficou fora da contagem.'; return; }
+  const ja = ins.na.get(ins.pid);
+  el.className = 'prod-atual muda';
+  el.innerHTML = `<span>Vai inserir:  ${esc(textoProduto(ins.pid))}${ja ? `  ·  já tem ${qtd(ja.qtd)} ${esc(ja.unidade)} nesta contagem` : ''}</span><button type="button" id="ci-troca">↩️ trocar</button>`;
+  $('#ci-troca').onclick = () => { ins.pid = null; mostrarEscolhidoCi(); preencherListaCi(); previaCi(); $('#ci-busca').focus(); };
+}
+function preencherListaCi() {
+  const ins = E.cIns, el = $('#ci-lista');
+  if (!ins || !el) return;
+  const termo = $('#ci-busca').value.trim();
+  if (!termo) { ins.ids = []; el.innerHTML = '<div class="msg">Digite acima para procurar o produto.</div>'; return; }
+  ins.ids = buscarProdutos(termo);
+  el.innerHTML = ins.ids.map(pid => {
+    const ja = ins.na.get(pid);
+    return `<button type="button" data-pid="${pid}">${esc(textoProduto(pid))}${ja ? ` <span class="sug">(já contado: ${qtd(ja.qtd)})</span>` : ''}${pid === ins.pid ? ' <b>(escolhido)</b>' : ''}</button>`;
+  }).join('') || '<div class="msg">Nenhum produto encontrado. Produto novo se cadastra no 📋 Catálogo (➕ Novo produto).</div>';
+}
+function escolherCi(pid) {
+  E.cIns.pid = pid;
+  $('#ci-busca').value = '';
+  mostrarEscolhidoCi(); preencherListaCi(); previaCi();
+  const q = $('#ci-qtd'); q.focus(); q.select();
+}
+function previaCi() {
+  const ins = E.cIns, el = $('#ci-previa');
+  if (!ins || !el) return;
+  const p = ins.pid != null ? E.prodPorId.get(ins.pid) : null, un = p ? p.unidade : 'UN', v = $('#ci-qtd').value, n = lerQtdConta(v);
+  if (!v.trim()) { el.className = 'previa cinza'; el.textContent = p ? 'Digite a quantidade contada.' : 'Escolha o produto e digite a quantidade.'; return; }
+  if (n == null) { el.className = 'previa erro'; el.textContent = MSG_QTD_RUIM; return; }
+  const ja = ins.pid != null ? ins.na.get(ins.pid) : null;
+  el.className = 'previa';
+  el.textContent = `Vai entrar: ${qtd(n)} ${un}` + (ja ? `\nEste produto já tem ${qtd(ja.qtd)} ${un} nesta contagem: ao inserir você escolhe ➕ somar ` +
+    `(fica ${qtd(Math.round((ja.qtd + n) * 1000) / 1000)}) ou ✏️ substituir (fica ${qtd(n)}).` : '');
+}
+async function confirmarCi(ev) {
+  ev.preventDefault();
+  const ins = E.cIns;
+  if (!ins || ins.enviando) return;
+  if (ins.pid == null) { alert('Escolha o produto na lista (digite parte do nome na busca).'); $('#ci-busca').focus(); return; }
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cIns === ins;
+  ins.enviando = true; $('#ci-ok').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_C}/${ins.d.id}/itens`, {acao: 'inserir', produto_id: ins.pid, qtd: $('#ci-qtd').value}, vivo);
+    if (r) depoisDeEditarContagem(r, vivo());
+  } catch (e) { erroContagem(e, ins.d.id, vivo); }
+  finally { ins.enviando = false; const b = $('#ci-ok'); if (b && vivo()) b.disabled = false; }
+}
+
+// ---------------------------------------------- 🗜️ juntar (consolidar)
+async function abrirJuntarContagens(ids, voltar) {
+  const seq = E.juAbrir = (E.juAbrir || 0) + 1, marca = marcaJanela();
+  let p;
+  try { p = await api('POST', `${API_C}/juntar/previa`, {ids}); }
+  catch (e) {
+    if (seq !== E.juAbrir) return;
+    falhou(e);
+    if (e.status === 404 || e.status === 409) carregarContagens();
+    return;
+  }
+  if (seq !== E.juAbrir || marcaJanela() !== marca) return;
+  mostrarJuntarContagens(p, voltar);
+}
+function mostrarJuntarContagens(p, voltar) {
+  const ju = E.cJu = {p, voltar, enviando: false};
+  const n = p.contagens.length, data = dataCont(p.data), reps = p.repetidos;
+  janela(`<h3>🗜️ Juntar ${n} contagens numa só</h3>
+    <ul class="res-lista">${p.contagens.map(c => `<li><b>ID ${c.id}</b> · ${esc(c.nome)} · ${dataCont(c.data)} · ${esc(c.responsavel)} · ${c.itens} item(ns)</li>`).join('')}</ul>
+    <div class="aviso-nota info" style="margin-top:8px">Os itens iguais são SOMADOS numa contagem nova e as ${n} contagens acima deixam de existir. A nova fica com a data ${data}${p.datas_diferentes ? ' (a mais recente)' : ''} e ${p.itens_juntos} item(ns).</div>
+    ${p.datas_diferentes ? `<div class="aviso-nota erro" style="margin-top:6px">⚠️ ATENÇÃO: as contagens são de DIAS DIFERENTES. As quantidades serão SOMADAS e a contagem ficará com a data ${data}. Juntar serve para partes da MESMA contagem (ex.: freezer + estoque seco).</div>` : ''}
+    ${reps.length ? `<div class="aviso-nota erro" style="margin-top:6px">⚠️ ${reps.length} produto(s) estão em MAIS DE UMA contagem e serão SOMADOS. Se são partes diferentes (ex.: freezer + depósito), está certo. Se foi a MESMA coisa contada de novo, não junte: corrija antes a contagem errada (abra a contagem e use ✏️).</div>
+      <ul class="res-lista">${reps.map(r => `<li><b>${esc(r.nome)}</b>: ${r.partes.map(x => `${qtd(x.qtd)} (${esc(x.contagem)})`).join(' + ')} = <b>${qtd(r.total)} ${esc(r.unidade)}</b></li>`).join('')}</ul>`
+      : '<div class="aviso-nota ok" style="margin-top:6px">✅ Nenhum produto aparece em mais de uma contagem (nada vai ser somado com nada).</div>'}
+    <form id="f-ju" class="form" autocomplete="off" style="margin-top:10px">
+      <label>Nome da contagem junta (ex.: Balanço Consolidado)
+        <input id="ju-nome" maxlength="100" value="${esc(p.nome_sugerido || 'Balanço Consolidado')}"></label>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="ju-ok">🗜️ Juntar as ${n} contagens</button>
+        ${voltar ? `<span class="dir"><button class="btn" type="button" id="ju-voltar">${esc(voltar.rotulo)}</button></span>` : ''}</div>
+    </form>`, () => { E.cJu = null; }, 'largo');
+  const bv = $('#ju-voltar');
+  if (bv) bv.onclick = () => voltar();
+  $('#f-ju').onsubmit = async ev => {
+    ev.preventDefault();
+    if (ju.enviando) return;
+    const nome = $('#ju-nome').value.trim();
+    if (!nome) { alert('Digite um nome para a contagem junta (ex.: Balanço Consolidado).'); return $('#ju-nome').focus(); }
+    if (!confirm(`Juntar as ${n} contagens em "${nome}" (data ${data})?\n\nAs ${n} contagens de origem deixam de existir. Não dá para desfazer.`)) return;
+    const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cJu === ju;
+    ju.enviando = true; $('#ju-ok').disabled = true;
+    try {
+      const r = await api('POST', `${API_C}/juntar`, {ids: p.contagens.map(c => c.id), nome});
+      status(r.mensagem);
+      p.contagens.forEach(c => E.cSel.delete(c.id));
+      carregarContagens();
+      if (E.dados) carregarCatalogo();
+      if (vivo()) abrirContagem(r.novo_id, {msg: '✅ ' + r.mensagem});
+    } catch (e) {
+      falhou(e);
+      if (e.status === 404 || e.status === 409) { carregarContagens(); if (vivo()) { if (voltar) voltar(null, true); else fecharModal(); } }
+    } finally { ju.enviando = false; const b = $('#ju-ok'); if (b && vivo()) b.disabled = false; }
+  };
+  $('#ju-nome').focus(); $('#ju-nome').select();
+}
+
+// ---------------------------------------------- ⚠️ itens avulsos
+async function abrirAvulsos(cid, voltar, op = {}) {
+  const seq = E.avAbrir = (E.avAbrir || 0) + 1, marca = marcaJanela();
+  let d;
+  try { d = await api('GET', `${API_C}/avulsos`); }
+  catch (e) { if (seq === E.avAbrir) falhou(e); return; }
+  if (seq !== E.avAbrir || marcaJanela() !== marca) return;
+  mostrarAvulsos(d, cid, voltar, op);
+}
+function mostrarAvulsos(d, cid, voltar, op) {
+  const lista = cid != null ? d.avulsos.filter(a => a.contagem_id === cid) : d.avulsos, outros = d.avulsos.length - lista.length;
+  E.cAv = {d, cid, voltar, lista};
+  janela(`<h3>⚠️ Itens avulsos${cid != null ? ` da contagem ID ${cid}` : ''}</h3>
+    <div class="sm">Itens contados sem produto do catálogo (código de barras que o sistema ainda não conhecia, ou nome digitado). Eles NÃO entram no valor do estoque: diga qual produto é cada um.</div>
+    ${op.msg ? `<div class="ok-box" style="margin-top:8px">${esc(op.msg)}</div>` : ''}
+    ${cid != null && outros ? `<div class="sm" style="margin-top:6px">Há mais ${outros} item(ns) avulso(s) em outras contagens. <button class="btn" type="button" id="av-todos">Ver de todas as contagens</button></div>` : ''}
+    <div id="av-lista" style="margin-top:8px"></div>
+    ${voltar ? `<div class="acoes-ficha" style="margin-top:10px"><button class="btn" type="button" id="av-voltar">${esc(voltar.rotulo)}</button></div>` : ''}`,
+    () => { E.cAv = null; }, 'largo');
+  desenharAvulsos();
+  $('#av-lista').onclick = ev => {
+    const b = ev.target.closest('[data-avr]');
+    if (!b || !E.cAv) return;
+    const a = E.cAv.lista[+b.dataset.avr];
+    if (a) abrirResolverAvulso(a, voltarAvulsos(E.cAv.cid, voltar));
+  };
+  const bt = $('#av-todos');
+  if (bt) bt.onclick = () => mostrarAvulsos(d, null, voltar, {});
+  const bv = $('#av-voltar');
+  if (bv) bv.onclick = () => voltar();
+}
+function desenharAvulsos() {
+  const av = E.cAv, el = $('#av-lista');
+  if (!av || !el) return;
+  const lista = av.lista;
+  if (!lista.length) { el.innerHTML = `<div class="vazio">Nenhum item avulso${av.cid != null ? ' nesta contagem' : ''}. 👍</div>`; return; }
+  const porque = a => a.fechada ? '🔒 valor do estoque fechado: reabra o 💰 valor desta contagem para resolver' : a.sem_nome || !a.nome ? 'sem nome: não dá para resolver aqui' : '';
+  const bt = (a, i) => porque(a) ? `<span class="sm">${esc(porque(a))}</span>` : `<button class="btn prim" type="button" data-avr="${i}">Resolver</button>`;
+  const dono = a => a.ean_produto ? `<div class="sm">💡 Este EAN já é de: <b>${esc(a.ean_produto.nome)}</b></div>` : '';
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="it-cartoes">${lista.map((a, i) => `<div class="cartao it-falta"><div class="t"><b>${esc(a.nome || '(sem nome)')}</b><span class="sm">${qtd(a.qtd)}</span></div>
+      <div class="l">Contagem ID ${a.contagem_id} · ${esc(a.contagem)} · ${dataCont(a.data)}</div><div class="l">${a.ean ? 'EAN ' + esc(a.ean) : 'sem código de barras'}</div>
+      ${dono(a)}<div class="bt-item">${bt(a, i)}</div></div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem" style="max-height:55vh"><table class="grade"><thead><tr><th>Contagem</th><th>Data</th><th>Nome provisório</th>
+      <th class="num">Qtd</th><th>EAN bipado</th><th></th></tr></thead><tbody>${lista.map((a, i) => `<tr class="it-falta">
+      <td>ID ${a.contagem_id}<div class="sm">${esc(a.contagem)}</div></td><td>${dataCont(a.data)}</td><td class="prod"><b>${esc(a.nome || '(sem nome)')}</b>${dono(a)}</td>
+      <td class="num">${qtd(a.qtd)}</td><td>${a.ean ? esc(a.ean) : '<span class="sm">sem EAN</span>'}</td><td class="bt-item">${bt(a, i)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+// Opção B: os cadastros de caixa são os vínculos (menos o do custo manual e os sem produto)
+function caixaServe(v) { return !v.interno && v.tem_produto && E.prodPorId.has(v.produto_id); }
+function caixasBusca(termo) {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean);
+  return E.vinc.vinculos.filter(v => caixaServe(v) && palavras.every(w => semAcento(`${v.descricao} ${v.produto} ${v.fornecedor} ${v.ean} ${v.codigo} ${v.id}`).includes(w)))
+    .sort((x, y) => porNome(x.produto, y.produto) || porNome(x.descricao, y.descricao) || x.id - y.id).slice(0, 100);
+}
+function caixasSugeridas(nome) {
+  const alvo = palavrasChave(nome), pontos = [];
+  for (const v of E.vinc.vinculos) {
+    if (!caixaServe(v)) continue;
+    let comum = 0;
+    for (const w of palavrasChave(`${v.descricao} ${v.produto}`)) if (alvo.has(w)) comum++;
+    if (comum) pontos.push([comum, v]);
+  }
+  return pontos.sort((x, y) => y[0] - x[0] || x[1].id - y[1].id).slice(0, 8).map(x => x[1]);
+}
+function textoCaixa(v) { return `${v.produto}  ·  na nota: ${v.descricao}  ·  ${v.fornecedor}  ·  Qtd/Cx hoje: ${v.fator_txt}`; }
+async function abrirResolverAvulso(a, voltar) {
+  if (!await produtosCarregados()) return;
+  const rv = E.cRes = {a, voltar, opcao: 'produto', pid: null, ids: [], vid: null, vids: [], enviando: false};
+  janela(`<h3>⚠️ Resolver item avulso</h3>
+    <div class="vinc-cab">Item contado: ${esc(a.nome)}</div>
+    <div class="info-custo">Qtd contada: <b>${qtd(a.qtd)}</b>  •  EAN bipado: ${a.ean ? esc(a.ean) : 'sem código de barras'}  •  contagem ID ${a.contagem_id} (${esc(a.contagem)}, ${dataCont(a.data)})</div>
+    <div class="periodo" role="tablist" aria-label="Como resolver" style="margin-top:10px">
+      <button type="button" role="tab" data-ropc="produto">Opção A: produto normal</button><button type="button" role="tab" data-ropc="caixa">Opção B: desmembrar caixa</button></div>
+    <form id="f-ra" class="form" autocomplete="off" style="margin-top:10px">
+      <div class="sm">Este item já existe no catálogo na medida certa (UN ou KG). Só faltava cadastrar o código de barras dele.</div>
+      <div class="prod-atual falta" id="ra-atual"></div>
+      <label>Produto do catálogo: digite parte do nome, o EAN ou o ID e escolha na lista
+        <input type="search" id="ra-busca" placeholder="🔎 nome, EAN ou ID do produto" enterkeyhint="search"></label>
+      <div class="lista-prod" id="ra-lista" aria-label="Produtos do estoque"></div>
+      <label>Quantidade a lançar, na unidade do produto (ex.: 36   ou   3x12+5)
+        <input id="ra-qtd" maxlength="60" value="${esc(numCampo(a.qtd))}"></label>
+      ${a.ean ? `<label class="ck-linha"><input type="checkbox" id="ra-ean" checked> Aprender o EAN ${esc(a.ean)} para não dar erro na próxima vez</label>` : ''}
+      <div class="previa cinza" id="ra-previa" aria-live="polite"></div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="ra-ok">✅ Confirmar (opção A)</button></div>
+    </form>
+    <form id="f-rb" class="form" autocomplete="off" style="margin-top:10px" hidden>
+      <div class="sm">Este item é a UNIDADE de uma caixa que compramos fechada (a nota traz a caixa e você contou as unidades). O produto passa a ser contado em unidades e o código de barras novo é aprendido. Antes de gravar aparece tudo o que vai mudar.</div>
+      ${a.ean ? '' : '<div class="aviso-nota erro">Para desmembrar uma caixa, o item avulso precisa ter um código de barras válido (bipado no celular). Use a opção A.</div>'}
+      <div class="prod-atual falta" id="rb-atual"></div>
+      <label>1. Cadastro da caixa: digite como ela vem na nota, o produto ou o fornecedor
+        <input type="search" id="rb-busca" placeholder="🔎 descrição na nota, produto ou fornecedor" enterkeyhint="search"></label>
+      <div class="lista-prod" id="rb-lista" aria-label="Cadastros de caixa (vínculos)"></div>
+      <div class="dupla">
+        <label>2. Quantas unidades vêm nessa caixa? <input id="rb-fator" inputmode="decimal" maxlength="20"></label>
+        <label>3. Unidades contadas na loja (ex.: 36   ou   3x12+5) <input id="rb-qtd" maxlength="60" value="${esc(numCampo(a.qtd))}"></label>
+      </div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="rb-ok"${a.ean ? '' : ' disabled'}>✅ Desmembrar e lançar (opção B)</button></div>
+    </form>
+    ${voltar ? `<div class="acoes-ficha" style="margin-top:10px"><button class="btn" type="button" id="ra-voltar">${esc(voltar.rotulo)}</button></div>` : ''}`,
+    () => { E.cRes = null; }, 'largo');
+  document.querySelectorAll('#modal [data-ropc]').forEach(b => b.onclick = () => opcaoRes(b.dataset.ropc));
+  opcaoRes('produto');
+  mostrarEscolhidoRa(); preencherListaRa(); previaRa();
+  ligarBusca('#ra-busca', '#ra-lista', preencherListaRa, escolherRa, () => rv.ids);
+  ligarBusca('#rb-busca', '#rb-lista', preencherListaRb, escolherRb, () => rv.vids);
+  $('#ra-qtd').addEventListener('input', previaRa);
+  $('#f-ra').onsubmit = confirmarRa;
+  $('#f-rb').onsubmit = confirmarRb;
+  const bv = $('#ra-voltar');
+  if (bv) bv.onclick = () => voltar();
+  $('#ra-busca').focus();
+}
+function opcaoRes(op) {
+  const rv = E.cRes;
+  if (!rv) return;
+  rv.opcao = op;
+  document.querySelectorAll('#modal [data-ropc]').forEach(b => { const s = b.dataset.ropc === op; b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false'); });
+  $('#f-ra').hidden = op !== 'produto'; $('#f-rb').hidden = op !== 'caixa';
+  if (op === 'caixa') { mostrarEscolhidoRb(); preencherListaRb(); }
+}
+function mostrarEscolhidoRa() {
+  const rv = E.cRes, el = $('#ra-atual');
+  if (!rv || !el) return;
+  if (rv.pid == null) { el.className = 'prod-atual falta'; el.textContent = 'Escolha abaixo o produto do catálogo que é este item.'; return; }
+  el.className = 'prod-atual muda';
+  el.innerHTML = `<span>É o produto:  ${esc(textoProduto(rv.pid))}</span><button type="button" id="ra-troca">↩️ trocar</button>`;
+  $('#ra-troca').onclick = () => { rv.pid = null; mostrarEscolhidoRa(); preencherListaRa(); previaRa(); $('#ra-busca').focus(); };
+}
+function preencherListaRa() {
+  const rv = E.cRes, el = $('#ra-lista');
+  if (!rv || !el) return;
+  const termo = $('#ra-busca').value.trim();
+  const op = (pid, rotulo) => `<button type="button" data-pid="${pid}">${rotulo ? `<span class="sug">${esc(rotulo)}</span> ` : ''}${esc(textoProduto(pid))}${pid === rv.pid ? ' <b>(escolhido)</b>' : ''}</button>`;
+  if (termo) {
+    rv.ids = buscarProdutos(termo);
+    el.innerHTML = rv.ids.map(pid => op(pid, '')).join('') || '<div class="msg">Nenhum produto encontrado. Produto novo se cadastra no 📋 Catálogo (➕ Novo produto).</div>';
+  } else {
+    const sug = sugestoesVinc({ean: rv.a.ean, nome_limpo: rv.a.nome, descricao: rv.a.nome});
+    rv.ids = sug.map(x => x[0]);
+    el.innerHTML = sug.map(([pid, motivo]) => op(pid, `Sugestão (${motivo}):`)).join('') || '<div class="msg">Digite acima para procurar o produto certo.</div>';
+  }
+}
+function escolherRa(pid) {
+  E.cRes.pid = pid;
+  $('#ra-busca').value = '';
+  mostrarEscolhidoRa(); preencherListaRa(); previaRa();
+  const q = $('#ra-qtd'); q.focus(); q.select();
+}
+function previaRa() {
+  const rv = E.cRes, el = $('#ra-previa');
+  if (!rv || !el) return;
+  const p = rv.pid != null ? E.prodPorId.get(rv.pid) : null, v = $('#ra-qtd').value, n = lerQtdConta(v);
+  if (!p) { el.className = 'previa cinza'; el.textContent = 'Escolha o produto na lista.'; return; }
+  if (n == null) { el.className = 'previa erro'; el.textContent = v.trim() ? MSG_QTD_RUIM : 'Digite a quantidade.'; return; }
+  el.className = 'previa';
+  el.textContent = `'${rv.a.nome}' vira '${p.nome}' nesta contagem: ${qtd(n)} ${p.unidade} (se o produto já foi contado nela, soma).`;
+}
+function mostrarEscolhidoRb() {
+  const rv = E.cRes, el = $('#rb-atual');
+  if (!rv || !el) return;
+  const v = rv.vid != null ? E.vincPorId.get(rv.vid) : null;
+  if (!v) { el.className = 'prod-atual falta'; el.textContent = 'Escolha abaixo o cadastro da caixa (como ela vem na nota).'; return; }
+  el.className = 'prod-atual muda';
+  el.innerHTML = `<span>Caixa:  ${esc(textoCaixa(v))}</span><button type="button" id="rb-troca">↩️ trocar</button>`;
+  $('#rb-troca').onclick = () => { rv.vid = null; mostrarEscolhidoRb(); preencherListaRb(); $('#rb-busca').focus(); };
+}
+function preencherListaRb() {
+  const rv = E.cRes, el = $('#rb-lista');
+  if (!rv || !el) return;
+  const termo = $('#rb-busca').value.trim(), lista = termo ? caixasBusca(termo) : caixasSugeridas(rv.a.nome);
+  rv.vids = lista.map(v => v.id);
+  el.innerHTML = lista.map(v => `<button type="button" data-rvid="${v.id}">${termo ? '' : '<span class="sug">Sugestão (nome parecido):</span> '}${esc(textoCaixa(v))}${v.id === rv.vid ? ' <b>(escolhido)</b>' : ''}</button>`).join('') ||
+    `<div class="msg">${termo ? 'Nenhum cadastro de caixa encontrado (a caixa precisa ter vindo numa nota e estar vinculada a um produto).' : 'Digite acima para procurar o cadastro da caixa.'}</div>`;
+}
+function escolherRb(vid) {
+  E.cRes.vid = vid;
+  $('#rb-busca').value = '';
+  mostrarEscolhidoRb(); preencherListaRb();
+  const f = $('#rb-fator'); f.focus(); f.select();
+}
+async function confirmarRa(ev) {
+  ev.preventDefault();
+  const rv = E.cRes;
+  if (!rv || rv.enviando) return;
+  if (rv.pid == null) { alert('Escolha o produto do catálogo na lista (digite parte do nome na busca).'); $('#ra-busca').focus(); return; }
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cRes === rv, ck = $('#ra-ean');
+  rv.enviando = true; $('#ra-ok').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_C}/avulsos/resolver`, {contagem_id: rv.a.contagem_id, nome: rv.a.nome, opcao: 'produto',
+      produto_id: rv.pid, qtd: $('#ra-qtd').value, aprender_ean: !!(ck && ck.checked)}, vivo);
+    if (r) depoisDoAvulso(r, rv, vivo());
+  } catch (e) { erroAvulso(e, rv, vivo); }
+  finally { rv.enviando = false; const b = $('#ra-ok'); if (b && vivo()) b.disabled = false; }
+}
+async function confirmarRb(ev) {
+  ev.preventDefault();
+  const rv = E.cRes;
+  if (!rv || rv.enviando) return;
+  if (!rv.a.ean) return alert('Para desmembrar uma caixa, o item avulso precisa ter um código de barras válido (bipado no celular). Use a opção A.');
+  if (rv.vid == null) { alert('Escolha na lista o cadastro da caixa (digite como ela vem na nota).'); $('#rb-busca').focus(); return; }
+  const f = lerNum($('#rb-fator').value);
+  if (f == null || f <= 0) { alert('Digite quantas unidades vêm nessa caixa (ex.: 12).'); $('#rb-fator').focus(); return; }
+  const marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cRes === rv;
+  rv.enviando = true; $('#rb-ok').disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_C}/avulsos/resolver`, {contagem_id: rv.a.contagem_id, nome: rv.a.nome, opcao: 'caixa',
+      vinculo_id: rv.vid, qtd_caixa: $('#rb-fator').value, qtd: $('#rb-qtd').value}, vivo);
+    if (r) depoisDoAvulso(r, rv, vivo());
+  } catch (e) { erroAvulso(e, rv, vivo); }
+  finally { rv.enviando = false; const b = $('#rb-ok'); if (b && vivo()) b.disabled = false; }
+}
+// EAN aprendido / caixa desmembrada mudam os vínculos, o catálogo (nome, unidade, custo) e as notas
+function depoisDoAvulso(r, rv, aqui) {
+  status(primeiraFrase(r.mensagem));
+  carregarContagens();
+  recarregarDepoisDoVinculo();
+  if (aqui) { if (rv.voltar) rv.voltar('✅ ' + r.mensagem); else fecharModal(); }
+}
+function erroAvulso(e, rv, vivo) {
+  falhou(e);
+  if (e.status === 404 && /produto não existe mais/i.test(e.message)) { carregarVinculos(); return; }
+  if (e.status === 404 && /cadastro de caixa/i.test(e.message)) {
+    carregarVinculos().then(() => { if (vivo() && E.cRes === rv) { rv.vid = null; mostrarEscolhidoRb(); preencherListaRb(); } });
+    return;
+  }
+  if (e.status !== 404 && e.status !== 409) return;
+  carregarContagens();
+  if (vivo()) { if (rv.voltar) rv.voltar(null, true); else fecharModal(); }
+}
+
+// ---------------------------------------------- 💰 valor do estoque
+async function abrirValor(cid, voltar, op = {}) {
+  const seq = E.vlAbrir = (E.vlAbrir || 0) + 1, marca = marcaJanela();
+  if (!op.msg) status('Calculando o valor do estoque…');
+  let v;
+  try { v = await api('GET', `${API_C}/${cid}/valor`); }
+  catch (e) {
+    if (seq !== E.vlAbrir) return;
+    tirarStatus('Calculando o valor');
+    if (!op.quieto) falhou(e);
+    if (e.status === 404) { if (marcaJanela() === marca) fecharModal(); carregarContagens(); }
+    return;
+  }
+  if (seq !== E.vlAbrir || marcaJanela() !== marca) return;
+  tirarStatus('Calculando o valor');
+  mostrarValor(v, voltar, op);
+  if (op.recalculo) status(`🔄 Recalculado: ${v.total_reais}.`);
+}
+function mostrarValor(v, voltar, op) {
+  const antes = E.cVal && E.cVal.v.contagem.id === v.contagem.id ? E.cVal : null;     // 🔄 recalcular: a busca e a ordem continuam
+  const vl = E.cVal = {v, voltar, busca: antes ? antes.busca : '', ordem: antes ? antes.ordem : {col: 'categoria', dir: 1}, enviando: false};
+  const c = v.contagem, f = v.fechado, nav = v.avisos.length, metodo = v.metodo.charAt(0).toLowerCase() + v.metodo.slice(1);
+  janela(`<h3>💰 Valor do estoque — ${esc(c.nome)} (${dataCont(c.data)})</h3>
+    ${op.msg ? `<div class="ok-box">${esc(op.msg)}</div>` : ''}
+    <div class="prod-atual ${f ? 'ok' : 'muda'}">${f ? `🔒 VALOR FECHADO em ${esc(diaHoraBR(f.data))} — este total não muda mais.` :
+      `🔓 Valor em aberto — ${esc(metodo)}. Confira os avisos e clique em '🔒 Fechar valor'.`}</div>
+    ${!f && nav ? `<h4>⚠️ Conferência antes de fechar: ${nav} aviso(s)</h4><div id="vl-avisos"></div>` : ''}
+    ${!f && !nav ? '<div class="aviso-nota ok" style="margin-top:8px">✅ Nenhum aviso na conferência.</div>' : ''}
+    <h4>Itens (${v.itens.length})</h4>
+    <div class="filtros-aj"><input type="search" id="vl-busca" placeholder="🔎 Buscar produto ou categoria" aria-label="Buscar item do valor do estoque" value="${esc(vl.busca)}"><span class="sm" id="vl-n"></span></div>
+    <div id="vl-itens"></div>
+    <div class="vl-rodape">
+      <div id="vl-cats"></div>
+      <div class="vl-dir"><div class="vl-total" id="vl-total">TOTAL: ${esc(v.total_reais)}</div>
+        <div class="acoes-ficha">
+          <button class="btn" type="button" id="vl-recalc" title="Calcula de novo (nota nova, custo ou quantidade corrigida)">🔄 Recalcular</button>
+          ${f ? '<button class="btn" type="button" id="vl-reabrir">🔓 Reabrir</button>' : '<button class="btn prim" type="button" id="vl-fechar">🔒 Fechar valor</button>'}
+          <button class="btn" type="button" id="vl-copiar" title="Copia só o número (ex.: 1234,56) para colar onde for lançar">📋 Copiar total</button>
+          <button class="btn" type="button" id="vl-excel">💾 Exportar para Excel</button>
+        </div></div>
+    </div>
+    ${voltar ? `<div class="acoes-ficha" style="margin-top:10px"><button class="btn" type="button" id="vl-voltar">${esc(voltar.rotulo)}</button></div>` : ''}`,
+    () => { E.cVal = null; }, 'largo');
+  desenharAvisosValor(); desenharItensValor(); desenharCatsValor();
+  $('#vl-busca').addEventListener('input', () => { clearTimeout(E._tvl); E._tvl = setTimeout(() => { vl.busca = $('#vl-busca').value; desenharItensValor(); }, 100); });
+  $('#vl-itens').onclick = ev => {
+    const b = ev.target.closest('[data-vlord]');
+    if (!b) return;
+    const col = b.dataset.vlord;
+    vl.ordem = {col, dir: vl.ordem.col === col ? -vl.ordem.dir : (['qtd', 'custo', 'valor'].includes(col) ? -1 : 1)};
+    desenharItensValor();
+    const x = $(`#vl-itens [data-vlord="${col}"]`);
+    if (x) x.focus({preventScroll: true});
+  };
+  const ea = $('#vl-avisos');
+  if (ea) {
+    ea.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const fm = ev.target, inp = fm.querySelector('input');
+      if (fm.dataset.avq != null) lancarNaoContado(vl, +fm.dataset.avq, inp, fm);
+      else if (fm.dataset.avc != null) gravarCustoAviso(vl, +fm.dataset.avc, inp, fm);
+    });
+    ea.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-avv], [data-ava], [data-avj]');
+      if (!b) return;
+      const a = v.avisos[+(b.dataset.avv ?? b.dataset.ava ?? b.dataset.avj)];
+      if (!a) return;
+      if (b.dataset.avv != null) {
+        fecharModal(); verVinculosDoProduto(a.produto_id, voltarValor(c.id, voltar));
+        status("Confira o Qtd/Cx dos vínculos deste produto. Depois clique em '⬅️ Voltar ao 💰 Valor do estoque'.");
+      } else if (b.dataset.ava != null) abrirAvulsos(c.id, voltarValor(c.id, voltar));
+      else abrirJuntarContagens([c.id, ...v.outras_do_dia.map(o => o.id)], voltarValor(c.id, voltar));
+    });
+  }
+  $('#vl-recalc').onclick = () => abrirValor(c.id, voltar, {recalculo: true});
+  const bf = $('#vl-fechar');
+  if (bf) bf.onclick = () => fecharValor(vl);
+  const br = $('#vl-reabrir');
+  if (br) br.onclick = () => reabrirValor(vl);
+  $('#vl-copiar').onclick = () => copiarTexto(v.total_txt, `Total ${v.total_reais} copiado. Cole com Ctrl+V onde for lançar.`);
+  $('#vl-excel').onclick = ev => baixar(`${API_C}/${c.id}/valor.xlsx`, ev.currentTarget, 'Montando a planilha do valor do estoque…');
+  const bv = $('#vl-voltar');
+  if (bv) bv.onclick = () => voltar();
+  if (op.foco != null) {                          // depois de lançar um aviso, o foco vai para o próximo
+    const ls = [...document.querySelectorAll('#vl-avisos [data-avi]')];
+    const l = ls.find(x => +x.dataset.avi >= op.foco) || ls[ls.length - 1];
+    const alvo = l && l.querySelector('input, button');
+    if (alvo) alvo.focus();
+  }
+}
+function desenharAvisosValor() {
+  const vl = E.cVal, el = $('#vl-avisos');
+  if (!vl || !el) return;
+  const acao = (a, i) => {
+    if (a.tipo === 'nao_contados') return `<form class="vl-form" data-avq="${i}"><input maxlength="60" placeholder="qtd (${esc(a.unidade)})" aria-label="Quantidade de ${esc(a.nome)} na data da contagem"><button class="btn" type="submit">✅ Lançar</button></form>`;
+    if (a.tipo === 'sem_custo') return `<form class="vl-form" data-avc="${i}"><input inputmode="decimal" maxlength="20" placeholder="R$ por ${esc(a.unidade)}" aria-label="Custo de ${esc(a.nome)} por ${esc(a.unidade)}"><button class="btn" type="submit">✅ Gravar custo</button></form>`;
+    if (a.tipo === 'custo_suspeito') return `<button class="btn" type="button" data-avv="${i}">🔗 Ver vínculos</button>`;
+    if (a.tipo === 'avulsos') return `<button class="btn" type="button" data-ava="${i}">⚠️ Resolver</button>`;
+    if (a.tipo === 'outra_contagem_do_dia') return `<button class="btn" type="button" data-avj="${i}">🗜️ Juntar as do dia</button>`;
+    return '';
+  };
+  const det = a => `${a.detalhe ? esc(a.detalhe) + ' → ' : ''}${esc(a.acao)}`;
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="it-cartoes">${vl.v.avisos.map((a, i) => `<div class="cartao it-falta" data-avi="${i}"><div><b>${esc(a.rotulo)}</b> · ${esc(a.nome)}</div>
+      <div class="l">${det(a)}</div><div class="bt-item">${acao(a, i)}</div></div>`).join('')}</div>`;
+  } else {
+    el.innerHTML = `<div class="tabela-rolagem" style="max-height:34vh"><table class="grade"><thead><tr><th>Tipo</th><th>Produto</th><th>O que fazer / detalhe</th><th></th></tr></thead>
+      <tbody>${vl.v.avisos.map((a, i) => `<tr data-avi="${i}"><td style="white-space:nowrap">${esc(a.rotulo)}</td><td class="prod">${esc(a.nome)}</td>
+      <td class="desc">${det(a)}</td><td class="bt-item">${acao(a, i)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+const COLS_VL = [['categoria', 'Categoria', ''], ['nome', 'Produto', ''], ['qtd', 'Qtd', 'num'], ['unidade', 'UN', ''], ['custo', 'Custo unit.', 'num'],
+  ['valor', 'Valor', 'num'], ['origem', 'Origem do custo', '']];
+function itensValorVisiveis(vl) {
+  const palavras = semAcento(vl.busca).split(/\s+/).filter(Boolean);
+  const lista = vl.v.itens.map((it, i) => [it, i]).filter(([it]) => !palavras.length ||
+    palavras.every(w => semAcento(`${it.nome} ${it.categoria} ${it.origem} id ${it.produto_id}`).includes(w)));
+  const {col, dir} = vl.ordem;
+  const chave = {categoria: it => semAcento(it.categoria) + '\u0001' + semAcento(it.nome), nome: it => semAcento(it.nome), qtd: it => it.qtd,
+    unidade: it => it.unidade, custo: it => it.custo, valor: it => it.valor, origem: it => semAcento(it.origem)}[col] || (it => semAcento(it.categoria));
+  return lista.sort((a, b) => { const x = chave(a[0]), y = chave(b[0]); return x < y ? -dir : x > y ? dir : a[1] - b[1]; }).map(x => x[0]);
+}
+function desenharItensValor() {
+  const vl = E.cVal, el = $('#vl-itens');
+  if (!vl || !el) return;
+  const lista = itensValorVisiveis(vl), total = vl.v.itens.length, soma = lista.reduce((s, it) => s + (it.valor || 0), 0);
+  $('#vl-n').textContent = lista.length === total ? `${total} item(ns)` : `${lista.length} de ${total} item(ns) · ${rs(soma)}`;
+  if (!lista.length) { el.innerHTML = `<div class="vazio">${total ? 'Nenhum item com esta busca.' : 'Nenhum produto do catálogo nesta contagem.'}</div>`; return; }
+  if (CELULAR.matches) {
+    el.innerHTML = `<div class="it-cartoes">${lista.map(it => `<div class="cartao${it.valor ? '' : ' it-falta'}"><div class="t"><b>${esc(it.nome)}</b><span class="sm">${rs(it.valor)}</span></div>
+      <div class="l">${qtd(it.qtd)} ${esc(it.unidade)} × ${rs4(it.custo)} · ${esc(it.categoria)}</div>${it.origem ? `<div class="l">${esc(it.origem)}</div>` : ''}</div>`).join('')}</div>`;
+  } else {
+    const cab = COLS_VL.map(([c, t, cls]) => `<th class="${cls}"><button type="button" data-vlord="${c}" class="${vl.ordem.col === c ? 'ord' : ''}">${t}${vl.ordem.col === c ? (vl.ordem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
+    el.innerHTML = `<div class="tabela-rolagem vl-tab" style="max-height:46vh"><table class="grade"><thead><tr>${cab}</tr></thead><tbody>${lista.map(it => `<tr class="${it.valor ? '' : 'it-falta'}">
+      <td>${esc(it.categoria)}</td><td class="prod">${esc(it.nome)}</td><td class="num">${qtd(it.qtd)}</td><td>${esc(it.unidade)}</td>
+      <td class="num">${rs4(it.custo)}</td><td class="num"><b>${rs(it.valor)}</b></td><td class="desc sm">${esc(it.origem)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+function desenharCatsValor() {
+  const vl = E.cVal, el = $('#vl-cats');
+  if (!vl || !el) return;
+  const pct = n => Number(n || 0).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  el.innerHTML = vl.v.categorias.length ? `<table class="grade vl-cat"><thead><tr><th>Categoria</th><th class="num">Valor</th><th class="num">%</th></tr></thead>
+    <tbody>${vl.v.categorias.map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${rs(c.valor)}</td><td class="num">${pct(c.pct)}%</td></tr>`).join('')}</tbody></table>` : '';
+}
+// 404 / 409: a contagem sumiu ou o valor foi fechado (ou reaberto) em outra tela: avisa e mostra o valor de agora
+function erroValor(e, vl, vivo) {
+  falhou(e);
+  if (e.status !== 404 && e.status !== 409) return;
+  carregarContagens();
+  if (vivo()) abrirValor(vl.v.contagem.id, vl.voltar, {quieto: true});
+}
+async function lancarNaoContado(vl, i, inp, fm) {
+  const a = vl.v.avisos[i];
+  if (!a || vl.enviando) return;
+  if (!inp.value.trim()) { alert('Digite a quantidade que havia na data da contagem (0 se tinha acabado).'); return inp.focus(); }
+  const cid = vl.v.contagem.id, marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cVal === vl, b = fm.querySelector('button');
+  vl.enviando = true; b.disabled = true;
+  try {
+    const r = await api('POST', `${API_C}/${cid}/valor/quantidade`, {produto_id: a.produto_id, qtd: inp.value});
+    status(r.mensagem);
+    carregarContagens();
+    if (E.dados) carregarCatalogo();
+    if (vivo()) abrirValor(cid, vl.voltar, {msg: '✅ ' + r.mensagem, foco: i});
+  } catch (e) { erroValor(e, vl, vivo); }
+  finally { vl.enviando = false; if (b.isConnected) b.disabled = false; }
+}
+async function gravarCustoAviso(vl, i, inp, fm) {
+  const a = vl.v.avisos[i];
+  if (!a || vl.enviando) return;
+  const n = lerNum(inp.value);
+  if (n == null || n <= 0) { alert(`Digite o custo por ${a.unidade} (R$), maior que zero. Ex.: 12,50`); return inp.focus(); }
+  const cid = vl.v.contagem.id, marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cVal === vl, b = fm.querySelector('button');
+  vl.enviando = true; b.disabled = true;
+  try {
+    const r = await api('POST', `${API_C}/custo-manual`, {produto_id: a.produto_id, custo: inp.value});
+    status(r.mensagem);
+    if (E.dados) carregarCatalogo();
+    if (E.vinc) carregarVinculos();                 // o custo manual é um vínculo do fornecedor interno
+    if (vivo()) abrirValor(cid, vl.voltar, {msg: '✅ ' + r.mensagem, foco: i});
+  } catch (e) { erroValor(e, vl, vivo); }
+  finally { vl.enviando = false; if (b.isConnected) b.disabled = false; }
+}
+async function fecharValor(vl) {
+  if (vl.enviando) return;
+  const cid = vl.v.contagem.id, marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cVal === vl, b = $('#vl-fechar');
+  vl.enviando = true; if (b) b.disabled = true;
+  try {
+    // assinatura = o total que a janela mostrou: se ele mudou antes de fechar, o servidor mostra o novo e pergunta de novo
+    const r = await enviarVinculo(`${API_C}/${cid}/valor/fechar`, {assinatura: vl.v.total_txt}, vivo);
+    if (!r) return;
+    status(r.mensagem);
+    carregarContagens();
+    if (vivo()) abrirValor(cid, vl.voltar, {msg: '✅ ' + r.mensagem});
+  } catch (e) { erroValor(e, vl, vivo); }
+  finally { vl.enviando = false; if (b && b.isConnected) b.disabled = false; }
+}
+async function reabrirValor(vl) {
+  if (vl.enviando) return;
+  const cid = vl.v.contagem.id, marca = marcaJanela(), vivo = () => marcaJanela() === marca && E.cVal === vl, b = $('#vl-reabrir');
+  vl.enviando = true; if (b) b.disabled = true;
+  try {
+    const r = await enviarVinculo(`${API_C}/${cid}/valor/reabrir`, {}, vivo);
+    if (!r) return;
+    status(r.mensagem, 'aviso');
+    carregarContagens();
+    if (vivo()) abrirValor(cid, vl.voltar, {msg: '🔓 ' + r.mensagem + ' Ele foi recalculado com os custos e quantidades de agora.'});
+  } catch (e) { erroValor(e, vl, vivo); }
+  finally { vl.enviando = false; if (b && b.isConnected) b.disabled = false; }
 }
 {% endblock %}
