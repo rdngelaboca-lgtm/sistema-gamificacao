@@ -244,6 +244,14 @@ perguntas e a mesma gravação (uma contagem nova, como o botão Salvar do PC). 
   continua (com a lista que estava contando); a descartada pode ser recuperada. Outra aba do mesmo navegador acompanha.
   O rascunho não passa de um computador para outro, nem do programa do PC para a Web.
 - **Data da contagem**: hoje ou antes (futuro não); o custo e a "última contagem" são os dessa data.
+- **📅 Data gravada errada (01/2027)**: nem o PC nem a Web mudam a data de uma contagem já salva (a junção usa a data
+  mais nova entre as contagens juntadas; foi assim que a 94, "Consolidado 30/09/2026", ficou com 09/10/2026). Para isso
+  há a ferramenta `ajustar_data_contagem.py`, rodada no servidor: `venv_gamificacao/bin/python ajustar_data_contagem.py 94`
+  só mostra; `... 94 30/09/2026 --era 09/10/2026` muda SÓ a data (só se hoje for a do `--era`; mantém o horário gravado),
+  antes grava o backup (cabeçalho, itens e a lista das contagens) em `backups_contagens/` e no fim confere que itens,
+  quantidades e as outras contagens ficaram iguais; `--voltar backups_contagens/<arquivo>.json` devolve a data exata.
+  O 💰 Valor do estoque aberto passa a usar os custos até a data nova; o FECHADO continua com o valor gravado (🔓 Reabrir
+  e fechar de novo para recalcular). Teste: `teste_ajuste_contagem.py`.
 - Código: `gestao_contagens.py` (parte "Lançar contagem") + `templates/gestao_estoque.html`. Rotas (só gestor):
   `GET /api/gestao/estoque/contagens/nova/dados?data=`, `GET .../nova/codigos`, `POST .../nova/lista`,
   `POST .../nova/conferir`, `POST .../nova/salvar`.

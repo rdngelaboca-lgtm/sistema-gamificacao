@@ -22,3 +22,6 @@ fotos_delivery/
 
 # [IMPRIMIR] PDFs gerados pelo programa (ficam só no computador)
 relatorios_pdf/
+
+# [ESTOQUE] backups do ajustar_data_contagem.py (ficam só no servidor)
+backups_contagens/
