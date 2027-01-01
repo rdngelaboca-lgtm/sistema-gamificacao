@@ -247,8 +247,76 @@
     .vl-total { text-align: center; }
   }
 
+  /* ✍️ lançar contagem (a tela "Lançar Contagem Física" do programa, pelo teclado e pelo leitor de código de barras) */
+  .lc-campo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--suave); }
+  .lc-campo input { border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; background: #fff; font: inherit; font-size: 14px;
+    font-weight: 400; color: var(--texto); }
+  .lc-campo.lc-nome input { width: 230px; }
+  .lc-lanc { display: grid; gap: 8px; }
+  .lc-lanc h4 { margin: 0; }
+  .lc-rot { font-size: 13px; font-weight: 700; color: var(--suave); }
+  .lc-busca-caixa { position: relative; }
+  .lc-busca-lin { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
+  #lc-busca { flex: 1 1 340px; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 9px 10px; font-size: 16px; background: #fff; }
+  .lc-achados { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+  .lc-achados.erro { color: var(--erro); font-weight: 700; } .lc-achados.aviso { color: var(--aviso); font-weight: 700; }
+  .lc-achados.ok { color: var(--ok); font-weight: 700; }
+  .lc-res { position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 7; max-height: 300px; box-shadow: 0 6px 18px #0003; }
+  .lc-res button.sel { background: var(--verde-claro); font-weight: 700; }
+  .lc-prod { font-size: 15px; border-radius: 8px; padding: 7px 10px; background: #F6F8F7; overflow-wrap: anywhere; }
+  .lc-prod.tem { background: #E3F2E1; color: #1b5e20; }
+  .lc-qtd-lin { display: grid; grid-template-columns: minmax(150px, 230px) minmax(220px, 380px) auto; gap: 8px; align-items: end; justify-content: start; }
+  .lc-qtd-lin label { font-size: 13px; font-weight: 700; color: var(--suave); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .lc-qtd-lin input, .lc-qtd-lin select { font-size: 16px; font-weight: 400; color: var(--texto); border: 1px solid var(--linha); border-radius: 8px;
+    padding: 8px 9px; background: #fff; width: 100%; min-width: 0; }
+  .previa.aviso { background: #FFF0E0; color: #a84300; }
+  .lc-faixa { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; background: #E8F1FB; color: #0b3d75; border-radius: 10px;
+    padding: 7px 12px; font-weight: 700; }
+  .lc-faixa > span:first-child { flex: 1 1 260px; overflow-wrap: anywhere; }
+  .lc-faixa .btn { padding: 4px 10px; }
+  .lc-faixa .sm { flex-basis: 100%; font-weight: 400; color: #0b3d75; }
+  .lc-cab-lista { display: flex; gap: 4px 16px; align-items: baseline; flex-wrap: wrap; }
+  .lc-cab-lista h4 { margin: 2px 0 0; flex: 1 1 auto; }
+  .lc-total { font-size: 18px; } .lc-total b { color: var(--ok); font-variant-numeric: tabular-nums; }
+  .lc-resumo { font-size: 13px; color: var(--suave); } .lc-resumo.aviso { color: var(--aviso); font-weight: 700; }
+  .lc-resumo:empty { display: none; }
+  .lc-detalhe { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+  .lc-detalhe:empty { display: none; }
+  .grade-cat tbody tr.lc-semcusto td, .cartao.lc-semcusto .l { color: #a35400; }
+  .grade-cat tbody tr.lc-alerta td, .cartao.lc-alerta { background: #fde2cf; }
+  .grade-cat tbody tr.lc-alerta:hover td { background: #fbd3b8; }
+  .grade-cat tbody tr.lc-fila td, .cartao.lc-fila { color: #6f6f6f; }
+  .grade-cat tbody tr.lc-sumiu td, .cartao.lc-sumiu { background: #ffd6d6; }
+  .cartao.lc-sumiu { border-left: 5px solid #d9534f; } .cartao.lc-alerta { border-left: 5px solid #e08a1e; }
+  .cartao.lc-fila { border-style: dashed; }
+  #grade-lc tbody tr.sel td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+  #grade-lc tr[tabindex]:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cartao .lc-q { font-weight: 800; white-space: nowrap; }
+  .lc-pergunta { white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 12px; }
+  .lc-opcoes .btn { white-space: normal; text-align: left; }
+  .lc-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 10px; max-height: 200px; overflow: auto;
+    border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; }
+  .lc-cf-cab { font-size: 16px; font-weight: 800; margin-bottom: 2px; overflow-wrap: anywhere; }
+  .lc-cf { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+  .lc-cf > * { min-width: 0; }
+  .lc-cf .tabela-rolagem { max-height: 46vh; }
+  table.grade tr.lc-o0 td, .lc-pt.lc-o0 { background: #fbd5d5; } table.grade tr.lc-o1 td, .lc-pt.lc-o1 { background: #fde2cf; }
+  table.grade tr.lc-o2 td, .lc-pt.lc-o2, table.grade tr.lc-o3 td, .lc-pt.lc-o3 { background: #fff4d6; }
+  table.grade tr.lc-o4 td, .lc-pt.lc-o4 { background: #eeeeee; } table.grade tr.lc-o5 td, .lc-pt.lc-o5 { background: #e3f0ff; }
+  table.grade tr.lc-tot td { border-top: 2px solid var(--linha); }
+  .lc-cf-tab tbody tr { cursor: pointer; }
+  .lc-cf-tab tbody tr.sel td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+  .lc-cf-tab tbody tr:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .lc-cf-tab td { overflow-wrap: anywhere; } .lc-cf-tab .lc-tp { white-space: nowrap; font-weight: 700; }
+  .lc-pts { display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
+  .lc-pt { border-radius: 8px; padding: 7px 10px; font-size: 13px; overflow-wrap: anywhere; cursor: pointer; }
+  .lc-pt.sel { box-shadow: 0 0 0 2px var(--verde); }
+  .lc-celular { display: none; }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
+    .lc-celular { display: flex; } .lc-dica-pc { display: none; }
+    .lc-cf { grid-template-columns: minmax(0, 1fr); }
   }
   @media (min-width: 900px) {
     .cartoes { display: none; }
@@ -257,7 +325,6 @@
     .area { padding: 8px 10px 40px; }
     .abas { width: 100%; gap: 2px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .abas button { grid-column: span 2; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .abas button:nth-child(n+4) { grid-column: span 3; }
     .barra select { max-width: none; flex: 1 1 140px; min-width: 0; }
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; } .acoes .btn { justify-content: center; padding: 7px 6px; }
     .linha-massa { grid-template-columns: 1fr; gap: 4px; }
@@ -269,6 +336,10 @@
     .form .tripla.ean-meio { grid-template-columns: 1fr 1fr; } .form .tripla.ean-meio > :nth-child(2) { grid-column: 1 / -1; order: 3; }
     .abas .longo { display: none; }
     .vdup { grid-template-columns: 1fr 1fr; }
+    .lc-campo { flex: 1 1 150px; min-width: 0; } .lc-campo input { flex: 1 1 0; width: 0; min-width: 0; }
+    .lc-campo.lc-nome input { width: 0; }
+    .lc-qtd-lin { grid-template-columns: minmax(0, 1fr); }
+    .lc-qtd-lin .btn { justify-content: center; }
   }
   @media (min-width: 701px) { .abas .curto { display: none; } }
   @media (max-width: 360px) { .abas button { padding: 6px 1px; font-size: 12.5px; } }
@@ -276,14 +347,15 @@
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores ou contagens">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem ou contagens">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
         <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
         <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
+        <button role="tab" data-aba="lancar" id="aba-lancar">✍️ <span class="longo">Lançar contagem</span><span class="curto">Lançar</span></button>
         <button role="tab" data-aba="contagens" id="aba-contagens">📝 Contagens</button>
       </span>
-      <span class="nota-pc">Lançar contagem pelo computador (teclado e leitor) e a sugestão de compra continuam no programa do PC (vêm nas próximas etapas).</span>
+      <span class="nota-pc">A sugestão de compra continua no programa do PC (vem na próxima etapa).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -324,6 +396,17 @@
     <div class="linha" id="barra-forn" hidden>
       <input type="search" id="busca-forn" placeholder="🔎 Buscar: nome ou CNPJ" aria-label="Buscar fornecedor">
       <button class="btn prim" id="btn-novo-forn">➕ Novo fornecedor</button>
+    </div>
+    <div class="linha" id="barra-lanc" hidden>
+      <label class="lc-campo">📅 Data <input type="date" id="lc-data" aria-label="Data da contagem"></label>
+      <label class="lc-campo lc-nome">Nome/Ref. <input id="lc-nome" maxlength="100" autocomplete="off" placeholder="Geral" aria-label="Nome ou referência da contagem"></label>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn" id="lc-lista" title="Conta uma rotina do app, uma ou mais categorias ou repete uma contagem: os produtos aparecem um por vez">📋 <span class="txt">Contar por lista…</span><span class="curto">Por lista</span></button>
+        <button class="btn" id="lc-atualizar" title="Lê de novo os produtos, os custos e os códigos de barras">🔄 Atualizar</button>
+        <button class="btn" id="lc-descartar" title="Tira esta contagem da tela sem salvar (fica uma cópia para recuperar)">🗑️ Descartar</button>
+        <button class="btn prim" id="lc-salvar" title="Mostra o total, o valor por categoria e o que merece uma olhada; depois salva">✅ <span class="txt">Conferir e salvar</span><span class="curto">Salvar</span></button>
+      </span>
     </div>
     <div class="linha" id="barra-cont" hidden>
       <input type="search" id="busca-cont" placeholder="🔎 Buscar: nome, responsável, data ou ID" aria-label="Buscar contagem">
@@ -384,6 +467,44 @@
     <div class="total" id="total-forn"></div>
     <div class="grade-cat" id="grade-forn"></div>
     <div class="cartoes" id="cartoes-forn"></div>
+  </main>
+
+  <main class="area" id="area-lanc" hidden>
+    <div class="ajuda cinza lc-celular"><span>📱 No celular a contagem de estoque também pode ser feita no app de Compras (aba Estoque).</span></div>
+    <section class="caixa lc-lanc" aria-label="Lançar os itens contados">
+      <h4>1. Lançar itens contados</h4>
+      <div class="lc-busca-caixa">
+        <div class="lc-busca-lin">
+          <input type="search" id="lc-busca" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="🔎 Nome do produto ou código de barras"
+            aria-label="Buscar produto: digite o nome ou bipe o código e tecle Enter" role="combobox" aria-controls="lc-res" aria-expanded="false" aria-autocomplete="list">
+          <span class="lc-achados" id="lc-achados" aria-live="polite"></span>
+        </div>
+        <div class="lista-prod lc-res" id="lc-res" role="listbox" aria-label="Produtos encontrados" hidden></div>
+      </div>
+      <div class="lc-rot lc-dica-pc">Digite o nome (ou bipe o código) e tecle Enter · ↑ ↓ trocam o produto · na quantidade, Enter adiciona à lista · Esc volta para a busca</div>
+      <div class="lc-prod" id="lc-prod"></div>
+      <div class="lc-qtd-lin">
+        <label>Quantidade <input id="lc-qtd" autocomplete="off" inputmode="decimal" enterkeyhint="done" placeholder="ex: 36 · 3+5 · 3x12"></label>
+        <label>Contado em <select id="lc-emb"></select></label>
+        <button class="btn prim" type="button" id="lc-add">➕ Adicionar à lista</button>
+      </div>
+      <div class="previa cinza" id="lc-previa" hidden></div>
+      <div class="info-custo" id="lc-info" hidden></div>
+      <div class="lc-faixa" id="lc-fila" hidden>
+        <span id="lc-fila-txt"></span>
+        <button class="btn" type="button" id="lc-pular">⏭ Pular (↓)</button>
+        <button class="btn" type="button" id="lc-sair">⏹ Sair da lista</button>
+        <span class="sm lc-dica-pc">Enter grava e vai para o próximo · ↓ pula · ↑ volta · Esc: buscar outro produto</span>
+      </div>
+    </section>
+    <div class="lc-cab-lista"><h4 id="lc-titulo"></h4><div class="lc-total" id="lc-total"></div></div>
+    <div class="lc-resumo" id="lc-resumo"></div>
+    <div class="legenda-vinc"><span><i style="background:#fde2cf"></i>laranja = diferença grande (confira)</span>
+      <span style="color:#a35400">marrom = sem custo (entra com R$ 0,00)</span><span>⏳ cinza = falta contar (da lista)</span>
+      <span><i style="background:#ffd6d6"></i>vermelho = fora do catálogo</span></div>
+    <div class="lc-detalhe" id="lc-detalhe"></div>
+    <div class="grade-cat" id="grade-lc"></div>
+    <div class="cartoes it-cartoes" id="cartoes-lc"></div>
   </main>
 
   <main class="area" id="area-cont" hidden>
@@ -452,7 +573,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'contagens'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -463,6 +584,7 @@ function trocarAba(aba, semGravar) {
   $('#barra-notas').hidden = $('#area-notas').hidden = E.aba !== 'notas';
   $('#barra-vinc').hidden = $('#area-vinc').hidden = E.aba !== 'vinculos';
   $('#barra-forn').hidden = $('#area-forn').hidden = E.aba !== 'fornecedores';
+  $('#barra-lanc').hidden = $('#area-lanc').hidden = E.aba !== 'lancar';
   $('#barra-cont').hidden = $('#area-cont').hidden = E.aba !== 'contagens';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
@@ -473,6 +595,7 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'vinculos' && !E.vinc) carregarVinculos();
   if (E.aba === 'notas' && !E.notas) carregarNotas();
   if (E.aba === 'contagens' && !E.cont) carregarContagens();
+  if (E.aba === 'lancar') lcAbrir();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -503,6 +626,7 @@ function primeiraFrase(t) {
   return m ? m[1] : String(t || '');
 }
 function aoEscape() {
+  if (E.aba === 'lancar') return lcEscape();
   if (E.aba === 'notas') { if (E.nSel.size) { E.nSel.clear(); desenharNotas(); } return; }
   if (E.aba === 'contagens') { if (E.cSel.size) { E.cSel.clear(); desenharContagens(); } return; }
   if (E.sel.size) { E.sel.clear(); desenharLista(); }
@@ -590,7 +714,7 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-cont')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont')]) {
     if (!el.offsetParent) continue;
     el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14) + 'px';
   }
@@ -629,6 +753,7 @@ CELULAR.addEventListener('change', () => {
   if (E.cAberta && $('#ct-itens')) desenharItensContagem();
   if (E.cVal && $('#vl-itens')) { desenharAvisosValor(); desenharItensValor(); }
   if (E.cAv && $('#av-lista')) desenharAvulsos();
+  if (LC.iniciado) lcDesenhar();
 });
 
 // cliques na lista (tabela e cartões)
@@ -3967,5 +4092,1139 @@ async function reabrirValor(vl) {
     if (vivo()) abrirValor(cid, vl.voltar, {msg: '🔓 ' + r.mensagem + ' Ele foi recalculado com os custos e quantidades de agora.'});
   } catch (e) { erroValor(e, vl, vivo); }
   finally { vl.enviando = false; if (b && b.isConnected) b.disabled = false; }
+}
+
+// ================================================================== ✍️ LANÇAR CONTAGEM
+// A tela "4. Lançar Contagem Física" do programa do PC, pelo teclado e pelo leitor de código de barras (o leitor digita
+// o código + Enter). Busca → Enter → quantidade → Enter (e repete). "Contado em": a unidade do estoque ou a caixa do
+// fornecedor (3 = 3 caixas; 3+5 = 3 caixas + 5 soltas; 3x12 = conta pronta). A lista fica guardada neste navegador
+// (rascunho, como o rascunho_contagem.json do programa) até salvar; antes de gravar, a conferência (a mesma do programa)
+// mostra o total, o valor por categoria e o que merece uma olhada.
+const API_L = `${API_C}/nova`;
+const LC = {
+  d: null, porId: new Map(), carga: null, cargaDeNovo: false, iniciado: false, perguntar: null, erroCarga: null,
+  data: null, nome: 'Geral', itens: [], fila: [], pos: 0, nomeLista: '', totalLista: 0, token: null, extras: {},
+  atual: null, achados: [], sel: 0, linha: null, destacar: null, faltando: new Set(), conf: null, codFator: new Map(),
+  conferindo: false, salvando: false, relendo: null, tNome: null, dono: null,
+};
+const LC_MAX_ACHADOS = 80;
+const LC_MEMORIA = 'gb_gestao_embalagem_contagem';
+function lcChave(sufixo) { return `gb_gestao_rascunho_contagem_v1_${(BASE.usuario && BASE.usuario.id) || 0}${sufixo || ''}`; }
+function lcNovoToken() {
+  const a = new Uint8Array(12);
+  try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+  return 'lc' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------------------------------------------- as contas do programa (calcular_qtd_contagem e companhia)
+// só números, de 8 a 14: é código de barras
+function lcCodigo(t) {
+  const s = String(t == null ? '' : t).trim();
+  return /^\d{8,14}$/.test(s) && /[1-9]/.test(s) ? s : null;
+}
+// '36' · '3' com a CX de 12 = 36 · '3+5' = 3 caixas + 5 soltas · '3x12+5' = conta pronta (sempre em unidades)
+function lcCalcular(texto, fator, un) {
+  const bruto = String(texto == null ? '' : texto).trim().toLowerCase().replace(/×/g, 'x').replace(/\*/g, 'x').replace(/ /g, '');
+  if (!bruto) throw new Error('Digite a quantidade.');
+  if (bruto.length > 60) throw new Error('A quantidade está comprida demais. Confira o que foi digitado.');
+  fator = Number(fator) || 1;
+  const partes = [];
+  let total = 0, primeira = true;
+  const num = t => {
+    const n = lerNum(t);
+    if (n == null) throw new Error("O campo 'Quantidade' deve ser um número (ex: 15,50).");
+    return n;
+  };
+  for (const termo of bruto.split('+')) {
+    if (!termo) throw new Error('Quantidade incompleta. Exemplos: 36   ou   3+5   ou   3x12+5');
+    if (termo.includes('x')) {
+      const f = termo.split('x');
+      if (f.length !== 2 || !f[0] || !f[1]) throw new Error(`Não entendi '${termo}'. Use, por exemplo, 3x12 (3 caixas de 12).`);
+      const a = num(f[0]), b = num(f[1]);
+      total += a * b; partes.push(`${qtd(a)}×${qtd(b)}`);
+    } else {
+      const n = num(termo);
+      if (primeira && fator > 1) { total += n * fator; partes.push(`${qtd(n)} cx de ${qtd(fator)}`); }
+      else { total += n; partes.push(fator > 1 ? `${qtd(n)} ${un} soltas` : qtd(n)); }
+    }
+    primeira = false;
+  }
+  total = Math.round(total * 1000) / 1000;
+  if (!(total < 1e9)) throw new Error('A quantidade está grande demais. Confira o número.');
+  return {total, detalhe: /^[\d.,]+$/.test(bruto) && fator <= 1 ? null : partes.join(' + ')};
+}
+// "contei em caixa e lancei em unidade?": só quando ficou MUITO longe da última contagem (mais de 3x) e a outra conta
+// fica perto (até 2x). Devolve [quantidade, fator] ou null (sugerir_unidade_contagem do programa)
+function lcSugerir(total, fatorUsado, fatores, anterior, simples) {
+  anterior = Number(anterior);
+  if (!anterior || anterior <= 0 || !(total > 0) || !simples) return null;
+  const dist = x => Math.abs(Math.log(x / anterior));
+  if (dist(total) <= Math.log(3)) return null;
+  fatorUsado = Number(fatorUsado) || 1;
+  const cands = fatorUsado <= 1
+    ? fatores.map(Number).filter(f => f > 1).map(f => [Math.round(total * f * 1000) / 1000, f])
+    : [[Math.round(total / fatorUsado * 1000) / 1000, 1]];
+  if (!cands.length) return null;
+  const melhor = cands.reduce((a, b) => (dist(b[0]) < dist(a[0]) ? b : a));
+  return dist(melhor[0]) <= Math.log(2) ? melhor : null;
+}
+// 'acima' = contou MAIS do que tinha + comprou; 'queda' = menos de 1/10 (avaliar_diferenca_contagem do programa)
+function lcAvaliar(contado, antes, comprado) {
+  if (antes == null) return {dif: null, alerta: null};
+  contado = Number(contado) || 0; antes = Number(antes);
+  const esperado = antes + (Number(comprado) || 0), dif = Math.round((contado - antes) * 1000) / 1000;
+  if (contado - esperado > Math.max(esperado * 0.1, 0.001) + 1e-9) return {dif, alerta: 'acima'};
+  if (contado > 0 && esperado >= 4 && contado * 10 < esperado - 1e-9) return {dif, alerta: 'queda'};
+  return {dif, alerta: null};
+}
+// quantidade × custo (4 casas), em centavos, arredondado como o servidor (database.valor_item_estoque)
+function lcCentavos(q, c) {
+  const qm = Math.round((Number(q) || 0) * 1000), c4 = Math.round((Number(c) || 0) * 10000);
+  if (typeof BigInt !== 'function') return Math.round(qm * c4 / 100000);
+  const B = BigInt, p = B(qm) * B(c4), cem = B(100000), meio = B(50000);
+  let cent = p / cem;
+  const resto = p % cem;
+  if (resto > meio || (resto === meio && cent % B(2) === B(1))) cent += B(1);
+  return Number(cent);
+}
+// R$ com o arredondamento comercial do programa (fmt_reais: 1,145 → R$ 1,15), a partir das 4 casas que o servidor manda
+function lcReais(v) { return reais(Math.floor((Math.round((Number(v) || 0) * 10000) + 50) / 100)); }
+// o fmt_custo do programa: R$ 6,90; abaixo de R$ 1 com até 4 casas (R$ 0,035)
+function lcCusto(v) {
+  const c4 = Math.round((Number(v) || 0) * 10000);
+  if (c4 >= 10000 || c4 % 100 === 0) return lcReais(v);
+  return 'R$ ' + (c4 / 10000).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+// a busca do programa: sem acento, várias palavras em qualquer ordem, os que começam com o digitado primeiro
+function lcBuscar(termo) {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean);
+  if (!palavras.length || !LC.d) return [];
+  const inicio = semAcento(termo).trim();
+  return LC.d.produtos.filter(p => palavras.every(w => p._b.includes(w)))
+    .sort((a, b) => {
+      const ia = !a._b.startsWith(inicio), ib = !b._b.startsWith(inicio);
+      if (ia !== ib) return ia ? 1 : -1;
+      return a._b < b._b ? -1 : a._b > b._b ? 1 : a.id - b.id;
+    }).map(p => p.id);
+}
+function lcItem(id) { return LC.itens.find(i => i.id === id) || null; }
+function lcInativo(id) { return !!(LC.d && !LC.porId.has(id) && LC.d.inativos[id]); }
+function lcSumiu(id) { return LC.faltando.has(id) || !!(LC.d && !LC.porId.has(id) && !LC.d.inativos[id]); }
+function lcNomeDe(id) {
+  const p = LC.porId.get(id), it = lcItem(id);
+  return p ? p.nome : it ? it.nome : (LC.d && LC.d.inativos[id]) || `Produto ${id}`;
+}
+function lcUnDe(id) { const p = LC.porId.get(id), it = lcItem(id); return p ? p.un : it ? it.un : 'UN'; }
+function lcMemoria() {
+  try { const m = JSON.parse(lerLocal(LC_MEMORIA, '{}')); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; }
+  catch (e) { return {}; }
+}
+function lcLembrar(id, fator) { const m = lcMemoria(); m[id] = String(fator); gravarLocal(LC_MEMORIA, JSON.stringify(m)); }
+
+// "Última contagem: 12 UN em 30/09/2026 · comprou 24 UN desde então · custo R$ 6,90/UN" (+ os alertas)
+function lcReferencia(id, contado, comOrigem) {
+  const p = LC.porId.get(id);
+  if (!p) {
+    if (!LC.d) return 'carregando os custos…';
+    return lcInativo(id) ? '💤 produto INATIVO: fica nesta contagem, mas não aparece na busca (reative no Catálogo para contar de novo)'
+      : '❌ este produto não existe mais no catálogo (foi juntado com outro ou excluído): remova da lista';
+  }
+  const un = p.un, antes = p.antes, comprado = Number(p.comprado) || 0, partes = [];
+  if (antes) partes.push(`Última contagem: ${qtd(antes[0])} ${un} em ${dataBR(antes[1])}` +
+    (comprado > 0 ? ` · comprou ${qtd(comprado)} ${un} desde então` : ' · nada comprado desde então'));
+  else partes.push('Nunca contado' + (comprado > 0 ? ` · comprou ${qtd(comprado)} ${un} nos últimos ${LC.d.dias_sem_contagem} dias` : ''));
+  if (p.custo > 0) partes.push(`custo ${lcCusto(p.custo)}/${un}` + (comOrigem && p.origem ? ` (${p.origem})` : ''));
+  else partes.push('SEM CUSTO: entra com R$ 0,00 no Valor do Estoque (informe o custo no Catálogo)');
+  if (contado != null) {
+    const a = lcAvaliar(contado, antes ? antes[0] : null, comprado).alerta;
+    if (a === 'acima') partes.push('⚠ contou MAIS do que tinha + comprou: confira a quantidade (ou falta lançar alguma nota)');
+    else if (a === 'queda') partes.push('⚠ contou bem MENOS do que tinha + comprou: contou em caixas e lançou como unidades?');
+  }
+  if (p.susp) partes.push(`⚠ custo suspeito: compras entre ${lcReais(p.susp[0])} e ${lcReais(p.susp[1])} por ${un} (confira o Qtd/Cx)`);
+  return partes.join(' · ');
+}
+
+// ---------------------------------------------- rascunho (neste navegador, um por pessoa)
+function lcLerRascunho(sufixo) {
+  let r;
+  try { r = JSON.parse(localStorage.getItem(lcChave(sufixo)) || 'null'); } catch (e) { return null; }
+  if (!r || typeof r !== 'object' || !Array.isArray(r.itens)) return null;
+  const itens = [], vistos = new Set();
+  for (const i of r.itens) {
+    const id = Number(i && i.id), q = Number(i && i.qtd);
+    if (!(id > 0) || !Number.isInteger(id) || !Number.isFinite(q) || q < 0 || q >= 1e9 || vistos.has(id)) continue;
+    vistos.add(id);
+    itens.push({id, nome: String(i.nome || `Produto ${id}`), qtd: Math.round(q * 1000) / 1000, un: String(i.un || 'UN'),
+                detalhe: i.detalhe ? String(i.detalhe) : null});
+  }
+  const fila = (Array.isArray(r.fila) ? r.fila : []).map(Number)
+    .filter((id, k, a) => id > 0 && Number.isInteger(id) && a.indexOf(id) === k && !vistos.has(id));
+  const extras = {};
+  if (r.extras && typeof r.extras === 'object') {
+    for (const [k, v] of Object.entries(r.extras)) if (Array.isArray(v)) extras[k] = v.map(Number).filter(f => f > 1 && f < 1e6);
+  }
+  return {
+    salvo_em: String(r.salvo_em || ''), data: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : null,
+    nome: String(r.nome == null ? 'Geral' : r.nome).slice(0, 100), itens, fila, pos: Math.max(0, Math.floor(Number(r.pos) || 0)),
+    nome_lista: String(r.nome_lista || '').slice(0, 120) || (fila.length ? 'Lista' : ''),
+    total_lista: Math.max(Math.floor(Number(r.total_lista) || 0), fila.length),
+    token: /^[A-Za-z0-9_-]{8,80}$/.test(r.token || '') ? r.token : null, extras, descartado_em: r.descartado_em || null,
+  };
+}
+function lcRascunhoAtual() {
+  return {v: 1, salvo_em: new Date().toISOString(), data: LC.data, nome: LC.nome, itens: LC.itens, fila: LC.fila, pos: LC.pos,
+          nome_lista: LC.nomeLista, total_lista: LC.totalLista, token: LC.token, extras: LC.extras};
+}
+function lcGravarRascunho() {
+  clearTimeout(LC.tNome);
+  try {
+    if (!LC.itens.length && !LC.fila.length) localStorage.removeItem(lcChave());
+    else localStorage.setItem(lcChave(), JSON.stringify(lcRascunhoAtual()));
+  } catch (e) {
+    status('⚠️ Não consegui guardar o rascunho neste navegador (memória cheia?). Salve a contagem assim que puder.', 'aviso');
+  }
+}
+function lcApagarRascunho() { try { localStorage.removeItem(lcChave()); } catch (e) {} }
+function lcGuardarDescartada() {
+  try { localStorage.setItem(lcChave('_descartado'), JSON.stringify(Object.assign(lcRascunhoAtual(), {descartado_em: new Date().toISOString()}))); }
+  catch (e) {}
+}
+// põe na tela o que está no rascunho (ou a tela vazia). true = a data mudou (custos e referências são os da data)
+function lcAplicar(r) {
+  LC.itens = r ? r.itens : [];
+  LC.fila = r ? r.fila : [];
+  LC.pos = r ? r.pos : 0;
+  LC.nomeLista = r && r.fila.length ? r.nome_lista : '';
+  LC.totalLista = r && r.fila.length ? r.total_lista : 0;
+  LC.nome = r ? r.nome : 'Geral';
+  LC.token = (r && r.token) || lcNovoToken();
+  if (r) LC.extras = Object.assign({}, LC.extras, r.extras);
+  LC.faltando = new Set();
+  const data = (r && r.data) || LC.data || HOJE(), mudou = data !== LC.data;
+  LC.data = data;
+  $('#lc-data').value = LC.data;
+  $('#lc-nome').value = LC.nome;
+  return mudou;
+}
+function lcQuando(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '?';
+  const dd = n => String(n).padStart(2, '0');
+  return `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()} ${dd(d.getHours())}:${dd(d.getMinutes())}`;
+}
+
+// ---------------------------------------------- abrir a aba e carregar
+function lcAbrir() {
+  const dono = BASE.usuario ? BASE.usuario.id : 0;
+  if (LC.iniciado && LC.dono !== dono) { LC.iniciado = false; LC.d = null; LC.porId = new Map(); LC.atual = null; LC.extras = {}; }
+  if (!LC.iniciado) {
+    LC.iniciado = true;
+    LC.dono = dono;
+    const r = lcLerRascunho();
+    if (r && (r.itens.length || r.fila.length)) { lcAplicar(r); LC.perguntar = r; }
+    else { if (r) lcApagarRascunho(); lcAplicar(null); }
+    $('#lc-data').max = HOJE();
+    lcEmbalagens();
+    lcMostrarProduto();
+    lcDesenhar();
+    lcCarregar();
+  } else if (!CELULAR.matches && $('#fundo-modal').hidden) {
+    $('#lc-busca').focus({preventScroll: true});
+  }
+}
+function lcCarregar() {
+  if (LC.carga) { LC.cargaDeNovo = true; return LC.carga; }
+  LC.carga = (async () => {
+    try {
+      do { LC.cargaDeNovo = false; await lcCarregarUmaVez(); } while (LC.cargaDeNovo);
+    } finally { LC.carga = null; }
+  })();
+  return LC.carga;
+}
+async function lcCarregarUmaVez() {
+  const pedida = LC.data;
+  let d;
+  try {
+    d = await api('GET', `${API_L}/dados` + (pedida ? `?data=${encodeURIComponent(pedida)}` : ''));
+  } catch (e) {
+    if (e.status === 400 && pedida) {       // data no futuro (relógio deste aparelho adiantado) ou estragada: vale a de hoje do servidor
+      status(`${e.message} Ficou a data de hoje.`, 'aviso');
+      LC.data = null; LC.cargaDeNovo = true; return;
+    }
+    LC.erroCarga = e.status === 401 || e.status === 403 ? null : e.message;
+    lcMostrarProduto();
+    lcDesenhar();
+    return;
+  }
+  if (LC.data !== pedida) { LC.cargaDeNovo = true; return; }   // a data mudou enquanto carregava
+  LC.erroCarga = null;
+  for (const p of d.produtos) p._b = semAcento(p.nome);
+  LC.d = d;
+  LC.porId = new Map(d.produtos.map(p => [p.id, p]));
+  if (!LC.data) { LC.data = d.data; $('#lc-data').value = d.data; }
+  $('#lc-data').max = d.hoje;
+  const antes = LC.fila.length;
+  LC.fila = LC.fila.filter(id => LC.porId.has(id));           // da lista, só os ativos (como no programa)
+  if (LC.fila.length !== antes) {
+    LC.pos = Math.min(LC.pos, Math.max(0, LC.fila.length - 1));
+    if (!LC.fila.length) { LC.nomeLista = ''; LC.totalLista = 0; }
+    lcGravarRascunho();
+  }
+  if (LC.atual != null && !LC.porId.has(LC.atual)) lcTrocarAtual(null);
+  else { lcEmbalagens(); lcMostrarProduto(); }
+  lcDesenhar();
+  if (d.avisos && d.avisos.length) status(d.avisos.join('\n'), 'aviso');
+  if (LC.perguntar) { const r = LC.perguntar; LC.perguntar = null; lcOferecer(r); }
+  else if (E.aba === 'lancar' && !CELULAR.matches && $('#fundo-modal').hidden && !document.activeElement.closest('#area-lanc, #barra-lanc')) {
+    $('#lc-busca').focus({preventScroll: true});
+  }
+}
+// ao abrir a página com uma contagem que não foi salva: continuar ou descartar (como o programa)
+function lcOferecer(r) {
+  if (!$('#fundo-modal').hidden) return;
+  janela(`<h3>📝 Contagem que NÃO foi salva no banco</h3>
+    <div class="aviso-nota info">Nome: <b>${esc(r.nome || 'Geral')}</b> · data da contagem: <b>${esc(r.data ? dataBR(r.data) : '?')}</b>
+Itens lançados: <b>${r.itens.length}</b>${r.fila.length ? `\nLista '${esc(r.nome_lista)}': faltam ${r.fila.length} produtos` : ''}
+Último lançamento: ${esc(lcQuando(r.salvo_em))}</div>
+    <p class="mini">Deseja CONTINUAR essa contagem? Se descartar, fica uma cópia neste navegador (↩️ Recuperar a descartada).</p>
+    <div class="acoes-ficha"><button type="button" class="btn prim" id="lc-rs-sim">▶ Continuar essa contagem</button>
+      <button type="button" class="btn" id="lc-rs-nao">🗑️ Descartar</button></div>`, null, 'estreito');
+  $('#lc-rs-sim').onclick = () => {
+    fecharModal();
+    status(`Contagem recuperada: ${LC.itens.length} itens` + (LC.fila.length ? `, faltam ${LC.fila.length} da lista` : '') + '. Continue de onde parou.');
+    if (LC.fila.length) lcIrFila(); else if (!CELULAR.matches) $('#lc-busca').focus();
+  };
+  $('#lc-rs-nao').onclick = () => {
+    fecharModal();
+    lcGuardarDescartada();
+    const hoje = (LC.d && LC.d.hoje) || HOJE(), mudou = LC.data !== hoje;
+    lcZerar();
+    LC.data = hoje; $('#lc-data').value = hoje;
+    if (mudou) lcCarregar();
+    status('Rascunho descartado (ficou uma cópia: ↩️ Recuperar a descartada).');
+  };
+  $('#lc-rs-sim').focus();
+}
+// a mesma contagem aberta em outra aba/janela deste navegador: a lista acompanha
+window.addEventListener('storage', ev => {
+  if (!LC.iniciado || !BASE.usuario || LC.dono !== BASE.usuario.id || ev.key !== lcChave() || LC.salvando) return;
+  const r = lcLerRascunho();
+  if (lcAplicar(r && (r.itens.length || r.fila.length) ? r : null)) lcCarregar();
+  if (LC.atual != null && LC.d && !LC.porId.has(LC.atual)) lcTrocarAtual(null);
+  lcDesenhar(); lcInfo();
+  status('A contagem foi mudada em outra aba deste navegador: a lista foi atualizada.', 'aviso');
+});
+
+// ---------------------------------------------- escolher o produto (busca, setas, leitor)
+function lcTextoAchados(t, tipo) { const el = $('#lc-achados'); el.textContent = t || ''; el.className = 'lc-achados' + (tipo ? ' ' + tipo : ''); }
+function lcTrocarAtual(id, forcar) {
+  if (id === LC.atual && !forcar) return;
+  LC.atual = id;
+  const f = LC.codFator.get(id);                   // achado pelo código de barras: a embalagem do código (caixa = digitar 3 é 3 caixas)
+  if (f > 1) lcGuardarExtra(id, f);
+  lcEmbalagens(f);
+  lcMostrarProduto();
+}
+// a caixa do código que não está nas embalagens do produto entra na lista do 'Contado em'
+function lcGuardarExtra(pid, fator) {
+  const p = LC.porId.get(pid);
+  if (p && fator > 1 && !p.emb.some(e => Number(e[0]) === fator) && !(LC.extras[pid] || []).includes(fator)) {
+    (LC.extras[pid] = LC.extras[pid] || []).push(fator);
+  }
+}
+function lcMostrarProduto() {
+  const p = LC.porId.get(LC.atual), el = $('#lc-prod');
+  el.classList.toggle('tem', !!p);
+  el.innerHTML = p ? `<b>${esc(p.nome)}</b> <span class="sm">· ${esc(p.un)} · ${esc(p.cat)}</span>`
+    : `<span class="suave">${LC.d ? 'Nenhum produto escolhido: busque pelo nome ou bipe o código.'
+        : LC.erroCarga ? 'Não consegui carregar os produtos (veja a mensagem abaixo).' : 'Carregando os produtos…'}</span>`;
+  lcInfo();
+  lcPrevia();
+}
+function lcInfo() {
+  const el = $('#lc-info'), p = LC.porId.get(LC.atual);
+  if (!p) { el.hidden = true; el.textContent = ''; return; }
+  const ex = lcItem(p.id);
+  el.hidden = false;
+  el.textContent = (ex ? `Já está nesta contagem: ${qtd(ex.qtd)} ${p.un} (lançando de novo, você escolhe somar ou substituir) · ` : '') + lcReferencia(p.id);
+}
+function lcFiltrar() {
+  const t = $('#lc-busca').value;
+  LC.sel = 0;
+  LC.codFator.clear();
+  if (lcCodigo(t)) { LC.achados = []; lcTrocarAtual(null); lcTextoAchados('📷 Código de barras: tecle Enter para procurar', 'cinza'); }
+  else if (!t.trim()) { LC.achados = []; lcTrocarAtual(null); lcTextoAchados(''); }
+  else if (!LC.d) { LC.achados = []; lcTextoAchados('Carregando os produtos…', 'cinza'); }
+  else {
+    LC.achados = lcBuscar(t);
+    lcTrocarAtual(LC.achados.length ? LC.achados[0] : null);
+    if (LC.achados.length) lcTextoAchados(`${LC.achados.length} encontrado(s)` + (LC.achados.length > 1 ? ' (use ↑ ↓ para trocar)' : ''), 'cinza');
+    else lcTextoAchados('Nenhum produto encontrado', 'erro');
+  }
+  lcDesenharAchados();
+}
+function lcDesenharAchados() {
+  const el = $('#lc-res'), b = $('#lc-busca');
+  if (!LC.achados.length) { el.hidden = true; el.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); b.removeAttribute('aria-activedescendant'); return; }
+  const mostrar = LC.achados.slice(0, LC_MAX_ACHADOS);
+  el.hidden = false;
+  b.setAttribute('aria-expanded', 'true');
+  el.innerHTML = mostrar.map((id, i) => {
+    const p = LC.porId.get(id), ex = lcItem(id);
+    return `<button type="button" role="option" tabindex="-1" id="lc-op-${id}" data-lpid="${id}" class="${i === LC.sel ? 'sel' : ''}" aria-selected="${i === LC.sel}">${esc(p ? p.nome : lcNomeDe(id))}<span class="sm"> · ${esc(lcUnDe(id))}${ex ? ` · já contado: ${qtd(ex.qtd)}` : ''}</span></button>`;
+  }).join('') + (LC.achados.length > mostrar.length ? `<div class="msg">… e mais ${LC.achados.length - mostrar.length}: digite mais letras do nome.</div>` : '');
+  b.setAttribute('aria-activedescendant', `lc-op-${LC.achados[LC.sel]}`);
+  const s = el.querySelector('.sel');
+  if (s) s.scrollIntoView({block: 'nearest'});
+}
+function lcDoCodigo(codigo) {
+  const c = String(codigo).replace(/^0+/, '');
+  return ((LC.d && LC.d.codigos && LC.d.codigos[c]) || []).filter(([pid]) => LC.porId.has(pid));
+}
+function lcRelerCodigos() {
+  if (LC.relendo) return LC.relendo;
+  LC.relendo = (async () => {
+    try { const r = await api('GET', `${API_L}/codigos`); if (LC.d) LC.d.codigos = r.codigos; return true; }
+    catch (e) { if (e.status !== 401 && e.status !== 403) status(e.message, 'aviso'); return false; }
+    finally { LC.relendo = null; }
+  })();
+  return LC.relendo;
+}
+// bipou (ou digitou) um código: escolhe o produto e, se é o código da CAIXA, já escolhe a caixa
+async function lcPorCodigo(codigo) {
+  if (!LC.d) { status('Espere carregar os produtos…', 'aviso'); return false; }
+  $('#lc-busca').value = '';
+  LC.achados = []; lcDesenharAchados();
+  let achados = lcDoCodigo(codigo);
+  if (!achados.length) {                          // não achou: lê de novo (o código pode ter sido ligado agora no app)
+    lcTextoAchados('📷 Procurando o código…', 'cinza');
+    await lcRelerCodigos();
+    achados = lcDoCodigo(codigo);
+  }
+  if (!achados.length) {
+    lcTrocarAtual(null);
+    const c = String(codigo).replace(/^0+/, '');
+    const inativo = ((LC.d.codigos && LC.d.codigos[c]) || []).map(([pid]) => LC.d.inativos[pid]).find(Boolean);
+    if (inativo) {
+      lcTextoAchados(`💤 ${inativo} está inativo`, 'aviso');
+      status(`O código ${codigo} é do produto '${inativo}', que está INATIVO. Para contar, reative no Catálogo (Mostrar › 💤 Inativos).`, 'aviso');
+    } else {
+      lcTextoAchados(`Código ${codigo} não cadastrado`, 'erro');
+      status(`O código ${codigo} não está ligado a nenhum produto: procure pelo nome. (O código fica ligado quando vem na nota do fornecedor ou é bipado na conferência do app.)`, 'aviso');
+    }
+    $('#lc-busca').focus();
+    return false;
+  }
+  LC.codFator.clear();                             // cada produto com a embalagem do código (o 1º, se veio repetido)
+  for (const [id, f] of achados) if (!LC.codFator.has(id)) LC.codFator.set(id, Number(f) || 1);
+  const ids = [...LC.codFator.keys()], pid = ids[0], fator = LC.codFator.get(pid), p = LC.porId.get(pid);
+  lcTrocarAtual(pid, true);                        // código da caixa: digitar 3 = 3 caixas
+  if (ids.length > 1) {
+    LC.achados = ids; LC.sel = 0; lcDesenharAchados();
+    lcTextoAchados(`📷 ${ids.length} produtos com este código: use ↑ ↓ e Enter`, 'aviso');
+    $('#lc-busca').focus();
+  } else {
+    lcTextoAchados(`📷 ${p.nome}` + (fator > 1 ? ` · código da CAIXA de ${qtd(fator)}` : ''), 'ok');
+    $('#lc-qtd').value = '';
+    lcPrevia();
+    $('#lc-qtd').focus();
+  }
+  return true;
+}
+
+// ---------------------------------------------- "Contado em" (unidade ou caixa) e a prévia
+function lcEmbalagens(fatorEscolhido) {
+  const p = LC.porId.get(LC.atual), sel = $('#lc-emb'), un = p ? p.un : 'UN';
+  const ops = [[`${un} (unidade do estoque)`, 1]], vistos = new Set([1]);
+  if (p) {
+    const lista = p.emb.map(e => [Number(e[0]), e[1]]).concat((LC.extras[p.id] || []).map(f => [Number(f), 'digitada por você']));
+    for (const [f, forn] of lista) {
+      if (f > 1 && !vistos.has(f)) { vistos.add(f); ops.push([`📦 CX de ${qtd(f)} ${un}` + (forn ? `  (${String(forn).slice(0, 40)})` : ''), f]); }
+    }
+  }
+  let alvo = fatorEscolhido;
+  if (alvo == null && p) { const m = lcMemoria()[p.id]; alvo = m != null ? Number(m) : null; }
+  const tem = ops.some(o => o[1] === Number(alvo));
+  sel.innerHTML = ops.map(([t, f]) => `<option value="${f}"${tem && f === Number(alvo) ? ' selected' : ''}>${esc(t)}</option>`).join('') +
+    (p ? '<option value="outra">➕ Outra embalagem...</option>' : '');
+  if (!tem) sel.value = '1';
+  sel.disabled = !p;
+}
+function lcFator() { const v = $('#lc-emb').value, n = Number(v); return v !== 'outra' && n > 1 ? n : 1; }
+function lcOutraEmbalagem() {
+  const p = LC.porId.get(LC.atual);
+  let f = null;
+  if (p) {
+    const t = prompt(`${p.nome}\n\nQuantas ${p.un} tem em 1 embalagem?\n(ex: 12)`);
+    if (t != null && t.trim()) {
+      f = lerNum(t);
+      if (f == null || !(f > 0) || f >= 1e6) { alert("O campo 'Embalagem' deve ser um número maior que zero (ex: 12)."); f = null; }
+    }
+  }
+  if (f && f > 1 && p) {
+    f = Math.round(f * 10000) / 10000;
+    if (!(LC.extras[p.id] || []).includes(f)) (LC.extras[p.id] = LC.extras[p.id] || []).push(f);
+    lcEmbalagens(f);
+    lcGravarRascunho();
+  } else lcEmbalagens();
+  lcPrevia();
+  $('#lc-qtd').focus();
+}
+// enquanto digita: quanto vai ser lançado na unidade do estoque, o valor e o alerta
+function lcPrevia() {
+  const el = $('#lc-previa'), p = LC.porId.get(LC.atual), txt = $('#lc-qtd').value.trim(), fator = lcFator();
+  if (!p) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!txt) {
+    el.className = 'previa cinza';
+    el.textContent = fator > 1 ? `Digite o nº de CAIXAS de ${qtd(fator)} (ex: 3) ou caixas + soltas (ex: 3+5).`
+      : "Digite a quantidade. Contou em caixa? Escolha a caixa em 'Contado em' ou digite 3x12.";
+    return;
+  }
+  if (lcCodigo(txt)) { el.className = 'previa aviso'; el.textContent = '📷 Isso é um código de barras: tecle Enter para ir para esse produto.'; return; }
+  let r;
+  try { r = lcCalcular(txt, fator, p.un); } catch (e) { el.className = 'previa erro'; el.textContent = '⚠️ ' + e.message; return; }
+  const valor = p.custo > 0 ? ` × ${lcCusto(p.custo)} = ${reais(lcCentavos(r.total, p.custo))}` : '  (sem custo: R$ 0,00 no Valor do Estoque)';
+  const alerta = lcAvaliar(r.total, p.antes ? p.antes[0] : null, p.comprado).alerta;
+  const aviso = {acima: '   ⚠ mais do que tinha + comprou', queda: '   ⚠ bem menos do que tinha + comprou'}[alerta] || '';
+  el.className = 'previa' + (alerta ? ' aviso' : '');
+  el.textContent = `= ${qtd(r.total)} ${p.un}${valor}${r.detalhe ? `  (${r.detalhe})` : ''}${aviso}`;
+}
+
+// ---------------------------------------------- perguntas (Sim / Não / Cancelar do programa)
+function lcPerguntar(titulo, texto, opcoes) {
+  return new Promise(resolver => {
+    let feito = false;
+    const fim = v => { if (!feito) { feito = true; resolver(v || null); } };
+    janela(`<h3>${esc(titulo)}</h3><div class="lc-pergunta">${esc(texto)}</div>
+      <div class="acoes-ficha lc-opcoes">${opcoes.map(([v, t], i) => `<button type="button" class="btn${i ? '' : ' prim'}" data-lr="${esc(v)}">${esc(t)}</button>`).join('')}</div>`,
+      () => fim(null), 'estreito');
+    $('#fechar-modal').hidden = true;                  // a última opção é o "Cancelar"
+    $('#modal').querySelectorAll('[data-lr]').forEach(b => { b.onclick = () => { fim(b.dataset.lr); fecharModal(); }; });
+    const b0 = $('#modal [data-lr]');
+    if (b0) b0.focus();
+  });
+}
+
+// ---------------------------------------------- lançar
+async function lcAdicionar() {
+  if (!$('#fundo-modal').hidden) return;
+  const inp = $('#lc-qtd'), txt = inp.value, cod = lcCodigo(txt);
+  if (cod) { inp.value = ''; return lcPorCodigo(cod); }          // bipou com o cursor na quantidade: é o próximo produto
+  const p = LC.porId.get(LC.atual);
+  if (!p || !txt.trim()) {
+    status(LC.d ? 'Selecione um produto e digite a quantidade.' : 'Espere carregar os produtos…', 'aviso');
+    (p ? inp : $('#lc-busca')).focus();
+    return;
+  }
+  let fator = lcFator(), r;
+  try { r = lcCalcular(txt, fator, p.un); }
+  catch (e) { status(e.message, 'erro'); inp.focus(); inp.select(); return; }
+  let total = r.total, detalhe = r.detalhe;
+  const ant = p.ultima, simples = /^\s*[\d.,]+\s*$/.test(txt);
+  const fatores = p.emb.map(e => Number(e[0])).concat(LC.extras[p.id] || []);
+  const sug = lcSugerir(total, fator, fatores, ant ? ant[0] : null, simples);
+  if (sug) {
+    const [alt, fAlt] = sug, t = txt.trim();
+    const comoAlt = fAlt > 1 ? `${t} CAIXAS de ${qtd(fAlt)} = ${qtd(alt)} ${p.un}` : `${t} ${p.un} (unidades)`;
+    const resp = await lcPerguntar('Confere a unidade?',
+      `${p.nome}\n\nVocê lançou ${qtd(total)} ${p.un}${detalhe ? ` (${detalhe})` : ''}.\n` +
+      `Na última contagem (${dataBR(ant[1])}) eram ${qtd(ant[0])} ${p.un}.\n\nVocê quis dizer ${comoAlt}?`,
+      [['sim', `Usar ${qtd(alt)} ${p.un}`], ['nao', `Manter ${qtd(total)} ${p.un}`], ['', 'Voltar e corrigir']]);
+    if (!resp || !LC.porId.has(p.id)) { inp.focus(); return; }
+    if (resp === 'sim') { total = alt; fator = fAlt; detalhe = fAlt > 1 ? `${t} cx de ${qtd(fAlt)}` : null; }
+  }
+  if (fator > 1 || String(p.id) in lcMemoria()) lcLembrar(p.id, fator);   // na próxima, já vem na mesma caixa
+  const ex = lcItem(p.id);
+  let msg;
+  if (ex) {
+    const soma = Math.round((ex.qtd + total) * 1000) / 1000;
+    const resp = await lcPerguntar('Produto já contado', `'${p.nome}' já está na lista com ${qtd(ex.qtd)} ${p.un}.`,
+      [['somar', `➕ Somar (${qtd(ex.qtd)} + ${qtd(total)} = ${qtd(soma)} ${p.un})`], ['trocar', `🔁 Substituir por ${qtd(total)} ${p.un}`],
+       ['', 'Cancelar (não mudar nada)']]);
+    const agora = lcItem(p.id);
+    if (!resp || !agora) { inp.focus(); return; }
+    if (resp === 'somar') {
+      const partes = [agora.detalhe || qtd(agora.qtd), detalhe || qtd(total)].filter(Boolean);
+      agora.detalhe = agora.detalhe || detalhe ? partes.join(' + ') : null;
+      agora.qtd = Math.round((agora.qtd + total) * 1000) / 1000;
+    } else { agora.qtd = total; agora.detalhe = detalhe; }
+    if (!(agora.qtd < 1e9)) agora.qtd = 999999999.999;
+    msg = `${p.nome}: ${resp === 'somar' ? 'somado' : 'substituído'}, agora ${qtd(agora.qtd)} ${p.un}.`;
+  } else {
+    LC.itens.push({id: p.id, nome: p.nome, qtd: total, un: p.un, detalhe});
+    msg = `${p.nome}: ${qtd(total)} ${p.un}` + (detalhe ? ` (${detalhe})` : '') + ' adicionado.';
+  }
+  const i = LC.fila.indexOf(p.id);                  // da lista: contado, sai da fila
+  if (i >= 0) { if (i < LC.pos) LC.pos--; LC.fila.splice(i, 1); }
+  LC.faltando.delete(p.id);
+  LC.destacar = p.id;
+  lcMudou();
+  status(`${msg} (${LC.itens.length} itens na contagem)`);
+  if (LC.nomeLista) lcIrFila(); else lcLimparCampos();
+}
+function lcLimparCampos() {
+  $('#lc-busca').value = '';
+  $('#lc-qtd').value = '';
+  LC.achados = []; LC.sel = 0; LC.codFator.clear();
+  lcDesenharAchados();
+  lcTextoAchados('');
+  lcTrocarAtual(null, true);
+  if (!CELULAR.matches) $('#lc-busca').focus();
+}
+function lcMudou() { lcGravarRascunho(); lcDesenhar(); lcInfo(); }
+
+// ---------------------------------------------- contar por lista (a fila)
+function lcIrFila() {
+  if (!LC.fila.length) return lcTerminarLista();
+  LC.pos = ((LC.pos % LC.fila.length) + LC.fila.length) % LC.fila.length;
+  const pid = LC.fila[LC.pos];
+  $('#lc-busca').value = '';
+  LC.achados = []; LC.codFator.clear(); lcDesenharAchados(); lcTextoAchados('');
+  $('#lc-qtd').value = '';
+  lcTrocarAtual(pid, true);
+  LC.linha = pid;
+  lcDesenhar();
+  const tr = document.querySelector(`#grade-lc [data-lfila="${pid}"], #cartoes-lc [data-lfila="${pid}"]`);
+  if (tr) tr.scrollIntoView({block: 'nearest'});
+  $('#lc-qtd').focus();
+}
+function lcNavegarFila(passo) {
+  if (!LC.fila.length) return false;
+  const i = LC.fila.indexOf(LC.atual);
+  if (i >= 0) LC.pos = i + passo;
+  lcIrFila();
+  return true;
+}
+function lcTerminarLista(avisar = true) {
+  const nome = LC.nomeLista;
+  LC.fila = []; LC.pos = 0; LC.nomeLista = ''; LC.totalLista = 0;
+  lcMudou();
+  lcLimparCampos();
+  if (avisar && nome) status(`Lista '${nome}' terminada! Confira o total e clique em '✅ Conferir e salvar'.`);
+}
+function lcSairDaLista() {
+  if (LC.fila.length && !confirm(`Faltam ${LC.fila.length} produtos da lista '${LC.nomeLista}'.\n\nSair? Eles saem da tela (os já contados continuam na contagem).`)) return;
+  lcTerminarLista(false);
+  status('Saiu da lista. Os itens contados continuam na contagem.');
+}
+function lcIniciarLista(ids, nome) {
+  if (LC.fila.length && !confirm(`Ainda faltam ${LC.fila.length} produtos da lista '${LC.nomeLista}'.\n\nTrocar pela lista nova? (os já contados continuam na contagem)`)) return false;
+  const ja = new Set(LC.itens.map(i => i.id)), fila = [];
+  for (const id of ids) if (LC.porId.has(id) && !ja.has(id) && !fila.includes(id)) fila.push(id);
+  if (!fila.length) {
+    alert(ids.some(id => LC.porId.has(id)) ? 'Todos os produtos dessa lista já estão nesta contagem.' : 'Essa lista não tem produtos (ativos).');
+    return false;
+  }
+  nome = String(nome || 'Lista').slice(0, 120);
+  LC.fila = fila; LC.pos = 0; LC.nomeLista = nome; LC.totalLista = fila.length;
+  if (['', 'geral'].includes(LC.nome.trim().toLowerCase())) { LC.nome = nome.slice(0, 50); $('#lc-nome').value = LC.nome; }
+  lcGravarRascunho();
+  status(`Contando a lista '${nome}': ${fila.length} produto${fila.length !== 1 ? 's' : ''}. Digite a quantidade e tecle Enter (↓ pula, ↑ volta).`);
+  return true;
+}
+function lcAbrirLista() {
+  if (!LC.d) return status('Espere carregar os produtos…', 'aviso');
+  const rot = LC.d.rotinas || [], conts = LC.d.contagens || [], cats = {};
+  for (const p of LC.d.produtos) cats[p.cat] = (cats[p.cat] || 0) + 1;
+  const nomesCat = Object.keys(cats).sort(porNome);
+  janela(`<h3>📋 Contar por lista</h3>
+    <p class="mini suave">Os produtos aparecem um por vez: digite a quantidade e tecle Enter para ir ao próximo. Os que já estão nesta contagem ficam de fora.</p>
+    <form class="form" id="lc-f-lista">
+      <label class="ck-linha"><input type="radio" name="lc-origem" value="rotina"${rot.length ? ' checked' : ' disabled'}> Rotina do app (na ordem dos locais)</label>
+      <select id="lc-l-rotina" aria-label="Rotina do app"${rot.length ? '' : ' disabled'}>${rot.length
+        ? rot.map(r => `<option value="${r.id}">${esc(r.nome)} (${r.qtd} produtos)</option>`).join('') : '<option value="">(nenhuma rotina com produtos no app)</option>'}</select>
+      <label class="ck-linha"><input type="radio" name="lc-origem" value="categoria"${rot.length ? '' : ' checked'}> Categoria(s)</label>
+      <div class="lc-cats" id="lc-l-cats">${nomesCat.map(c => `<label class="ck-linha"><input type="checkbox" value="${esc(c)}"> ${esc(c)} <span class="sm">(${cats[c]})</span></label>`).join('')}</div>
+      <label class="ck-linha"><input type="radio" name="lc-origem" value="contagem"${conts.length ? '' : ' disabled'}> Repetir uma contagem anterior</label>
+      <select id="lc-l-cont" aria-label="Contagem anterior"${conts.length ? '' : ' disabled'}>${conts.length
+        ? '<option value="">Escolha a contagem…</option>' + conts.map(c => `<option value="${c.id}">ID ${c.id} · ${esc(c.data ? dataBR(c.data) : 'sem data')} · ${esc(c.nome)}</option>`).join('')
+        : '<option value="">(nenhuma contagem salva)</option>'}</select>
+      <div class="acoes-ficha"><button class="btn prim" type="submit" id="lc-l-ir">▶ Começar</button></div>
+    </form>`, null, 'estreito');
+  const marcar = v => { const r = document.querySelector(`input[name="lc-origem"][value="${v}"]`); if (r && !r.disabled) r.checked = true; };
+  $('#lc-l-rotina').onchange = () => marcar('rotina');
+  $('#lc-l-cont').onchange = () => marcar('contagem');
+  $('#lc-l-cats').onchange = () => marcar('categoria');
+  const marca = marcaJanela();
+  $('#lc-f-lista').onsubmit = async ev => {
+    ev.preventDefault();
+    const origem = (document.querySelector('input[name="lc-origem"]:checked') || {}).value, b = $('#lc-l-ir');
+    let ids, nome;
+    if (origem === 'categoria') {
+      const escolhidas = [...document.querySelectorAll('#lc-l-cats input:checked')].map(c => c.value);
+      if (!escolhidas.length) return alert('Escolha pelo menos uma categoria.');
+      ids = LC.d.produtos.filter(p => escolhidas.includes(p.cat)).sort((a, c) => porNome(a.cat, c.cat) || porNome(a.nome, c.nome) || a.id - c.id).map(p => p.id);
+      nome = escolhidas.join(', ');
+    } else if (origem === 'rotina' || origem === 'contagem') {
+      const id = +$(origem === 'rotina' ? '#lc-l-rotina' : '#lc-l-cont').value;
+      if (!id) return alert(origem === 'rotina' ? 'Escolha a rotina.' : 'Escolha a contagem.');
+      b.disabled = true;
+      try {
+        const r = await api('POST', `${API_L}/lista`, {origem, id});
+        if (marcaJanela() !== marca) return;
+        ids = r.ids; nome = r.nome;
+      } catch (e) {
+        if (marcaJanela() === marca && e.status !== 401 && e.status !== 403) alert(e.message);
+        return;
+      } finally { if (b.isConnected) b.disabled = false; }
+    } else return alert('Escolha de onde vêm os produtos.');
+    if (lcIniciarLista(ids, nome)) { fecharModal(); lcIrFila(); }
+  };
+  const r0 = document.querySelector('input[name="lc-origem"]:checked');
+  if (r0) r0.focus();
+}
+
+// ---------------------------------------------- a lista da contagem (computador: tabela; celular: cartões)
+function lcContas() {
+  let total = 0, semCusto = 0, alertas = 0;
+  const itens = LC.itens.map(it => {
+    const p = LC.porId.get(it.id), custo = p ? Number(p.custo) || 0 : 0, cent = lcCentavos(it.qtd, custo);
+    const antes = p ? p.antes : null, av = lcAvaliar(it.qtd, antes ? antes[0] : null, p ? p.comprado : 0);
+    const sc = custo <= 0 && it.qtd > 0;
+    total += cent;
+    if (sc) semCusto++;
+    if (av.alerta) alertas++;
+    return {it, p, custo, cent, antes, dif: av.dif, alerta: av.alerta, sc, sumiu: lcSumiu(it.id), inativo: lcInativo(it.id)};
+  });
+  return {itens, total, semCusto, alertas};
+}
+function lcDifTxt(l) { return l.dif == null ? '—' : (l.alerta ? '⚠ ' : '') + (l.dif > 0 ? '+' : '') + qtd(l.dif); }
+function lcClasse(l) { return [l.sumiu ? 'lc-sumiu' : '', l.alerta ? 'lc-alerta' : '', l.sc ? 'lc-semcusto' : '', LC.linha === l.it.id ? 'sel' : ''].filter(Boolean).join(' '); }
+function lcNomeLinha(l) { return (l.sumiu ? '❌ ' : l.inativo ? '💤 ' : '') + l.it.nome; }
+function lcDesenhar() {
+  const fila = $('#lc-fila');
+  fila.hidden = !LC.nomeLista;
+  if (LC.nomeLista) {
+    const feitos = LC.totalLista - LC.fila.length;
+    $('#lc-fila-txt').textContent = `📋 ${LC.nomeLista.slice(0, 40)}: ${feitos} de ${LC.totalLista} contados · faltam ${LC.fila.length}`;
+  }
+  const foco = document.activeElement && document.activeElement.closest && document.activeElement.closest('#grade-lc [data-lid], #grade-lc [data-lfila], #cartoes-lc [data-lid], #cartoes-lc [data-lfila]');
+  const focoId = foco ? (foco.dataset.lid ? 'lid' : 'lfila') + '=' + (foco.dataset.lid || foco.dataset.lfila) : null;
+  const c = lcContas(), n = LC.itens.length;
+  if (LC.destacar != null) { LC.linha = LC.destacar; }
+  $('#lc-titulo').innerHTML = `Itens nesta contagem (${n})` + (LC.fila.length ? ` · faltam ${LC.fila.length} da lista` : '') +
+    (n || LC.fila.length ? ' <span class="sm lc-dica-pc">— duplo clique (ou Enter) corrige a quantidade · Delete remove</span>' : '');
+  const temAlgo = n || LC.fila.length, descartada = temAlgo ? null : lcLerRascunho('_descartado');
+  const vazio = LC.erroCarga ? `<div class="vazio">${esc(LC.erroCarga)}<br><br><button class="btn" type="button" id="lc-tentar">🔄 Tentar de novo</button></div>`
+    : `<div class="vazio">Nenhum item lançado ainda. Busque o produto (ou bipe o código), digite a quantidade e tecle Enter.<br>
+       Para contar uma rotina do app, uma categoria ou repetir uma contagem: <b>📋 Contar por lista</b>.` +
+      (descartada && (descartada.itens.length || descartada.fila.length) ? `<br><br><button class="btn" type="button" id="lc-recuperar">↩️ Recuperar a descartada (${descartada.itens.length} itens · ${esc(descartada.nome)} · ${esc(lcQuando(descartada.descartado_em || descartada.salvo_em))})</button>` : '') +
+      '</div>';
+  if (CELULAR.matches) {
+    $('#grade-lc').innerHTML = '';
+    $('#cartoes-lc').innerHTML = !temAlgo ? vazio : c.itens.map(l => `<div class="cartao ${lcClasse(l)}" data-lid="${l.it.id}" tabindex="0">
+        <div class="t"><b>${esc(lcNomeLinha(l))}</b><span class="lc-q">${qtd(l.it.qtd)} ${esc(l.it.un)}</span></div>
+        <div class="l">${l.custo > 0 ? `${lcCusto(l.custo)}/${esc(l.it.un)} · <b>${reais(l.cent)}</b>` : 'sem custo (R$ 0,00)'} · antes: ${l.antes ? qtd(l.antes[0]) : 'novo'}${l.dif != null ? ` (${lcDifTxt(l)})` : ''}</div>
+        ${l.it.detalhe ? `<div class="l">${esc(l.it.detalhe)}</div>` : ''}
+        <div class="bt-item"><button type="button" class="btn" data-led="${l.it.id}">✏️ Corrigir</button><button type="button" class="btn" data-lrm="${l.it.id}">🗑️ Remover</button></div></div>`).join('') +
+      LC.fila.map(id => { const p = LC.porId.get(id);
+        return `<div class="cartao lc-fila${LC.linha === id ? ' sel' : ''}" data-lfila="${id}" tabindex="0"><div class="t"><b>⏳ ${esc(lcNomeDe(id))}</b><span class="sm">a contar</span></div>
+          <div class="l">${esc(lcUnDe(id))}${p && p.custo > 0 ? ` · ${lcCusto(p.custo)}` : ''}${p && p.antes ? ` · antes: ${qtd(p.antes[0])}` : ''}</div>
+          <div class="bt-item"><button type="button" class="btn" data-lir="${id}">▶ Contar agora</button><button type="button" class="btn" data-lrmf="${id}">🗑️ Tirar da lista</button></div></div>`; }).join('');
+  } else {
+    $('#cartoes-lc').innerHTML = '';
+    $('#grade-lc').innerHTML = !temAlgo ? vazio : `<table><thead><tr><th>Produto</th><th class="num">Qtd</th><th>UN</th><th class="num">Custo un.</th>
+      <th class="num">Total</th><th class="num">Antes</th><th class="num">Diferença</th><th>Como contou</th><th></th></tr></thead><tbody>` +
+      c.itens.map(l => `<tr data-lid="${l.it.id}" tabindex="0" class="${lcClasse(l)}"><td class="nome">${esc(lcNomeLinha(l))}</td>
+        <td class="num"><b>${qtd(l.it.qtd)}</b></td><td>${esc(l.it.un)}</td><td class="num">${l.custo > 0 ? lcCusto(l.custo) : 'sem custo'}</td>
+        <td class="num">${l.custo > 0 ? reais(l.cent) : '—'}</td><td class="num">${l.antes ? qtd(l.antes[0]) : 'novo'}</td><td class="num">${lcDifTxt(l)}</td>
+        <td>${esc(l.it.detalhe || '')}</td><td class="bts"><button type="button" data-led="${l.it.id}" title="Corrigir a quantidade">✏️</button><button type="button" data-lrm="${l.it.id}" title="Remover desta contagem">🗑️</button></td></tr>`).join('') +
+      LC.fila.map(id => { const p = LC.porId.get(id);
+        return `<tr data-lfila="${id}" tabindex="0" class="lc-fila${LC.linha === id ? ' sel' : ''}"><td class="nome">⏳ ${esc(lcNomeDe(id))}</td><td></td><td>${esc(lcUnDe(id))}</td>
+          <td class="num">${p && p.custo > 0 ? lcCusto(p.custo) : ''}</td><td></td><td class="num">${p && p.antes ? qtd(p.antes[0]) : ''}</td><td></td><td>a contar</td>
+          <td class="bts"><button type="button" data-lir="${id}" title="Contar agora">▶</button><button type="button" data-lrmf="${id}" title="Tirar da lista a contar">🗑️</button></td></tr>`; }).join('') +
+      '</tbody></table>';
+  }
+  const t = $('#lc-tentar'); if (t) t.onclick = () => lcCarregar();
+  const rc = $('#lc-recuperar'); if (rc) rc.onclick = lcRecuperar;
+  $('#lc-total').innerHTML = `Total da contagem: <b>${reais(c.total)}</b>`;
+  const resumo = [];
+  if (n) resumo.push(`${n} ${n === 1 ? 'item' : 'itens'}`);
+  if (n && c.semCusto) resumo.push(`${c.semCusto} sem custo (R$ 0,00)`);
+  if (n && c.alertas) resumo.push(`⚠ ${c.alertas} para conferir`);
+  const sumidos = LC.itens.filter(i => lcSumiu(i.id)).length;
+  if (sumidos) resumo.push(`❌ ${sumidos} fora do catálogo`);
+  $('#lc-resumo').textContent = resumo.join(' · ');
+  $('#lc-resumo').className = 'lc-resumo' + (c.semCusto || c.alertas || sumidos ? ' aviso' : '');
+  lcDetalheLinha();
+  if (focoId) {
+    const [k, v] = focoId.split('=');
+    const el = document.querySelector(`#grade-lc [data-${k}="${v}"], #cartoes-lc [data-${k}="${v}"]`);
+    if (el) el.focus({preventScroll: true});
+  }
+  if (LC.destacar != null) {
+    const el = document.querySelector(`#grade-lc [data-lid="${LC.destacar}"], #cartoes-lc [data-lid="${LC.destacar}"]`);
+    if (el) el.scrollIntoView({block: 'nearest'});
+    LC.destacar = null;
+  }
+  ajustarAltura();
+}
+function lcDetalheLinha() {
+  const id = LC.linha, el = $('#lc-detalhe');
+  if (id == null || (!lcItem(id) && !LC.fila.includes(id))) { el.textContent = ''; return; }
+  const it = lcItem(id);
+  el.textContent = `${lcNomeDe(id)}: ${lcReferencia(id, it ? it.qtd : null, true)}` +
+    (it ? ' · duplo clique corrige a quantidade' : ' · duplo clique: contar agora');
+}
+function lcSelecionarLinha(id) {
+  LC.linha = id;
+  document.querySelectorAll('#grade-lc [data-lid], #grade-lc [data-lfila], #cartoes-lc [data-lid], #cartoes-lc [data-lfila]').forEach(x => {
+    x.classList.toggle('sel', +(x.dataset.lid || x.dataset.lfila) === id);
+  });
+  lcDetalheLinha();
+}
+function lcFocarLinha(id) {
+  const el = document.querySelector(`#grade-lc [data-lid="${id}"], #cartoes-lc [data-lid="${id}"]`);
+  if (el) { el.focus({preventScroll: true}); el.scrollIntoView({block: 'nearest'}); }
+}
+function lcEditar(id) {
+  const it = lcItem(id);
+  if (!it) return;
+  lcSelecionarLinha(id);
+  janela(`<h3>✏️ Corrigir quantidade</h3><div class="vinc-cab">${esc(it.nome)}</div>
+    <form class="form" id="lc-f-ed"><label>Nova quantidade em ${esc(it.un)} <span class="suave" style="font-weight:400">(contou em caixas? digite 3x12 ou 3x12+5)</span>
+      <input id="lc-ed-q" autocomplete="off" inputmode="decimal" value="${esc(qtd(it.qtd))}"></label>
+      <div class="previa cinza" id="lc-ed-previa"></div>
+      <div class="acoes-ficha"><button class="btn prim" type="submit">💾 Corrigir</button></div></form>`, () => lcFocarLinha(id), 'estreito');
+  const inp = $('#lc-ed-q'), pv = $('#lc-ed-previa');
+  const previa = () => {
+    try { const r = lcCalcular(inp.value, 1, it.un); pv.className = 'previa'; pv.textContent = `Vai ficar: ${qtd(r.total)} ${it.un}` + (r.detalhe ? `  (${r.detalhe})` : '') + ` (hoje: ${qtd(it.qtd)} ${it.un})`; }
+    catch (e) { pv.className = 'previa erro'; pv.textContent = '⚠️ ' + e.message; }
+  };
+  inp.oninput = previa; previa();
+  inp.focus(); inp.select();
+  $('#lc-f-ed').onsubmit = ev => {
+    ev.preventDefault();
+    let r;
+    try { r = lcCalcular(inp.value, 1, it.un); } catch (e) { alert(e.message); inp.focus(); return; }
+    const agora = lcItem(id);
+    if (agora) { agora.qtd = r.total; agora.detalhe = r.detalhe; LC.destacar = id; }
+    fecharModal();
+    if (!agora) return;
+    lcMudou();
+    lcFocarLinha(id);
+    status(`${agora.nome}: quantidade corrigida para ${qtd(agora.qtd)} ${agora.un}.`);
+  };
+}
+function lcRemover(id) {
+  const it = lcItem(id);
+  if (!it || !confirm(`Remover '${it.nome}' desta contagem?`)) return;
+  LC.itens = LC.itens.filter(i => i.id !== id);
+  LC.faltando.delete(id);
+  if (LC.linha === id) LC.linha = null;
+  lcMudou();
+  status(`'${it.nome}' removido da contagem.`);
+}
+function lcTirarFila(id) {
+  const i = LC.fila.indexOf(id);
+  if (i < 0 || !confirm(`Tirar '${lcNomeDe(id)}' da lista a contar?`)) return;
+  if (i < LC.pos) LC.pos--;
+  LC.fila.splice(i, 1);
+  LC.totalLista = Math.max(LC.fila.length, LC.totalLista - 1);
+  lcMudou();
+  lcIrFila();
+}
+function lcContarFila(id) { const i = LC.fila.indexOf(id); if (i >= 0) { LC.pos = i; lcIrFila(); } }
+function lcCliqueLista(ev) {
+  const b = ev.target.closest('[data-led], [data-lrm], [data-lir], [data-lrmf]');
+  if (b) {
+    if (b.dataset.led) return lcEditar(+b.dataset.led);
+    if (b.dataset.lrm) return lcRemover(+b.dataset.lrm);
+    if (b.dataset.lir) return lcContarFila(+b.dataset.lir);
+    return lcTirarFila(+b.dataset.lrmf);
+  }
+  const l = ev.target.closest('[data-lid], [data-lfila]');
+  if (l) lcSelecionarLinha(+(l.dataset.lid || l.dataset.lfila));
+}
+function lcDuploLista(ev) {
+  if (ev.target.closest('button')) return;
+  const l = ev.target.closest('[data-lid], [data-lfila]');
+  if (!l) return;
+  if (l.dataset.lid) lcEditar(+l.dataset.lid); else lcContarFila(+l.dataset.lfila);
+}
+function lcTeclaLista(ev) {
+  const l = ev.target.closest('[data-lid], [data-lfila]');
+  if (!l || ev.target !== l) return;
+  const id = +(l.dataset.lid || l.dataset.lfila), naFila = !l.dataset.lid;
+  if (ev.key === 'Enter') { ev.preventDefault(); if (naFila) lcContarFila(id); else lcEditar(id); }
+  else if (ev.key === 'Delete') { ev.preventDefault(); if (naFila) lcTirarFila(id); else lcRemover(id); }
+  else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    const todas = [...l.parentElement.querySelectorAll('[data-lid], [data-lfila]')], j = todas.indexOf(l) + (ev.key === 'ArrowDown' ? 1 : -1);
+    if (todas[j]) { ev.preventDefault(); todas[j].focus(); todas[j].scrollIntoView({block: 'nearest'}); }
+  }
+}
+function lcRecuperar() {
+  const r = lcLerRascunho('_descartado');
+  if (!r || (!r.itens.length && !r.fila.length)) return lcDesenhar();
+  if ((LC.itens.length || LC.fila.length) && !confirm('A contagem da tela vai ser trocada pela descartada. Continuar?')) return;
+  if (lcAplicar(r)) lcCarregar();
+  try { localStorage.removeItem(lcChave('_descartado')); } catch (e) {}
+  lcMudou();
+  if (LC.fila.length) lcIrFila();
+  status(`Contagem descartada recuperada: ${LC.itens.length} itens.`);
+}
+function lcZerar() {
+  LC.itens = []; LC.fila = []; LC.pos = 0; LC.nomeLista = ''; LC.totalLista = 0; LC.linha = null;
+  LC.nome = 'Geral'; $('#lc-nome').value = 'Geral';
+  LC.token = lcNovoToken();
+  LC.faltando = new Set();
+  lcApagarRascunho();
+  lcLimparCampos();
+  lcDesenhar();
+}
+function lcDescartar() {
+  if (!LC.itens.length && !LC.fila.length) return status('A lista está vazia: não há nada para descartar.');
+  const n = LC.itens.length;
+  if (!confirm(`Descartar esta contagem?\n\n${n} ${n === 1 ? 'item lançado sai' : 'itens lançados saem'} da tela` +
+      (LC.fila.length ? ` (e a lista '${LC.nomeLista}', que ainda tem ${LC.fila.length} a contar)` : '') +
+      ' e NÃO são salvos no banco.\n\nFica uma cópia neste navegador: se foi sem querer, use ↩️ Recuperar a descartada.')) return;
+  lcGuardarDescartada();
+  lcZerar();
+  status('Contagem descartada (ficou uma cópia: ↩️ Recuperar a descartada).');
+}
+
+// ---------------------------------------------- conferir e salvar
+function lcCorpo() {
+  return {data: LC.data, nome: (LC.nome || '').trim() || 'Geral', itens: LC.itens.map(i => ({produto_id: i.id, qtd: i.qtd}))};
+}
+async function lcConferir() {
+  if (LC.conferindo || LC.salvando || !$('#fundo-modal').hidden) return;
+  if (!LC.itens.length) return alert('Adicione pelo menos um item à lista de contagem antes de salvar.');
+  if (!LC.d) return status('Espere carregar os produtos…', 'aviso');
+  const b = $('#lc-salvar');
+  LC.conferindo = true; b.disabled = true;
+  try {
+    const r = await api('POST', `${API_L}/conferir`, Object.assign(lcCorpo(), {fila: LC.fila, nome_lista: LC.nomeLista, token: LC.token}));
+    if (!$('#fundo-modal').hidden) return;
+    if (r.ja_salva) return lcJaSalva(r.ja_salva);
+    lcMostrarConferencia(r);
+  } catch (e) {
+    if (e.status === 409 && e.dados.faltando) lcSumiram(e.dados.faltando, e.message);
+    else if (e.status !== 401 && e.status !== 403) alert(e.message);
+  } finally { LC.conferindo = false; b.disabled = false; }
+}
+function lcSumiram(ids, msg) {
+  LC.faltando = new Set(ids.map(Number));
+  if (!$('#fundo-modal').hidden) fecharModal();
+  lcDesenhar();
+  alert(msg);
+}
+const LC_CORES = ['lc-o0', 'lc-o1', 'lc-o2', 'lc-o3', 'lc-o4', 'lc-o5'];
+function lcMostrarConferencia(c) {
+  LC.conf = c;
+  const pts = c.pontos;
+  const lista = !pts.length ? '<div class="ok-box">✅ Nada estranho: pode salvar.</div>'
+    : CELULAR.matches ? `<div class="lc-pts">${pts.map((p, i) => `<div class="lc-pt ${LC_CORES[p.ordem] || ''}" data-lpt="${i}" tabindex="0">
+        <b>${esc(p.tipo)}</b> · ${esc(p.nome)}<div class="mini">${esc(p.detalhe)}</div></div>`).join('')}</div>`
+    : `<div class="tabela-rolagem"><table class="grade lc-cf-tab"><thead><tr><th>O quê</th><th>Produto</th><th>Detalhe</th></tr></thead><tbody>
+        ${pts.map((p, i) => `<tr class="${LC_CORES[p.ordem] || ''}" data-lpt="${i}" tabindex="0"><td class="lc-tp">${esc(p.tipo)}</td><td>${esc(p.nome)}</td><td>${esc(p.detalhe)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  janela(`<h3>✅ Conferir a contagem antes de salvar</h3>
+    <div class="lc-cf-cab">Contagem '${esc(c.nome)}' de ${dataBR(c.data)}: ${c.itens} ${c.itens === 1 ? 'item' : 'itens'} · ${esc(c.total_txt)}</div>
+    <div class="mini suave">Valor pelo custo real na data da contagem (o mesmo do 💰 Valor do Estoque).</div>
+    ${(c.avisos || []).map(a => `<div class="aviso-nota erro">${esc(a)}</div>`).join('')}
+    <div class="lc-cf">
+      <div class="lc-cf-cat"><h4>Valor por categoria</h4><div class="tabela-rolagem"><table class="grade"><thead><tr><th>Categoria</th><th class="num">Itens</th><th class="num">Valor</th></tr></thead><tbody>
+        ${c.por_categoria.map(x => `<tr><td>${esc(x.nome)}</td><td class="num">${x.itens}</td><td class="num">${esc(x.valor_txt)}</td></tr>`).join('')}
+        <tr class="lc-tot"><td><b>TOTAL</b></td><td class="num"><b>${c.itens}</b></td><td class="num"><b>${esc(c.total_txt)}</b></td></tr></tbody></table></div></div>
+      <div class="lc-cf-pts"><h4>${pts.length ? `Para conferir (${pts.length})` : 'Para conferir'}</h4>${lista}
+        ${pts.length ? '<div class="mini suave" id="lc-cf-dica">Clique num ponto para ler tudo · duplo clique (ou Enter): vai até o produto (corrige a quantidade ou conta agora).</div>' : ''}</div>
+    </div>
+    <div class="aviso-nota erro" id="lc-cf-msg" hidden></div>
+    <div class="acoes-ficha"><button type="button" class="btn prim" id="lc-cf-salvar">${c.ja_contados ? '💾 Salvar mesmo assim' : '💾 Salvar contagem'}</button>
+      ${pts.length ? '<button type="button" class="btn" id="lc-cf-ir" disabled>➡️ Ir até o produto</button>' : ''}
+      <button type="button" class="btn" id="lc-cf-voltar">↩ Voltar e corrigir</button></div>`, () => { LC.conf = null; }, 'largo');
+  $('#fechar-modal').hidden = true;
+  let escolhido = null;
+  const escolher = i => {
+    escolhido = i;
+    document.querySelectorAll('#modal [data-lpt]').forEach(x => x.classList.toggle('sel', +x.dataset.lpt === i));
+    const p = pts[i], d = $('#lc-cf-dica');
+    if (d) { d.className = 'mini'; d.textContent = `${p.nome}: ${p.detalhe}`; }
+    if ($('#lc-cf-ir')) $('#lc-cf-ir').disabled = false;
+  };
+  const ir = () => { if (escolhido != null) lcIrProduto(pts[escolhido].produto_id); };
+  document.querySelectorAll('#modal [data-lpt]').forEach(x => {
+    x.onclick = () => escolher(+x.dataset.lpt);
+    x.ondblclick = () => { escolher(+x.dataset.lpt); ir(); };
+    x.onkeydown = ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); escolher(+x.dataset.lpt); ir(); }
+      else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        const todos = [...document.querySelectorAll('#modal [data-lpt]')], j = todos.indexOf(x) + (ev.key === 'ArrowDown' ? 1 : -1);
+        if (todos[j]) { ev.preventDefault(); todos[j].focus(); escolher(+todos[j].dataset.lpt); }
+      }
+    };
+  });
+  if ($('#lc-cf-ir')) $('#lc-cf-ir').onclick = ir;
+  $('#lc-cf-voltar').onclick = () => { fecharModal(); if (!CELULAR.matches) $('#lc-busca').focus(); };
+  $('#lc-cf-salvar').onclick = lcSalvar;
+  const p0 = $('#modal [data-lpt]');
+  (p0 || $('#lc-cf-salvar')).focus();
+}
+// da conferência para a tela: contado = corrigir; da lista = contar agora; de fora = lançar agora
+function lcIrProduto(pid) {
+  fecharModal();
+  if (lcItem(pid)) { lcFocarLinha(pid); lcEditar(pid); }
+  else if (LC.fila.includes(pid)) lcContarFila(pid);
+  else if (LC.porId.has(pid)) {
+    $('#lc-busca').value = '';
+    LC.achados = []; LC.codFator.clear(); lcDesenharAchados(); lcTextoAchados('');
+    $('#lc-qtd').value = '';
+    lcTrocarAtual(pid, true);
+    $('#lc-qtd').focus();
+    status(`${lcNomeDe(pid)}: digite a quantidade e tecle Enter.`);
+  }
+}
+async function lcSalvar() {
+  if (LC.salvando) return;
+  const b = $('#lc-cf-salvar'), msg = $('#lc-cf-msg');
+  LC.salvando = true;
+  if (b) b.disabled = true;
+  if (msg) msg.hidden = true;
+  const enviado = JSON.stringify(lcCorpo());
+  try {
+    const r = await api('POST', `${API_L}/salvar`, Object.assign(lcCorpo(), {token: LC.token}));
+    if (JSON.stringify(lcCorpo()) === enviado) lcSalvou(r);
+    else lcJaSalva(Object.assign({}, r, {igual: false}), `A contagem foi salva (ID ${r.id}) com a lista que estava na tela quando você ` +
+      'clicou em 💾 Salvar. Você mudou a lista enquanto salvava: essas mudanças NÃO estão no banco.');
+  } catch (e) {
+    if (e.status === 409 && e.dados.salva) lcJaSalva(Object.assign({}, e.dados.salva, {igual: false}), e.message);
+    else if (e.status === 409 && e.dados.faltando) lcSumiram(e.dados.faltando, e.message);
+    else if (e.status === 401 || e.status === 403) fecharModal();
+    else {
+      const t = e.status === 0
+        ? 'Sem conexão com o servidor da loja. A contagem continua na tela e guardada neste navegador: clique em 💾 Salvar de novo quando a internet voltar (ela não é gravada duas vezes).'
+        : `${e.message} A contagem continua na tela e guardada neste navegador.`;
+      const m = $('#lc-cf-msg');
+      if (m) { m.hidden = false; m.textContent = t; } else alert(t);
+    }
+  } finally {
+    LC.salvando = false;
+    const b2 = $('#lc-cf-salvar');
+    if (b2) b2.disabled = false;
+  }
+}
+// gravou (ou já estava gravada: a resposta tinha se perdido)
+function lcSalvou(r) {
+  if (!$('#fundo-modal').hidden) fecharModal();
+  lcZerar();
+  if (E.cont) carregarContagens();          // o 📝 Contagens e o Catálogo (última contagem) mostram a nova
+  if (E.dados) carregarCatalogo();
+  lcCarregar();                             // a contagem nova vira a "última contagem" dos próximos lançamentos
+  janela(`<h3>✅ Contagem salva</h3><div class="ok-box">${esc(r.mensagem)}</div>
+    <div class="acoes-ficha"><button type="button" class="btn prim" id="lc-ok-nova">✍️ Lançar outra</button>
+      <button type="button" class="btn" id="lc-ok-abrir">📝 Abrir a contagem</button><button type="button" class="btn" id="lc-ok-valor">💰 Valor do estoque</button></div>`,
+    () => { if (E.aba === 'lancar' && !CELULAR.matches) $('#lc-busca').focus(); }, 'estreito');
+  $('#lc-ok-nova').onclick = fecharModal;
+  $('#lc-ok-abrir').onclick = () => { fecharModal(); trocarAba('contagens'); abrirContagem(r.id); };
+  $('#lc-ok-valor').onclick = () => { fecharModal(); trocarAba('contagens'); abrirValor(r.id); };
+  $('#lc-ok-nova').focus();
+}
+function lcJaSalva(s, msg) {
+  if (s.igual) {
+    return lcSalvou(Object.assign({}, s, {mensagem: `Esta contagem já tinha sido salva (ID ${s.id}): a resposta tinha se perdido na internet. Ela NÃO foi gravada de novo.`}));
+  }
+  if (!$('#fundo-modal').hidden) fecharModal();
+  LC.token = lcNovoToken();                 // o que mudou depois: se salvar de novo, é outra contagem (a conferência avisa o mesmo dia)
+  lcGravarRascunho();
+  janela(`<h3>⚠️ Esta contagem já foi salva</h3>
+    <div class="aviso-nota erro">${esc(msg || `A contagem já tinha sido salva (ID ${s.id}) antes das últimas mudanças na lista (a resposta tinha se perdido na internet).`)}</div>
+    <p class="mini">A lista continua na tela. O que você mudou depois NÃO está no banco: abra a contagem ID ${s.id} e corrija lá.
+    Se salvar esta lista de novo, vira OUTRA contagem (o mesmo dia SOMA: ficaria em dobro).</p>
+    <div class="acoes-ficha"><button type="button" class="btn prim" id="lc-js-abrir">📝 Abrir a contagem ID ${s.id}</button>
+      <button type="button" class="btn" id="lc-js-limpar">🧹 Limpar a tela (já está salva)</button></div>`, null, 'estreito');
+  $('#lc-js-abrir').onclick = () => { fecharModal(); trocarAba('contagens'); abrirContagem(s.id); };
+  $('#lc-js-limpar').onclick = () => {
+    if (!confirm('Tirar esta lista da tela? (Ela já está salva como a contagem ID ' + s.id + '; as mudanças feitas depois saem.)')) return;
+    fecharModal(); lcGuardarDescartada(); lcZerar(); status('Tela limpa. A contagem salva está no 📝 Contagens.');
+  };
+  $('#lc-js-abrir').focus();
+}
+
+// ---------------------------------------------- ligações da tela
+(function lcLigar() {
+  const busca = $('#lc-busca'), q = $('#lc-qtd'), emb = $('#lc-emb');
+  busca.addEventListener('input', lcFiltrar);
+  busca.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      const n = Math.min(LC.achados.length, LC_MAX_ACHADOS);
+      if (!n) return;
+      ev.preventDefault();
+      LC.sel = (LC.sel + (ev.key === 'ArrowDown' ? 1 : -1) + n) % n;
+      lcTrocarAtual(LC.achados[LC.sel]);
+      lcDesenharAchados();
+      lcTextoAchados(`${LC.sel + 1} de ${LC.achados.length}: ${lcNomeDe(LC.achados[LC.sel])}`, 'cinza');
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      const cod = lcCodigo(busca.value);
+      if (cod) { lcPorCodigo(cod); return; }
+      if (LC.porId.has(LC.atual)) { q.focus(); q.select(); }
+      else status(LC.d ? 'Nenhum produto encontrado com esse nome. Confira a digitação.' : 'Espere carregar os produtos…', 'aviso');
+    }
+  });
+  $('#lc-res').addEventListener('mousedown', ev => ev.preventDefault());   // clicar num achado não tira o foco da busca
+  busca.addEventListener('blur', () => { $('#lc-res').hidden = true; busca.setAttribute('aria-expanded', 'false'); });
+  busca.addEventListener('focus', () => { if (LC.achados.length) lcDesenharAchados(); });
+  $('#lc-res').onclick = ev => {
+    const b = ev.target.closest('[data-lpid]');
+    if (!b) return;
+    const id = +b.dataset.lpid;
+    LC.sel = Math.max(0, LC.achados.indexOf(id));
+    lcTrocarAtual(id);
+    lcDesenharAchados();
+    q.focus(); q.select();
+  };
+  q.addEventListener('input', lcPrevia);
+  q.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); lcAdicionar(); }
+    else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && LC.fila.length) { ev.preventDefault(); lcNavegarFila(ev.key === 'ArrowDown' ? 1 : -1); }
+  });
+  emb.onchange = () => { if (emb.value === 'outra') lcOutraEmbalagem(); else { lcPrevia(); q.focus(); } };
+  emb.addEventListener('keydown', ev => { if (ev.key === 'Enter' && emb.value !== 'outra') { ev.preventDefault(); lcAdicionar(); } });
+  $('#lc-add').onclick = lcAdicionar;
+  $('#lc-pular').onclick = () => lcNavegarFila(1);
+  $('#lc-sair').onclick = lcSairDaLista;
+  $('#lc-lista').onclick = lcAbrirLista;
+  $('#lc-descartar').onclick = lcDescartar;
+  $('#lc-salvar').onclick = lcConferir;
+  $('#lc-atualizar').onclick = async () => {
+    const b = $('#lc-atualizar');
+    b.disabled = true;
+    try { await lcCarregar(); if (!LC.erroCarga) status('Produtos, custos e códigos de barras lidos de novo.'); }
+    finally { b.disabled = false; }
+  };
+  $('#lc-data').onchange = () => {
+    const v = $('#lc-data').value, hoje = (LC.d && LC.d.hoje) || HOJE();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > hoje) {
+      $('#lc-data').value = LC.data || '';
+      return status(v > hoje ? 'A data da contagem não pode ser no futuro.' : 'Data inválida: escolha a data no calendário.', 'aviso');
+    }
+    if (v === LC.data) return;
+    LC.data = v;
+    lcGravarRascunho();
+    lcCarregar();
+    status(`Data da contagem: ${dataBR(v)}. O custo e a última contagem são os dessa data.`);
+  };
+  $('#lc-nome').addEventListener('input', () => {
+    LC.nome = $('#lc-nome').value;
+    clearTimeout(LC.tNome);
+    LC.tNome = setTimeout(lcGravarRascunho, 300);
+  });
+  for (const alvo of ['#grade-lc', '#cartoes-lc']) {
+    $(alvo).addEventListener('click', lcCliqueLista);
+    $(alvo).addEventListener('dblclick', lcDuploLista);
+    $(alvo).addEventListener('keydown', lcTeclaLista);
+    $(alvo).addEventListener('focusin', ev => {
+      const l = ev.target.closest('[data-lid], [data-lfila]');
+      if (l && ev.target === l) lcSelecionarLinha(+(l.dataset.lid || l.dataset.lfila));
+    });
+  }
+})();
+// Esc: da quantidade volta para a busca; na busca, limpa
+function lcEscape() {
+  const a = document.activeElement;
+  if (a && ['lc-qtd', 'lc-emb', 'lc-add'].includes(a.id)) { $('#lc-busca').focus(); $('#lc-busca').select(); return; }
+  if (a && a.id === 'lc-busca' && a.value) { a.value = ''; lcFiltrar(); }
 }
 {% endblock %}

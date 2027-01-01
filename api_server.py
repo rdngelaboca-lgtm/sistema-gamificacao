@@ -2905,7 +2905,9 @@ def _resposta_contagens(nome_funcao, *args):
     try:
         return jsonify(getattr(gestao_contagens, nome_funcao)(*args)), 200
     except gestao_contagens.ErroEstoque as e:
-        return jsonify({"erro": str(e)}), e.status
+        corpo = dict(getattr(e, 'dados', None) or {})   # (lançar contagem: quais produtos sumiram do catálogo etc.)
+        corpo["erro"] = str(e)
+        return jsonify(corpo), e.status
     except Exception as e:
         logger.exception(f"Erro nas Contagens do Estoque da Gestão ({request.path}): {e}")
         return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
@@ -3004,6 +3006,37 @@ def api_gestao_estoque_contagem_valor_acao(usuario, contagem_id, acao):
     if acao not in funcoes:
         return jsonify({"erro": "Ação inválida."}), 404
     return _resposta_contagens(funcoes[acao], contagem_id, ler_json() or {}, usuario)
+
+
+# ✍️ Lançar contagem pelo computador (teclado e leitor de código de barras): a tela "4. Lançar Contagem Física" do programa
+@app.route('/api/gestao/estoque/contagens/nova/dados', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_nova_dados(usuario):
+    return _resposta_contagens('dados_lancar', request.args.get('data'))
+
+
+@app.route('/api/gestao/estoque/contagens/nova/codigos', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_nova_codigos(usuario):
+    return _resposta_contagens('codigos_lancar')
+
+
+@app.route('/api/gestao/estoque/contagens/nova/lista', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_nova_lista(usuario):
+    return _resposta_contagens('lista_lancar', ler_json() or {})
+
+
+@app.route('/api/gestao/estoque/contagens/nova/conferir', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_nova_conferir(usuario):
+    return _resposta_contagens('conferir_lancar', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/contagens/nova/salvar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_contagem_nova_salvar(usuario):
+    return _resposta_contagens('salvar_lancar', ler_json() or {}, usuario)
 
 
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.

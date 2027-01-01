@@ -25,9 +25,20 @@
 #     novo (desmembrar 2 vezes multiplicaria tudo 2 vezes); o vínculo do custo manual não é aceito como "caixa";
 #   - resolver avulso diz se o EAN foi aprendido, se ele já era de outro produto e quanto o produto ficou somado;
 #   - as planilhas são feitas pelo próprio servidor (planilha_xlsx.py), sem precisar do pandas.
+#
+# ✍️ Lançar contagem (etapa 4B): a tela "4. Lançar Contagem Física" do programa (teclado e leitor de código de barras).
+#   A tela guarda a lista no navegador (rascunho, como o rascunho_contagem.json do programa) e o servidor só entrega os
+#   dados (produtos, custo na data, última contagem, comprado desde então, caixas dos fornecedores, códigos de barras,
+#   rotinas do app), faz a conferência antes de salvar (a mesma do programa) e grava (as mesmas duas tabelas do
+#   salvar_contagem_estoque do database.py, numa transação). A mais: cada envio tem um código; se a internet cair depois
+#   de gravar e a pessoa clicar de novo, a contagem NÃO é gravada duas vezes (o mesmo dia SOMA: ficaria em dobro).
 # ==============================================================================
+import hashlib
 import logging
-from datetime import date
+import re
+import threading
+import time
+from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 import database
@@ -832,3 +843,511 @@ def valor_excel(contagem_id):
                      'linhas': avisos})
     nome = planilha_xlsx.nome_arquivo(f"Valor_Estoque_{info['nome']}_{data_br.replace('/', '-')}")
     return planilha_xlsx.gerar(abas), nome
+
+
+# ------------------------------------------------------------------------------
+# ✍️ Lançar contagem (a tela "4. Lançar Contagem Física" do programa)
+# ------------------------------------------------------------------------------
+MAX_ITENS_NOVA = 5000
+MAX_CONTAGENS_REPETIR = 200
+DIAS_SEM_CONTAGEM = getattr(database, 'DIAS_COMPRADO_SEM_CONTAGEM', 30)
+MSG_SUMIRAM = ("{n} produto(s) da lista não existe(m) mais no catálogo (foi juntado com outro ou excluído): ficou(aram) "
+               "marcado(s) em vermelho na lista. Remova (🗑️) e, se precisar, lance o produto certo.")
+_SALVAS = {}                      # (quem, código do envio) -> (quando, impressão, resposta): o 2º envio não grava de novo
+_SALVAS_TRAVA = threading.Lock()
+_SALVAS_SEGUNDOS = 24 * 3600
+_SALVAS_MAXIMO = 500
+_ENVIOS_OK = False                # a tabela ContagemEnviosWeb (os envios gravados, no banco) já existe
+_ENVIOS_DIAS = 90                 # o código de um envio vale por 90 dias (o rascunho pode voltar dias depois)
+_TOKEN_OK = re.compile(r'[A-Za-z0-9_-]{8,80}')
+
+
+class ErroComDados(ErroEstoque):
+    """Erro que leva junto o que a tela precisa para mostrar (ex.: quais produtos sumiram do catálogo)."""
+    def __init__(self, mensagem, status, dados):
+        super().__init__(mensagem, status)
+        self.dados = dados
+
+
+def _avaliar_diferenca(contado, antes, comprado):
+    """O avaliar_diferenca_contagem do programa: (diferença para a última contagem ou None, 'acima' | 'queda' | None).
+    'acima' = contou MAIS do que tinha + comprou; 'queda' = contou menos de 1/10 do que tinha + comprou."""
+    if antes is None:
+        return None, None
+    contado, antes = GE._dec(contado), GE._dec(antes)
+    esperado = antes + GE._dec(comprado)
+    dif = contado - antes
+    if contado - esperado > max(esperado * Decimal('0.1'), Decimal('0.001')):
+        return dif, 'acima'
+    if contado > 0 and esperado >= 4 and contado * 10 < esperado:
+        return dif, 'queda'
+    return dif, None
+
+
+def _custo_txt(valor):
+    """O fmt_custo do programa: 'R$ 6,90'; abaixo de R$ 1 com até 4 casas ('R$ 0,035')."""
+    v = GE._dec(valor)
+    if v >= 1 or v == v.quantize(Decimal('0.01')):
+        return GE._reais(v)
+    inteiro, casas = f"{v.quantize(Decimal('0.0001')):.4f}".rstrip('0').split('.')
+    return f"R$ {inteiro},{casas.ljust(2, '0')}"
+
+
+def _data_nova(valor):
+    """Data da contagem (vazia = hoje). No futuro não: a contagem de amanhã viraria a 'última contagem' de hoje."""
+    if valor in (None, ''):
+        return date.today()
+    d = GE._data(valor)
+    if not d or d.year < 2000:
+        raise ErroEstoque("Data da contagem inválida. Escolha a data no calendário.")
+    if d > date.today():
+        raise ErroEstoque("A data da contagem não pode ser no futuro. Confira o calendário.")
+    return d
+
+
+def _nome_nova(valor):
+    return GE._texto(valor, MAX_NOME_CONTAGEM, "Nome/Ref da contagem") or 'Geral'
+
+
+def _itens_nova(lista):
+    """[{'pid', 'qtd'}] da lista da tela (a quantidade já vem na unidade do estoque, com a caixa calculada na tela)."""
+    if not isinstance(lista, list):
+        raise ErroEstoque("Lista de itens inválida. Atualize a página.")
+    if not lista:
+        raise ErroEstoque("Adicione pelo menos um item à lista de contagem antes de salvar.")
+    if len(lista) > MAX_ITENS_NOVA:
+        raise ErroEstoque(f"São itens demais numa contagem só (no máximo {MAX_ITENS_NOVA}). Salve em duas contagens.")
+    itens, vistos = [], set()
+    for it in lista:
+        if not isinstance(it, dict):
+            raise ErroEstoque("Lista de itens inválida. Atualize a página.")
+        pid = GE._id(it.get('produto_id'), "o produto")
+        if pid in vistos:
+            raise ErroEstoque("Um produto aparece duas vezes na lista. Atualize a página.")
+        vistos.add(pid)
+        q = GE._decimal(it.get('qtd'), "Quantidade").quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
+        itens.append({'pid': pid, 'qtd': q})
+    return itens
+
+
+def _fila_nova(lista):
+    """Os produtos do 'Contar por lista' que ainda não foram contados (só para a conferência)."""
+    if lista in (None, ''):
+        return []
+    if not isinstance(lista, list) or len(lista) > MAX_ITENS_NOVA:
+        raise ErroEstoque("Lista a contar inválida. Atualize a página.")
+    fila = []
+    for v in lista:
+        pid = GE._id(v, "o produto")
+        if pid not in fila:
+            fila.append(pid)
+    return fila
+
+
+def _mapa_produtos():
+    """Os produtos como a tela de contagem do programa mostra: ({ID: {'nome', 'un', 'cat'}} dos ativos, {ID: nome} dos
+    inativos). Nome repetido (entre os ativos) leva o ID no fim, como no programa: '... (ID: 12)'."""
+    GE._colunas_novas()
+    try:
+        produtos = database.listar_produtos_estoque(levantar_erro=True) or []
+    except Exception as e:
+        logger.error(f"[ESTOQUE WEB] lançar contagem: produtos: {e}", exc_info=True)
+        raise ErroEstoque("Não consegui ler os produtos no banco de dados. Tente de novo em alguns segundos.", 503)
+
+    def nome_de(p):
+        return (p.NomeProduto or '').strip() or f"Produto {p.ProdutoID}"
+    repetidos = {}
+    for p in produtos:
+        if not GE._inativo(p):
+            repetidos[nome_de(p)] = repetidos.get(nome_de(p), 0) + 1
+    ativos, inativos = {}, {}
+    for p in produtos:
+        if GE._inativo(p):
+            inativos[p.ProdutoID] = nome_de(p)
+            continue
+        nome = nome_de(p) if repetidos[nome_de(p)] == 1 else f"{nome_de(p)} (ID: {p.ProdutoID})"
+        ativos[p.ProdutoID] = {'nome': nome, 'un': (p.UnidadeMedida or 'UN').strip() or 'UN',
+                               'cat': getattr(p, 'Categoria', None) or 'Geral'}
+    return ativos, inativos
+
+
+def _referencias(data):
+    try:
+        return database.referencias_contagem(data)
+    except Exception as e:
+        logger.error(f"[ESTOQUE WEB] lançar contagem: custos e últimas contagens de {data}: {e}", exc_info=True)
+        raise ErroEstoque("Não consegui ler os custos e as últimas contagens no banco de dados. Tente de novo em alguns "
+                          "segundos.", 503)
+
+
+def _codigos_json(mapa):
+    return {str(c): [[int(pid), GE._num(f, 4)] for pid, f in pares] for c, pares in (mapa or {}).items()}
+
+
+def dados_lancar(data_txt=None):
+    """Tudo o que a tela de lançar contagem usa, lido de uma vez: produtos ativos (com o custo NA DATA da contagem, a
+    última contagem antes dela, o que entrou por nota desde então e as caixas dos fornecedores), os inativos (o leitor
+    avisa), os códigos de barras, as rotinas do app e as últimas contagens (para 'Contar por lista')."""
+    data = _data_nova(data_txt)
+    ativos, inativos = _mapa_produtos()
+    refs = _referencias(data)
+    avisos = []
+    try:
+        codigos = _codigos_json(database.codigos_barras_produtos())
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: códigos de barras: {e}")
+        codigos = None
+        avisos.append("Não consegui ler os códigos de barras agora: procure os produtos pelo nome (🔄 Atualizar tenta de novo).")
+    try:
+        rotinas = database.rotinas_para_contar()
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: rotinas do app: {e}")
+        rotinas = []
+        avisos.append("Não consegui ler as rotinas do app agora: no 📋 Contar por lista use as categorias ou uma contagem anterior.")
+    embalagens = database.embalagens_por_produto() or {}
+    ultimas = database.ultimas_contagens_por_produto() or {}
+
+    def ler(cur):
+        cur.execute("SELECT ContagemID, DataContagem, NomeContagem FROM ContagensEstoque ORDER BY DataContagem DESC, ContagemID DESC")
+        return cur.fetchall()[:MAX_CONTAGENS_REPETIR]
+    contagens = [{'id': c[0], 'data': GE._iso(c[1]), 'nome': c[2] or 'Geral'} for c in _consultar(ler, "contagens recentes")]
+
+    produtos = []
+    for pid, p in ativos.items():
+        r = refs.get(pid) or {}
+        antes, ultima, susp = r.get('antes'), ultimas.get(pid), r.get('suspeito')
+        produtos.append({
+            'id': pid, 'nome': p['nome'], 'un': p['un'], 'cat': r.get('categoria') or p['cat'],
+            'custo': GE._num(r.get('custo') or 0, 4), 'origem': r.get('origem') or '',
+            'susp': [GE._num(susp[0], 4), GE._num(susp[1], 4)] if susp else None,
+            'antes': [GE._num(antes[0], 3), GE._iso(antes[1])] if antes else None,
+            'comprado': GE._num(r.get('comprado') or 0, 3),
+            'ultima': [GE._num(ultima[0], 3), GE._iso(ultima[1])] if ultima else None,
+            'emb': [[GE._num(e['Fator'], 4), ', '.join(e.get('Fornecedores') or [])] for e in embalagens.get(pid, [])],
+        })
+    produtos.sort(key=lambda p: (GE._sem_acento(p['nome']), p['id']))
+    return {'data': data.isoformat(), 'hoje': date.today().isoformat(), 'produtos': produtos,
+            'inativos': {str(k): v for k, v in inativos.items()}, 'codigos': codigos, 'rotinas': rotinas,
+            'contagens': contagens, 'dias_sem_contagem': DIAS_SEM_CONTAGEM, 'avisos': avisos}
+
+
+def codigos_lancar():
+    """Os códigos de barras lidos de novo (o código pode ter sido ligado agora, no app ou numa nota)."""
+    try:
+        return {'codigos': _codigos_json(database.codigos_barras_produtos())}
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: códigos de barras: {e}")
+        raise ErroEstoque("Não consegui ler os códigos de barras agora. Procure o produto pelo nome.", 503)
+
+
+def lista_lancar(dados):
+    """'📋 Contar por lista': os produtos de uma rotina do app (na ordem dos locais) ou de uma contagem anterior."""
+    dados = dados if isinstance(dados, dict) else {}
+    origem = dados.get('origem')
+    if origem == 'rotina':
+        rid = GE._id(dados.get('id'), "a rotina")
+        try:
+            rotina = next((r for r in database.rotinas_para_contar() if r['id'] == rid), None)
+            pids = database.produtos_da_rotina(rid) if rotina else []
+        except Exception as e:
+            logger.error(f"[ESTOQUE WEB] lançar contagem: rotina {rid}: {e}", exc_info=True)
+            raise ErroEstoque(MSG_BANCO, 503)
+        if not rotina:
+            raise ErroEstoque("Esta rotina não existe mais no app (ou ficou sem produtos). Atualize a página.", 404)
+        nome = rotina['nome']
+    elif origem == 'contagem':
+        cid = GE._id(dados.get('id'), "a contagem")
+
+        def ler(cur):
+            cab = _cabecalho(cur, cid)
+            cur.execute("SELECT IC.ProdutoID FROM ItensContagemEstoque IC JOIN ProdutosEstoque P ON P.ProdutoID = IC.ProdutoID "
+                        "WHERE IC.ContagemID = ? ORDER BY P.NomeProduto, IC.ProdutoID", cid)
+            return cab, [r[0] for r in cur.fetchall()]
+        cab, pids = _consultar(ler, f"itens da contagem {cid} (contar por lista)")
+        nome = cab['nome']
+    else:
+        raise ErroEstoque("Escolha de onde vêm os produtos.")
+    return {'ids': list(dict.fromkeys(int(p) for p in pids if p is not None)), 'nome': nome}
+
+
+def _conferir_sumidos(itens, ativos, inativos):
+    faltam = [it['pid'] for it in itens if it['pid'] not in ativos and it['pid'] not in inativos]
+    if faltam:
+        raise ErroComDados(MSG_SUMIRAM.format(n=len(faltam)), 409, {'faltando': faltam})
+
+
+def _impressao(data, nome, itens):
+    """O 'RG' do conteúdo enviado: o mesmo código com a lista MUDADA não é a mesma contagem."""
+    texto = '|'.join([data.isoformat(), nome] + [f"{it['pid']}={it['qtd']}" for it in sorted(itens, key=lambda i: i['pid'])])
+    return hashlib.sha256(texto.encode('utf-8')).hexdigest()
+
+
+def _funcionario(usuario):
+    try:
+        return int((usuario or {}).get('id'))
+    except (TypeError, ValueError):
+        raise ErroEstoque("Sua sessão expirou. Entre de novo.", 401)
+
+
+def _resposta_salva(cid, n, data, nome):
+    data_txt = data.isoformat() if isinstance(data, date) else str(data or '')[:10]
+    quando = f" ({_data_br(data)})" if isinstance(data, date) else ''
+    return {'ok': True, 'id': cid, 'itens': n, 'data': data_txt, 'nome': nome,
+            'mensagem': f"Contagem '{nome}' salva: ID {cid}, {n} {'item' if n == 1 else 'itens'}{quando}."}
+
+
+def _garantir_envios():
+    """A tabela com o código de cada envio da tela 'Lançar contagem' já gravado: com ela, o mesmo envio não grava duas
+    contagens nem depois de o servidor reiniciar. Criada na 1ª vez, como as outras tabelas novas da Web. Sem ela (o
+    banco fora do ar ou sem permissão para criar), fica só a memória deste processo: devolve False."""
+    global _ENVIOS_OK
+    if _ENVIOS_OK:
+        return True
+    conn = database.get_db_connection()
+    if not conn:
+        return False
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ContagemEnviosWeb')
+            CREATE TABLE ContagemEnviosWeb (
+                FuncionarioID INT NOT NULL,
+                Token VARCHAR(80) NOT NULL,
+                ContagemID INT NOT NULL,
+                Impressao VARCHAR(64) NOT NULL,
+                Itens INT NOT NULL,
+                DataContagem DATE NOT NULL,
+                NomeContagem NVARCHAR(100) NOT NULL,
+                CriadoEm DATETIME NOT NULL DEFAULT GETDATE(),
+                PRIMARY KEY (FuncionarioID, Token)
+            )
+        """)
+        conn.commit()
+        _ENVIOS_OK = True
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: tabela dos envios (fica só a memória): {e}")
+    finally:
+        conn.close()
+    return _ENVIOS_OK
+
+
+def _envio_no_banco(funcionario, token):
+    """(impressão, resposta) do envio já gravado, pelo banco (vale depois de o servidor reiniciar), ou None.
+    Sem conseguir ler o banco: ErroEstoque 503 (melhor não gravar do que gravar em dobro)."""
+    if not _garantir_envios():
+        return None
+    try:
+        conn = GE._conexao()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT ContagemID, Impressao, Itens, DataContagem, NomeContagem FROM ContagemEnviosWeb "
+                        "WHERE FuncionarioID = ? AND Token = ?", funcionario, token)
+            r = cur.fetchone()
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: ler os envios: {e}")
+        raise ErroEstoque("Não consegui conferir no banco se esta contagem já foi salva: nada foi gravado. Os itens "
+                          "continuam na tela e no rascunho: tente de novo em alguns segundos.", 503)
+    if not r:
+        return None
+    try:
+        data = date.fromisoformat(str(r.DataContagem)[:10])
+    except ValueError:
+        data = str(r.DataContagem)
+    return str(r.Impressao), _resposta_salva(int(r.ContagemID), int(r.Itens), data, r.NomeContagem)
+
+
+def _ja_salva(usuario, token, data, nome, itens):
+    """A contagem com este código já foi gravada (a resposta se perdeu na internet)? {'id', ..., 'igual': a lista é a
+    mesma que foi gravada} ou None."""
+    token = str(token or '').strip()
+    if not _TOKEN_OK.fullmatch(token):
+        return None
+    funcionario = _funcionario(usuario)
+    with _SALVAS_TRAVA:
+        guardado = _SALVAS.get((funcionario, token))
+    if guardado:
+        impressao_antes, resp = guardado[1], guardado[2]
+    else:
+        try:
+            no_banco = _envio_no_banco(funcionario, token)
+        except ErroEstoque:
+            return None                      # sem o banco agora: o salvar confere de novo antes de gravar
+        if not no_banco:
+            return None
+        impressao_antes, resp = no_banco
+    resp = dict(resp)
+    resp['igual'] = impressao_antes == _impressao(data, nome, itens)
+    return resp
+
+
+def conferir_lancar(dados, usuario=None):
+    """A janela 'Conferir a contagem antes de salvar' do programa: total, valor por categoria e o que merece uma olhada
+    (já contado nesta data, diferença grande, sem custo, custo suspeito, ficou sem contar, comprado e não contado).
+    Com o código ('token') de um envio que JÁ foi gravado, só avisa: {'ja_salva': {...}} (não confere de novo: a
+    própria contagem gravada apareceria como 'já contado nesta data')."""
+    dados = dados if isinstance(dados, dict) else {}
+    data = _data_nova(dados.get('data'))
+    nome = _nome_nova(dados.get('nome'))
+    itens = _itens_nova(dados.get('itens'))
+    fila = _fila_nova(dados.get('fila'))
+    nome_lista = ' '.join(str(dados.get('nome_lista') or '').split())[:120] or 'Lista'
+    ja_salva = _ja_salva(usuario, dados.get('token'), data, nome, itens)
+    if ja_salva:
+        return {'ja_salva': ja_salva}
+    ativos, inativos = _mapa_produtos()
+    _conferir_sumidos(itens, ativos, inativos)
+    refs = _referencias(data)
+    avisos = []
+
+    def nome_un(pid):
+        if pid in ativos:
+            return ativos[pid]['nome'], ativos[pid]['un']
+        return inativos.get(pid, f"Produto {pid}"), 'UN'
+    try:
+        ja_contados = database.contagens_do_dia_por_produto(data, [it['pid'] for it in itens])
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: outras contagens do dia: {e}")
+        ja_contados = {}
+        avisos.append("Não consegui conferir as outras contagens deste dia: confira no 📝 Contagens se este dia já foi contado.")
+    por_cat, pontos, total = {}, [], Decimal('0')
+    for it in itens:
+        pid, qtd = it['pid'], it['qtd']
+        nome_p, un = nome_un(pid)
+        r = refs.get(pid) or {}
+        custo = r.get('custo') or Decimal('0')
+        valor = database.valor_item_estoque(qtd, custo)
+        total += valor
+        cat = por_cat.setdefault(r.get('categoria') or 'Geral', [0, Decimal('0')])
+        cat[0] += 1
+        cat[1] += valor
+        if pid in ja_contados:
+            j = ja_contados[pid]
+            pontos.append((0, '🔁 Já contado nesta data', pid, nome_p,
+                           f"já tem {GE._qtd(j['qtd'])} {un} em {', '.join(j['contagens'])}. O mesmo dia SOMA: se é "
+                           "RECONTAGEM, não salve (corrija a antiga), senão fica em dobro", True))
+        antes = r.get('antes')
+        _dif, alerta = _avaliar_diferenca(qtd, antes[0] if antes else None, r.get('comprado'))
+        if alerta:
+            base = (f"contou {GE._qtd(qtd)} {un}; tinha {GE._qtd(antes[0])} em {_data_br(antes[1])}"
+                    f" + comprou {GE._qtd(r.get('comprado') or 0)} desde então")
+            pontos.append((1, '⚠ Diferença grande', pid, nome_p, base + (
+                " — MAIS do que tinha + comprou (digitação? caixa × unidade? nota não lançada?)" if alerta == 'acima'
+                else " — bem MENOS (contou em caixas e lançou como unidades?)"), True))
+        if custo <= 0 and qtd > 0:
+            pontos.append((2, '💲 Sem custo', pid, nome_p,
+                           "entra com R$ 0,00 no Valor do Estoque (informe o custo no Catálogo)", True))
+        if r.get('suspeito') and qtd > 0:
+            menor, maior = r['suspeito']
+            pontos.append((3, '❓ Custo suspeito', pid, nome_p,
+                           f"compras entre {GE._reais(menor)} e {GE._reais(maior)} por {un}: confira o Qtd/Cx do vínculo", True))
+    for pid in fila:
+        pontos.append((4, '📋 Ficou sem contar', pid, nome_un(pid)[0],
+                       f"está na lista '{nome_lista}' sem quantidade: NÃO vai ser salvo (acabou? lance 0)", False))
+    # comprados por nota depois da última contagem, das MESMAS categorias desta contagem, que ficaram de fora
+    na_tela = {it['pid'] for it in itens} | set(fila)
+    candidatos = [pid for pid, r in refs.items() if (r.get('categoria') or 'Geral') in por_cat and pid not in na_tela
+                  and (r.get('comprado') or 0) > 0 and pid in ativos]
+    try:
+        em_outra = database.contagens_do_dia_por_produto(data, candidatos) if candidatos else {}
+    except Exception as e:
+        logger.warning(f"[ESTOQUE WEB] lançar contagem: outras contagens do dia (comprados): {e}")
+        em_outra = {}
+    for pid in candidatos:
+        if pid in em_outra:
+            continue
+        r, un = refs[pid], ativos[pid]['un']
+        antes = r.get('antes')
+        detalhe = (f"comprou {GE._qtd(r['comprado'])} {un} desde a última contagem ({GE._qtd(antes[0])} {un} em {_data_br(antes[1])})"
+                   if antes else f"comprou {GE._qtd(r['comprado'])} {un} nos últimos {DIAS_SEM_CONTAGEM} dias (nunca contado)")
+        pontos.append((5, '🛒 Comprado e não contado', pid, ativos[pid]['nome'], detalhe, False))
+    pontos.sort(key=lambda p: (p[0], GE._sem_acento(p[3]), p[2]))
+    return {
+        'nome': nome, 'data': data.isoformat(), 'itens': len(itens), 'total': GE._num(total, 2), 'total_txt': GE._reais(total),
+        'por_categoria': [{'nome': c, 'itens': n, 'valor': GE._num(v, 2), 'valor_txt': GE._reais(v)}
+                          for c, (n, v) in sorted(por_cat.items(), key=lambda c: (-c[1][1], GE._sem_acento(c[0])))],
+        'pontos': [{'ordem': o, 'tipo': t, 'produto_id': pid, 'nome': n, 'detalhe': d, 'na_contagem': na}
+                   for o, t, pid, n, d, na in pontos],
+        'ja_contados': bool(ja_contados), 'avisos': avisos,
+    }
+
+
+def _gravar_contagem(data, funcionario, nome, itens, token=None, impressao=None):
+    """A gravação do salvar_contagem_estoque do database.py (cabeçalho + itens, numa transação), devolvendo o ID.
+    Com a tabela dos envios, o código do envio é gravado na MESMA transação (ou entram os dois, ou nenhum)."""
+    envios = bool(token) and _garantir_envios()
+    conn = GE._conexao()
+    try:
+        cur = conn.cursor()
+        cur.execute("INSERT INTO ContagensEstoque (DataContagem, FuncionarioID, NomeContagem) "
+                    "OUTPUT INSERTED.ContagemID VALUES (?, ?, ?)", data.isoformat(), funcionario, nome)
+        novo = int(cur.fetchone()[0])
+        cur.executemany("INSERT INTO ItensContagemEstoque (ContagemID, ProdutoID, QuantidadeContada, NomeAvulso, EANAvulso) "
+                        "VALUES (?, ?, ?, NULL, NULL)", [(novo, it['pid'], it['qtd']) for it in itens])
+        if envios:
+            cur.execute("INSERT INTO ContagemEnviosWeb (FuncionarioID, Token, ContagemID, Impressao, Itens, DataContagem, "
+                        "NomeContagem) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        funcionario, token, novo, impressao, len(itens), data.isoformat(), nome)
+        conn.commit()
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        logger.error(f"[ESTOQUE WEB] lançar contagem: gravar: {e}", exc_info=True)
+        raise ErroEstoque("Não foi possível salvar a contagem (nada foi gravado). Os itens continuam na tela e no "
+                          "rascunho: tente de novo em alguns segundos.", 503)
+    finally:
+        conn.close()
+    if envios:                                       # faxina: os envios de mais de 90 dias (não atrapalha o salvar)
+        try:
+            conn = GE._conexao()
+            try:
+                conn.cursor().execute("DELETE FROM ContagemEnviosWeb WHERE CriadoEm < ?",
+                                      datetime.now().replace(microsecond=0) - timedelta(days=_ENVIOS_DIAS))
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.warning(f"[ESTOQUE WEB] lançar contagem: limpar os envios antigos: {e}")
+    return novo
+
+
+def salvar_lancar(dados, usuario):
+    """💾 Salvar contagem. 'token' = o código deste envio (a tela gera um por contagem e guarda no rascunho): se a
+    resposta se perdeu e a pessoa clicou de novo (ou recarregou a página), devolve a contagem já gravada em vez de
+    gravar outra (o mesmo dia SOMA: ficaria em dobro). Se a lista mudou depois da gravação, avisa em vez de gravar."""
+    dados = dados if isinstance(dados, dict) else {}
+    token = str(dados.get('token') or '').strip()
+    if not _TOKEN_OK.fullmatch(token):
+        raise ErroEstoque("Atualize a página (F5) e tente de novo: a identificação do envio veio inválida.")
+    data = _data_nova(dados.get('data'))
+    nome = _nome_nova(dados.get('nome'))
+    itens = _itens_nova(dados.get('itens'))
+    funcionario = _funcionario(usuario)
+    chave, impressao = (funcionario, token), _impressao(data, nome, itens)
+    with _SALVAS_TRAVA:               # um salvar por vez: dois cliques ao mesmo tempo não gravam duas contagens
+        agora = time.time()
+        for k in [k for k, v in _SALVAS.items() if agora - v[0] > _SALVAS_SEGUNDOS]:
+            del _SALVAS[k]
+        guardado = _SALVAS.get(chave)
+        impressao_antes, resp = (guardado[1], guardado[2]) if guardado else (_envio_no_banco(funcionario, token) or (None, None))
+        if resp:
+            if impressao_antes != impressao:
+                raise ErroComDados(f"Esta contagem já tinha sido salva (ID {resp['id']}) antes destas últimas mudanças na lista "
+                                   "(a resposta tinha se perdido na internet). Abra a contagem no 📝 Contagens e corrija lá o "
+                                   "que mudou.", 409, {'salva': resp})
+            resp = dict(resp)
+            resp.update(repetido=True, mensagem=f"Esta contagem já tinha sido salva (ID {resp['id']}): não foi gravada de novo.")
+            return resp
+        ativos, inativos = _mapa_produtos()
+        _conferir_sumidos(itens, ativos, inativos)
+        novo = _gravar_contagem(data, funcionario, nome, itens, token, impressao)
+        n = len(itens)
+        resp = _resposta_salva(novo, n, data, nome)
+        while len(_SALVAS) >= _SALVAS_MAXIMO:        # o mais antigo sai (dict guarda a ordem de entrada)
+            del _SALVAS[next(iter(_SALVAS))]
+        _SALVAS[chave] = (agora, impressao, resp)
+    logger.info(f"[ESTOQUE WEB] {GE._quem(usuario)}: lançou a contagem {novo} '{nome}' ({data}) com {n} itens.")
+    return resp

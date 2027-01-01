@@ -176,7 +176,7 @@ celular, cartões.
 | Resolver itens avulsos (produto normal / desmembrar caixa) | Gestão › 📦 Estoque › 📝 Contagens › ⚠️ Itens avulsos | 🧪 |
 | Exportar folha de contagem (Excel) | Gestão › 📦 Estoque › 📝 Contagens › 📊 Folha de contagem | 🧪 |
 | 💰 Valor do Estoque: recalcular, fechar/reabrir valor, copiar total, Excel | Gestão › 📦 Estoque › 📝 Contagens › 💰 Valor do estoque | 🧪 |
-| Lançar contagem pelo computador (teclado e leitor de código de barras) | Gestão › 📦 Estoque (etapa 4B) | ⬜ |
+| Lançar contagem pelo computador (teclado e leitor de código de barras) | Gestão › 📦 Estoque › ✍️ Lançar contagem | 🧪 |
 
 **Como ficou na Web (etapa 4A, 01/2027: Gestão › 📦 Estoque › 📝 Contagens, só gestor).** O "Histórico de Contagens
 Realizadas" da aba 4 do programa do PC e a janela 💰 Valor do Estoque, com as mesmas regras e as mesmas gravações (as
@@ -211,6 +211,42 @@ funções do `database.py` são as mesmas). No computador, tabela; no celular, c
   `POST .../contagens/juntar/previa`, `POST .../contagens/juntar`, `GET .../contagens/avulsos`,
   `POST .../contagens/avulsos/resolver`, `GET .../contagens/folha.xlsx`, `POST .../contagens/custo-manual`,
   `GET .../contagens/<id>/valor`, `GET .../contagens/<id>/valor.xlsx`, `POST .../contagens/<id>/valor/{fechar,reabrir,quantidade}`.
+
+**Como ficou na Web (etapa 4B, 01/2027: Gestão › 📦 Estoque › ✍️ Lançar contagem, só gestor).** A contagem pelo
+computador da aba 4 do programa do PC ("Lançar Contagem"), com o teclado e o leitor de código de barras, as mesmas
+perguntas e a mesma gravação (uma contagem nova, como o botão Salvar do PC). No computador, tabela; no celular, cartões
+(no celular a contagem também continua no app de Compras › Estoque).
+- **Teclado**: o cursor já começa na busca. Digite o nome (sem acento) ou bipe o código e tecle Enter; ↑ ↓ trocam o
+  produto; na quantidade, Enter adiciona à lista e volta para a busca; Esc volta para a busca (na busca, limpa).
+- **Leitor de código de barras**: o código da CAIXA já escolhe a caixa em "Contado em"; código de dois produtos mostra os
+  dois para escolher com ↑ ↓; zero na frente (EAN-14) também acha; produto inativo e código não cadastrado avisam (não
+  lançam nada); código ligado agora no app é achado (a tela relê os códigos). Bipar com o cursor na quantidade vai para o
+  produto do código (não vira "7 bilhões de unidades").
+- **Quantidade**: 36 · 2,5 · 3x12 · 3x12+5; em "Contado em" a unidade do estoque, as caixas dos fornecedores (a tela
+  lembra a última usada em cada produto) ou ➕ Outra embalagem. Na caixa, 3+5 = 3 caixas + 5 soltas. A prévia mostra a
+  conta, o valor e o alerta (⚠ mais / bem menos do que tinha + comprou).
+- **As perguntas do programa**: "Confere a unidade?" (o número parece ser de caixas: usar as caixas, manter ou voltar) e
+  "Produto já contado" (➕ Somar, 🔁 Substituir ou Cancelar).
+- **Lista**: quantidade, custo, total, a contagem anterior, a diferença e como contou; laranja = diferença grande, marrom =
+  sem custo, vermelho = saiu do catálogo. Duplo clique (ou Enter) corrige a quantidade, Delete remove (pergunta antes);
+  o total da contagem usa as mesmas contas do 💰 Valor do Estoque.
+- **📋 Contar por lista**: uma rotina do app, categoria(s) ou repetir uma contagem anterior. Os produtos entram em fila
+  (sem os inativos e sem os já lançados), um de cada vez na quantidade: Enter grava e vai para o próximo, ↓ pula,
+  ↑ volta, ⏹ Sair da lista. A contagem ganha o nome da lista (se estava "Geral").
+- **✅ Conferir e salvar**: antes de gravar, o valor por categoria e os pontos para conferir, como no PC (🔁 já contado
+  nesta data, ⚠ diferença grande, 💲 sem custo, ❓ custo suspeito, 📋 ficou sem contar da lista, 🛒 comprado e não
+  contado), com ➡️ Ir até o produto. Depois de salva: ✍️ Lançar outra, 📝 Abrir a contagem ou 💰 Valor do estoque.
+- **Não grava em dobro**: clique duplo, ou a internet que cai depois de gravar e antes da resposta, não cria duas
+  contagens (Salvar de novo mostra a que já foi gravada), nem se o servidor reiniciar no meio: o código de cada envio
+  fica no banco, na tabela nova `ContagemEnviosWeb` (criada sozinha na 1ª vez; guarda 90 dias). Se a lista mudou depois
+  de gravada (ou enquanto salvava), a tela avisa, deixa a lista na tela e oferece abrir a contagem salva para corrigir.
+- **Rascunho**: a contagem não salva fica guardada neste navegador (por usuário). Fechar a página e voltar pergunta se
+  continua (com a lista que estava contando); a descartada pode ser recuperada. Outra aba do mesmo navegador acompanha.
+  O rascunho não passa de um computador para outro, nem do programa do PC para a Web.
+- **Data da contagem**: hoje ou antes (futuro não); o custo e a "última contagem" são os dessa data.
+- Código: `gestao_contagens.py` (parte "Lançar contagem") + `templates/gestao_estoque.html`. Rotas (só gestor):
+  `GET /api/gestao/estoque/contagens/nova/dados?data=`, `GET .../nova/codigos`, `POST .../nova/lista`,
+  `POST .../nova/conferir`, `POST .../nova/salvar`.
 
 ### 1.5 Sugestão de compra
 | Função | Na Web | Status |
@@ -1140,9 +1176,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 42 | 8 | 22 | 4 | 8 |
+| Gestão de Estoque | 42 | 8 | 23 | 4 | 7 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **116** | **11** | **58** | **11** | **36** |
+| **Total** | **116** | **11** | **59** | **11** | **35** |
