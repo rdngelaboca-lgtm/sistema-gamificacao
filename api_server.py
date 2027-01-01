@@ -3147,6 +3147,152 @@ def api_gestao_estoque_buffet_sabores(usuario):
     return _resposta_sugestao('buffet_sabores')
 
 
+# [ESTOQUE WEB] 🔎 Gestão › Estoque › Consultas (produto: histórico de preços; nota fiscal: itens da nota) e
+# 🏷️ Cadastro Franquia: as abas do programa do PC com o mesmo nome. Só gestor. Regras no gestao_consultas.py e no
+# gestao_franquia.py (que usa o cadastro_franquia.py do programa).
+try:
+    import gestao_consultas
+except Exception as _erro_import_consultas:
+    gestao_consultas = None
+    logger.error(f"Gestão › Estoque › Consultas DESLIGADA: não consegui carregar gestao_consultas.py ({_erro_import_consultas})")
+try:
+    import gestao_franquia
+except Exception as _erro_import_franquia:
+    gestao_franquia = None
+    logger.error(f"Gestão › Estoque › Cadastro Franquia DESLIGADO: não consegui carregar gestao_franquia.py "
+                 f"({_erro_import_franquia})")
+
+_MSG_SEM_CONSULTAS = "As Consultas na Web não estão instaladas no servidor (falta gestao_consultas.py ou planilha_xlsx.py)."
+_MSG_SEM_FRANQUIA = ("O Cadastro Franquia na Web não está instalado no servidor (falta gestao_franquia.py, "
+                     "cadastro_franquia.py ou planilha_xlsx.py).")
+
+
+def _resposta_modulo(modulo, msg_sem, nome_funcao, *args):
+    if modulo is None:
+        return jsonify({"erro": msg_sem}), 503
+    try:
+        return jsonify(getattr(modulo, nome_funcao)(*args)), 200
+    except modulo.ErroEstoque as e:
+        corpo = dict(getattr(e, 'dados', None) or {})
+        corpo["erro"] = str(e)
+        return jsonify(corpo), e.status
+    except Exception as e:
+        logger.exception(f"Erro na Gestão › Estoque ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor. Tente de novo; se continuar, veja o log."}), 500
+
+
+def _arquivo_modulo(modulo, msg_sem, nome_funcao, *args):
+    """Baixar o Excel (.xlsx) feito pelo módulo (o mesmo jeito da Sugestão de compra)."""
+    if modulo is None:
+        return jsonify({"erro": msg_sem}), 503
+    try:
+        conteudo, nome = getattr(modulo, nome_funcao)(*args)
+    except modulo.ErroEstoque as e:
+        corpo = dict(getattr(e, 'dados', None) or {})
+        corpo["erro"] = str(e)
+        return jsonify(corpo), e.status
+    except Exception as e:
+        logger.exception(f"Erro ao gerar o arquivo da Gestão › Estoque ({request.path}): {e}")
+        return jsonify({"erro": "Erro no servidor ao gerar o arquivo. Tente de novo; se continuar, veja o log."}), 500
+    from urllib.parse import quote
+    resposta = app.make_response(conteudo)
+    resposta.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    resposta.headers['Content-Disposition'] = (f'attachment; filename="{modulo.planilha_xlsx.nome_ascii(nome)}"; '
+                                               f"filename*=UTF-8''{quote(nome)}")
+    resposta.headers['Cache-Control'] = 'no-store'
+    return resposta
+
+
+def _consultas(nome_funcao, *args):
+    return _resposta_modulo(gestao_consultas, _MSG_SEM_CONSULTAS, nome_funcao, *args)
+
+
+def _franquia(nome_funcao, *args):
+    return _resposta_modulo(gestao_franquia, _MSG_SEM_FRANQUIA, nome_funcao, *args)
+
+
+@app.route('/api/gestao/estoque/consultas/produtos', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_consultas_produtos(usuario):
+    return _consultas('produtos')
+
+
+@app.route('/api/gestao/estoque/consultas/produto/<int:produto_id>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_consultas_produto(usuario, produto_id):
+    return _consultas('produto', produto_id, request.args.get('periodo'))
+
+
+@app.route('/api/gestao/estoque/consultas/produto/<int:produto_id>/historico.xlsx', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_consultas_produto_excel(usuario, produto_id):
+    return _arquivo_modulo(gestao_consultas, _MSG_SEM_CONSULTAS, 'produto_excel', produto_id, request.args.get('periodo'))
+
+
+@app.route('/api/gestao/estoque/consultas/notas', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_consultas_notas(usuario):
+    return _consultas('notas')
+
+
+@app.route('/api/gestao/estoque/consultas/nota/<int:nota_id>', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_consultas_nota(usuario, nota_id):
+    return _consultas('nota', nota_id)
+
+
+@app.route('/api/gestao/estoque/franquia', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia(usuario):
+    return _franquia('lista')
+
+
+@app.route('/api/gestao/estoque/franquia/salvar/<int:produto_id>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_salvar(usuario, produto_id):
+    return _franquia('salvar', produto_id, ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/franquia/voltar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_voltar(usuario):
+    return _franquia('voltar_sugestao', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/franquia/markup', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_markup(usuario):
+    return _franquia('aplicar_markup', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/franquia/marcar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_marcar(usuario):
+    return _franquia('marcar', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/franquia/planilha.xlsx', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_planilha(usuario):
+    return _arquivo_modulo(gestao_franquia, _MSG_SEM_FRANQUIA, 'planilha', ler_json() or {}, usuario)
+
+
+@app.route('/api/gestao/estoque/franquia/markups', methods=['GET', 'POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_markups(usuario):
+    if request.method == 'POST':
+        return _franquia('salvar_markups', ler_json() or {}, usuario)
+    return _franquia('markups')
+
+
+@app.route('/api/gestao/estoque/franquia/codigos', methods=['GET', 'POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_estoque_franquia_codigos(usuario):
+    if request.method == 'POST':
+        return _franquia('codigos_iniciar', usuario)
+    return _franquia('codigos_estado', request.args.get('id'))
+
+
 # [DELIVERY] 🛵 Página de pedidos (/pedir, pública: link da bio e dos posts) e Gestão › 🛵 Delivery. Regras no delivery.py.
 try:
     import delivery

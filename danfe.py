@@ -98,7 +98,9 @@ def gerar(chave=None, caminho_xml=None):
         with open(caminho_xml, 'r', encoding='latin-1') as f:
             texto_xml = f.read()
     except OSError as e:
-        raise ErroDanfe(f"Não consegui abrir o XML da nota ({e}).")
+        logger.error(f"DANFE: não consegui abrir o XML {caminho_xml}: {e}")
+        raise ErroDanfe("Não consegui abrir o XML da nota (o arquivo pode estar em uso ou sem permissão de leitura). "
+                        "Tente de novo; se continuar, veja o log.")
     dados = dados_do_xml(texto_xml)
     pasta = os.path.join(pasta_xml(), 'danfe')
     os.makedirs(pasta, exist_ok=True)

@@ -312,9 +312,38 @@ iguais. No computador, tabela e o "🧮 Como calculei" embaixo; no celular, cart
 ### 1.7 Consultas
 | Função | Na Web | Status |
 |---|---|---|
-| Consulta por produto (compras, exportar) | Gestão › Consultas (app tem histórico de preços) | 🟡 |
-| Consulta por nota fiscal (itens + resumo do valor por categoria, com royalties) | Gestão › Consultas | ⬜ |
+| Consulta por produto (cartões, comparação por fornecedor, compras, exportar) | Gestão › 📦 Estoque › 🔎 Consultas › 📦 Produto (o app tem o histórico de preços) | 🧪 |
+| Consulta por nota fiscal (itens + resumo do valor por categoria, com royalties) e 📄 DANFE | Gestão › 📦 Estoque › 🔎 Consultas › 🧾 Nota Fiscal | 🧪 |
 | Relatórios: gasto por categoria, inflação, mais barato | App › Gestão | ✅ |
+
+**Como ficou na Web (etapa 6, 01/2027: Gestão › 📦 Estoque › 🔎 Consultas, só gestor).** A aba "Consultas" do programa
+do PC com as MESMAS contas (as funções do `database.py` que o programa usa). Um teste compara a Web com o programa em
+todos os produtos × os 4 períodos, em todas as notas, nas buscas e na ordem das colunas (junto com o 🏷️ Cadastro
+Franquia: 2.041 conferências iguais). No computador, a lista de produtos à esquerda e tabelas; no celular, a lista em
+cima e cartões.
+- **📦 Produto**: busca (nome ou ID, sem acento, todas as palavras; Enter abre o primeiro), período (90 dias, 6 meses,
+  12 meses ou todo o histórico), os 4 cartões (último preço, menor preço, média ponderada e o comprado no período), a
+  comparação por fornecedor (⭐ o mais barato em verde) e as compras (a mais barata em verde, a mais cara em vermelho). O
+  custo real soma os royalties da categoria (aparece no título). Clicar no título da coluna ordena (valor e data como
+  número e data). **💾 Excel** do período (as abas "Por fornecedor" e "Histórico" do programa).
+- **🧾 Nota Fiscal**: as notas (a mais nova primeiro; busca pelo número, fornecedor, CNPJ ou produto da nota; período;
+  a tabela mostra 300 de cada vez, com "Mostrar mais"), os itens e o resumo por categoria (barra, % e royalties);
+  clicar numa categoria mostra só os itens dela. A nota interna do custo manual não aparece (como no programa).
+- **Ir e voltar**: duplo clique (ou Enter) numa compra abre a nota dela com o item destacado; duplo clique num item da
+  nota abre o histórico do produto dele. No celular, um toque.
+- **📄 DANFE**: abre numa aba nova o PDF montado do XML guardado no servidor (o mesmo do app e do aviso da nota nova).
+  Precisa da chave de acesso na nota e do XML na pasta das notas (`NFE_PASTA_XML` ou `importadas/`); nota lançada à
+  mão ou com XML antigo: a tela explica por que não tem. No servidor, precisa da biblioteca `brazilfiscalreport`. Se o
+  XML não abre (em uso, sem permissão), a mensagem não mostra o caminho do arquivo no servidor: ele fica só no log
+  (`danfe.py`, vale também para o app).
+- De propósito diferente do programa: o item vindo do histórico é destacado pelo produto (o programa destacava pelas
+  palavras do nome e errava com nomes repetidos); uma coluna clicada depois de outra sempre começa do menor (o programa
+  lembrava o sentido de cada coluna); o nome do Excel troca espaço por "_" e não leva o "(inativo)"; textos como "NaN"
+  ou "inf" ordenam como texto (o programa os lia como número e a ordem ficava bagunçada).
+- Código: `gestao_consultas.py` + `planilha_xlsx.py` + `danfe.py` + `templates/gestao_estoque.html`. Rotas (só
+  gestor): `GET /api/gestao/estoque/consultas/{produtos,notas}`, `GET .../consultas/produto/<id>?periodo=` (e
+  `.../historico.xlsx?periodo=`), `GET .../consultas/nota/<id>`; o DANFE abre na rota do app
+  (`GET /api/compras/recebimentos/<chave>/danfe`).
 
 ### 1.8 Administração
 | Função | Na Web | Status |
@@ -322,6 +351,49 @@ iguais. No computador, tabela e o "🧮 Como calculei" embaixo; no celular, cart
 | Excluir notas / excluir contagens | Gestão › Administração (com confirmação dupla) | ⬜ |
 | Backup do estoque em Excel | Gestão › Administração (baixar) | ⬜ |
 | ☢️ Apagar tudo e recomeçar o estoque | **Decidir**: manter só no servidor (comando), não na Web | ⬜ |
+
+### 1.9 🏷️ Cadastro Franquia (no programa do PC desde 11/2026)
+| Função | Na Web | Status |
+|---|---|---|
+| Lista do que mandar para a franquia (📝 para enviar, 🚚 chegando nas notas novas, 📤 enviados, ✅ cadastrados, 🚫 não vende), com os avisos do que falta | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
+| Editar nome, código de barras, NCM, custo, markup e preço de venda (custo × markup, terminando em ,90); ↺ Voltar à sugestão | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (editor embaixo; no celular, numa janela) | 🧪 |
+| Markup nos selecionados e ⚙️ Markup por categoria | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
+| 📤 Planilha para a franquia e marcar como enviados; ✅ Já cadastrado, 🚫 Não vende, 📝 Voltar para 'Para enviar' | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia | 🧪 |
+| 🔎 Códigos de barras da unidade pelas notas antigas | Gestão › 📦 Estoque › 🏷️ Cadastro Franquia (lê em segundo plano) | 🧪 |
+
+**Como ficou na Web (etapa 6, 01/2027: Gestão › 📦 Estoque › 🏷️ Cadastro Franquia, só gestor).** A aba do programa com
+o MESMO `cadastro_franquia.py` (o do programa e do aviso de produto novo do robô): a mesma lista, as mesmas contas e a
+mesma planilha. O teste de comparação confere a ordem, os filtros, as colunas, os avisos, a linha de detalhe e a conta
+do preço. No computador, tabela com o editor embaixo (como no programa); no celular, cartões (tocar abre o editor numa
+janela).
+- **Lista**: Mostrar (📝 Para enviar, 🚚 Chegando nas notas novas, 📤 Enviados, ✅ Cadastrados, 🚫 Não vende, Todos),
+  categoria e busca (nome para a franquia, nome do produto, código de barras ou ID). Os que estão chegando vêm
+  primeiro; cores do programa (🚚 azul, aviso laranja, cadastrado verde, não vende cinza). Aviso quando um item das
+  notas novas ainda não tem produto, com o botão 🧾 Abrir a aba Notas.
+- **Selecionar** como no programa: clique (só este), Ctrl + clique (junta), Shift + clique (faixa), Ctrl+A (todos da
+  lista), Esc (desmarca), setas (Shift junta), espaço e Enter (vai para o editor). No celular, a caixinha de cada cartão
+  e "☑ Marcar todos da lista".
+- **Editor**: nome, código de barras, NCM, custo, markup e venda; mudar custo ou markup refaz a venda (custo × markup,
+  terminando em ,90); a linha de detalhe diz de onde veio o custo e o código, o markup da categoria, o markup real e a
+  nota que está chegando. Enter ou 💾 Salvar grava só o que mudou desde que o produto foi aberto (como no programa).
+  Se a lista recarrega enquanto se digita (🔄, voltar para a aba, fim de outra ação), o editor continua com o que foi
+  digitado; sem nada digitado, ele mostra os valores de agora. Números gigantes (1 bilhão ou mais, ex.: a chave da nota
+  colada no custo) são recusados com explicação.
+- **Botões**: markup nos selecionados (enviados e cadastrados não mudam), **📤 Gerar planilha para a franquia** (as 5
+  colunas que a franquia pede; avisa o que falta; depois de baixar pergunta se marca como enviados e guarda os valores
+  mandados), ✅ Já cadastrado, 🚫 Não vende, 📝 Voltar para 'Para enviar', ↺ Voltar à sugestão, **⚙️ Markup por
+  categoria** e **🔎 Códigos de barras das notas antigas** (lê os XMLs em segundo plano, mostrando "i de N" no próprio
+  botão, que fica desligado até acabar; a tela continua livre).
+- Diferenças de propósito: se a lista mudou no servidor (nota nova, o programa do PC ou outra tela) depois que a tela
+  carregou, ✅ Já cadastrado e o "marcar como enviados" da planilha (que guardam os valores da tela) não gravam e
+  mostram a lista nova ("A lista mudou…"); 🚫 Não vende e 📝 Voltar para 'Para enviar' só mudam a situação, então só
+  recusam se a situação mudou; salvar ou aplicar markup num produto apagado ou juntado em outra tela não cria linha
+  solta no cadastro (avisa e recarrega); a janela do markup por categoria confere todos os valores e grava todos juntos
+  (um valor errado, uma categoria renomeada no programa bem na hora ou o banco caindo = nada gravado); e se o markup de
+  uma categoria mudou enquanto a janela estava aberta, ela mostra o valor de agora em vez de gravar por cima.
+- Código: `gestao_franquia.py` + `cadastro_franquia.py` (o do programa) + `planilha_xlsx.py` +
+  `templates/gestao_estoque.html`. Rotas (só gestor): `GET /api/gestao/estoque/franquia`, `POST .../franquia/{salvar/<id>,
+  voltar,markup,marcar,planilha.xlsx}`, `GET|POST .../franquia/markups`, `GET|POST .../franquia/codigos`.
 
 ---
 
@@ -1193,8 +1265,8 @@ Dados sensíveis: fica **por último**, com a segurança já testada.
 4. **Gestão de Estoque**: Catálogo → Fornecedores → Notas/Vínculos → Contagens/Valor do
    Estoque → Sugestão/Buffet → Solicitações → Consultas → Administração.
    Ordem combinada em 12/2026 (depois do layout de computador do app = etapa 1 ✅): **2** Catálogo e Fornecedores (🧪 Gestão › 📦 Estoque) →
-   **3** Notas e vínculos → **4** Contagens e 💰 Valor do estoque → **5** Sugestão de compra, 🍦 Buffet e pedido por
-   fornecedor → **6** Consultas e 🏷️ Cadastro Franquia → **7** Administração. As telas vão para a Gestão
+   **3** Notas e vínculos (🧪) → **4** Contagens e 💰 Valor do estoque (🧪) → **5** Sugestão de compra, 🍦 Buffet e pedido por
+   fornecedor (🧪) → **6** Consultas e 🏷️ Cadastro Franquia (🧪) → **7** Administração. As telas vão para a Gestão
    (`/gestao/estoque/...`, mesmas abas do programa, funcionando também no celular) com o link **📦 Estoque** no menu
    lateral do app. Ficam de fora: ☢️ Apagar tudo (só no programa do PC) e Solicitações dos líderes (desligadas).
 5. **Painel do Gestor** (gamificação).
@@ -1224,9 +1296,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 42 | 8 | 23 | 4 | 7 |
+| Gestão de Estoque | 48 | 8 | 35 | 1 | 4 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **116** | **11** | **59** | **11** | **35** |
+| **Total** | **123** | **11** | **77** | **8** | **27** |

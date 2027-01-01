@@ -383,11 +383,130 @@
   .bf-lista label.marcado { background: #e6f4ea; font-weight: 700; }
   .bf-lista input { width: 18px; height: 18px; flex: none; }
 
+  /* 🔎 consultas (a aba 8 do programa do PC): 📦 produto (histórico de preços) e 🧾 nota fiscal (itens da nota) */
+  .so-cel { display: none; }
+  .cq-sub { display: inline-flex; gap: 3px; background: var(--linha2); padding: 3px; border-radius: 10px; }
+  .cq-sub button { border: 0; background: transparent; border-radius: 8px; padding: 5px 11px; font-weight: 700; color: var(--suave); }
+  .cq-sub button.sel { background: #fff; color: var(--verde-esc); box-shadow: 0 1px 3px #0002; }
+  .cq-ctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+  .cq-ctl[hidden] { display: none; }
+  #cq-nbusca { flex: 1 1 220px; min-width: 0; }
+  .cq-prod { display: grid; grid-template-columns: minmax(240px, 310px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .cq-prod[hidden], .cq-nota[hidden] { display: none; }
+  .cq-esq { display: grid; gap: 6px; position: sticky; top: 8px; min-width: 0; }
+  .cq-esq h4, .cq-dir h4, .cq-nota h4 { margin: 0; }
+  #cq-busca { width: 100%; min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; font-size: 15px; }
+  .cq-lista { max-height: max(220px, calc(100vh - 260px)); }
+  .cq-lista button { display: flex; gap: 8px; align-items: baseline; }
+  .cq-lista button .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .cq-lista button .u { flex: none; color: var(--suave); font-size: 12px; }
+  .cq-lista button.sel { background: var(--verde-claro); font-weight: 700; }
+  .cq-dir { display: grid; gap: 8px; min-width: 0; }
+  .cq-titulo { font-size: 17px; font-weight: 800; color: #0b4f8a; overflow-wrap: anywhere; }
+  .cq-titulo .cq-roy { font-size: 13px; font-weight: 600; color: var(--suave); }
+  .cq-cartoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .cq-cartao { border: 1px solid var(--linha); border-radius: 10px; background: #fff; padding: 8px 10px; min-width: 0; }
+  .cq-cartao .t { font-size: 12px; color: var(--suave); font-weight: 700; }
+  .cq-cartao .v { font-size: 19px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cq-cartao .d { font-size: 12px; color: var(--suave); overflow-wrap: anywhere; }
+  .grade-cat.cq-g { min-height: 0; }
+  #cq-forn { max-height: 220px; }
+  #cq-forn tbody tr { cursor: default; }
+  #cq-hist { max-height: max(240px, calc(100vh - 480px)); }
+  #cq-notas { max-height: max(200px, 34vh); }
+  #cq-itens { max-height: max(220px, 40vh); }
+  .grade-cat tbody tr.cq-verde:not(.sel) td, .cartao.cq-verde { background: #d8f3dc; }
+  .grade-cat tbody tr.cq-vermelho:not(.sel) td, .cartao.cq-vermelho { background: #ffe0e0; }
+  .grade-cat tbody tr.cq-achado:not(.sel) td, .cartao.cq-achado { background: #fff4cc; }
+  .cartao.cq-verde { border-left: 5px solid #2e9b4f; } .cartao.cq-vermelho { border-left: 5px solid #d9534f; }
+  .cartao.cq-achado { border-left: 5px solid #e0b000; }
+  .cq-g tbody tr:focus-visible, #grade-fr tbody tr:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+  .cq-nota { display: grid; gap: 8px; min-width: 0; }
+  .cq-nota-tit { overflow-wrap: anywhere; }
+  .cq-cat { border: 1px solid var(--linha); border-radius: 10px; background: #fff; padding: 8px 10px; display: grid; gap: 4px; }
+  .cq-cat[hidden] { display: none; }
+  .cq-cat-cab { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; }
+  .cq-cat-cab .btn { margin-left: auto; padding: 4px 10px; }
+  .cq-cats { display: grid; gap: 1px; }
+  .cq-cat-lin { display: grid; grid-template-columns: minmax(130px, 1.2fr) 52px 112px minmax(130px, 2fr) minmax(0, 1fr); gap: 10px; align-items: center;
+    border: 0; background: none; text-align: left; padding: 4px 6px; border-radius: 7px; font: inherit; font-size: 13px; width: 100%; color: var(--texto); }
+  .cq-cat-lin.sem-roy { grid-template-columns: minmax(130px, 1.2fr) 52px 112px minmax(130px, 3fr); }
+  button.cq-cat-lin:hover { background: #f6faf9; }
+  .cq-cat-lin.sel { background: var(--verde-claro); font-weight: 700; }
+  .cq-cat-lin.cab { font-size: 12px; font-weight: 700; color: var(--suave); padding-top: 0; padding-bottom: 0; }
+  .cq-cat-lin .c { overflow-wrap: anywhere; }
+  .cq-cat-lin .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cq-part { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .cq-part .pct { flex: none; width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+  .cq-bar { flex: 1; height: 10px; min-width: 40px; }
+  .cq-bar i { display: block; height: 100%; background: var(--verde); border-radius: 0 4px 4px 0; }
+  .cq-total { text-align: right; font-weight: 800; color: #1b7a2f; font-size: 15px; overflow-wrap: anywhere; }
+  .cq-mais { text-align: center; padding: 8px; }
+
+  /* 🏷️ cadastro na franquia (a aba 9 do programa do PC) */
+  .grade-cat tbody tr.fr-chegando td, .cartao.fr-chegando { background: #e3f2fd; }
+  .grade-cat tbody tr.fr-aviso td, .cartao.fr-aviso .corpo { color: #b35c00; }
+  .grade-cat tbody tr.fr-cadastrado td, .cartao.fr-cadastrado .corpo { color: #1b7a2f; }
+  .grade-cat tbody tr.fr-naovende td, .cartao.fr-naovende .corpo { color: #888888; }
+  #grade-fr tbody tr.sel td { background: var(--verde-claro); }
+  #grade-fr tbody tr:hover:not(.sel) td { background: #f6faf9; }
+  #grade-fr tbody tr.fr-chegando:hover:not(.sel) td { background: #d6ebfb; }
+  #grade-fr:focus { outline: none; }
+  #grade-fr .nome { min-width: 190px; }
+  #grade-fr td.fr-sit { white-space: nowrap; }
+  #grade-fr td.fr-peq { font-size: 12.5px; min-width: 150px; }
+  .cartao.fr-chegando { border-left: 5px solid #4a90d9; }
+  .cartao .fr-av { color: #b35c00; }
+  .fr-todos { display: none; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--suave); }
+  .fr-todos input { width: 20px; height: 20px; }
+  .fr-ed { border: 1px solid var(--linha); border-radius: 10px; background: #fff; padding: 8px 12px; display: grid; gap: 6px; }
+  .fr-ed:empty { display: none; }
+  .fr-ed-cab { display: flex; gap: 4px 8px; align-items: baseline; flex-wrap: wrap; }
+  .fr-ed-prod { font-weight: 700; overflow-wrap: anywhere; }
+  .fr-campos { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .fr-campos label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--suave); min-width: 0; }
+  .fr-campos input { border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 400;
+    color: var(--texto); background: #fff; min-width: 0; }
+  .fr-campos input:disabled { background: #f3f5f4; color: #9aa5a2; }
+  #fr-e-nome { width: 330px; } #fr-e-ean { width: 150px; } #fr-e-ncm { width: 96px; }
+  #fr-e-custo, #fr-e-venda { width: 100px; } #fr-e-markup { width: 72px; }
+  .fr-c-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fr-detalhe { overflow-wrap: anywhere; min-height: 16px; }
+  .fr-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #fr-mk { width: 74px; border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 400;
+    color: var(--texto); background: #fff; }
+  .fr-mks { display: grid; gap: 4px; max-height: 55vh; overflow: auto; padding-right: 4px; }
+  .fr-mk-lin { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-size: 14px; }
+  .fr-mk-lin span { overflow-wrap: anywhere; }
+  .fr-mk-lin input { border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; font: inherit; width: 100%; text-align: right; }
+  #modal .fr-campos { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+  #modal .fr-campos input { width: 100%; font-size: 16px; }
+  #modal .fr-campos .fr-c-nome, #modal .fr-campos .fr-c-ean, #modal .fr-campos .fr-c-bts { grid-column: 1 / -1; }
+
   @media (max-width: 899px) {
     .grade-cat { display: none; }
     .lc-celular { display: flex; } .lc-dica-pc { display: none; }
     .sg-calc { display: none; }
     .lc-cf { grid-template-columns: minmax(0, 1fr); }
+    .so-pc { display: none; } .so-cel { display: inline; }
+    .cq-prod { grid-template-columns: minmax(0, 1fr); }
+    .cq-esq { position: static; }
+    .cq-lista { max-height: 38vh; }
+    .cq-cartoes { grid-template-columns: 1fr 1fr; }
+    .cq-cat-lin, .cq-cat-lin.sem-roy { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; }
+    .cq-cat-lin .cq-part, .cq-cat-lin .roy { grid-column: 1 / -1; }
+    .cq-cat-lin .roy { text-align: left; }
+    .cq-cat-lin.cab { display: none; }
+    #cq-notas-c { max-height: 46vh; overflow: auto; padding: 1px 2px 1px 0; border-bottom: 1px solid var(--linha); }
+    .cq-total { text-align: left; }
+    .fr-todos { display: flex; }
+    .fr-ed { display: none; }
+    #fr-novos, #total-fr { order: -2; } #fr-acoes { order: -1; }
+    .fr-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .fr-acoes .sep { display: none; }
+    .fr-acoes .btn { justify-content: center; white-space: normal; }
+    #fr-planilha, #fr-pendente { grid-column: 1 / -1; }
+    .fr-acoes .lc-campo input { flex: 1 1 0; width: 0; min-width: 0; }
   }
   @media (min-width: 900px) {
     .cartoes { display: none; }
@@ -395,8 +514,7 @@
   @media (max-width: 700px) {
     .area { padding: 8px 10px 40px; }
     .abas { width: 100%; gap: 2px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-    .abas button { grid-column: span 3; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .abas button:nth-child(n+5) { grid-column: span 4; }
+    .abas button { grid-column: span 4; padding: 6px 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sg-campo.sg-ponto { flex: 1 1 100%; } .barra .sg-ponto select { width: 100%; }
     #sg-mostrar, #sg-cat, #sg-forn { max-width: none; } #sg-busca, #sg-mostrar { flex-basis: 100%; }
     .sg-dia { flex: 0 1 auto; gap: 4px; } .sg-dia input { width: 48px; } #sg-gerar { flex: 1 1 100%; justify-content: center; }
@@ -410,30 +528,47 @@
     #modal .acoes-ficha .btn { white-space: normal; text-align: left; }
     .form .tripla { grid-template-columns: 1fr; }
     .form .tripla.ean-meio { grid-template-columns: 1fr 1fr; } .form .tripla.ean-meio > :nth-child(2) { grid-column: 1 / -1; order: 3; }
-    .abas .longo { display: none; }
+    .cq-sub .longo { display: none; }
+    .cq-sub { width: 100%; } .cq-sub button { flex: 1; }
+    #cq-nbusca { flex-basis: 100%; }
     .vdup { grid-template-columns: 1fr 1fr; }
     .lc-campo { flex: 1 1 150px; min-width: 0; } .lc-campo input { flex: 1 1 0; width: 0; min-width: 0; }
     .lc-campo.lc-nome input { width: 0; }
     .lc-qtd-lin { grid-template-columns: minmax(0, 1fr); }
     .lc-qtd-lin .btn { justify-content: center; }
   }
-  @media (min-width: 701px) { .abas .curto { display: none; } }
+  /* as 9 abas numa linha só no computador: o nome curto até 1339 px (Fornecedores inteiro a partir de 1100 px) */
+  @media (min-width: 701px) {
+    .abas { flex-wrap: wrap; }
+    .abas button { white-space: nowrap; }
+    .cq-sub .curto { display: none; }
+  }
+  @media (max-width: 1339px) { .abas .longo { display: none; } }
+  @media (min-width: 1340px) { .abas .curto { display: none; } }
+  @media (min-width: 1100px) and (max-width: 1339px) { .abas .lg2.longo { display: inline; } .abas .lg2.curto { display: none; } }
+  @media (min-width: 701px) and (max-width: 1059px) { .abas button { padding: 6px 8px; } }
+  @media (min-width: 701px) and (max-width: 989px) {
+    .abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
+    .abas button { overflow: hidden; text-overflow: ellipsis; }
+  }
   @media (max-width: 360px) { .abas button { padding: 6px 1px; font-size: 12.5px; } }
   @media (max-width: 335px) { .abas button { font-size: 11.5px; } }
 {% endblock %}
 {% block conteudo %}
   <div class="barra">
     <div class="linha">
-      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem, contagens ou sugestão de compra">
+      <span class="abas" role="tablist" aria-label="Catálogo, notas, vínculos, fornecedores, lançar contagem, contagens, sugestão de compra, consultas ou cadastro na franquia">
         <button role="tab" data-aba="catalogo" id="aba-catalogo">📋 Catálogo</button>
         <button role="tab" data-aba="notas" id="aba-notas">🧾 Notas</button>
         <button role="tab" data-aba="vinculos" id="aba-vinculos">🔗 Vínculos</button>
-        <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo">Fornecedores</span><span class="curto">Fornec.</span></button>
+        <button role="tab" data-aba="fornecedores" id="aba-fornecedores">🏭 <span class="longo lg2">Fornecedores</span><span class="curto lg2">Fornec.</span></button>
         <button role="tab" data-aba="lancar" id="aba-lancar">✍️ <span class="longo">Lançar contagem</span><span class="curto">Lançar</span></button>
         <button role="tab" data-aba="contagens" id="aba-contagens">📝 Contagens</button>
         <button role="tab" data-aba="sugestao" id="aba-sugestao">🛒 <span class="longo">Sugestão de compra</span><span class="curto">Sugestão</span></button>
+        <button role="tab" data-aba="consultas" id="aba-consultas">🔎 Consultas</button>
+        <button role="tab" data-aba="franquia" id="aba-franquia">🏷️ <span class="longo">Cadastro Franquia</span><span class="curto">Franquia</span></button>
       </span>
-      <span class="nota-pc">As consultas, o cadastro da franquia e a administração continuam no programa do PC (vêm nas próximas etapas).</span>
+      <span class="nota-pc">A administração (excluir notas e contagens, backup) continua no programa do PC (vem na próxima etapa).</span>
     </div>
     <div class="linha" id="barra-cat">
       <input type="search" id="busca" placeholder="🔎 Buscar nome ou ID" aria-label="Buscar produto">
@@ -515,6 +650,39 @@
         <button class="btn" id="btn-cavulsos" title="Itens contados sem produto do catálogo: não entram no valor do estoque">⚠️ <span class="txt">Itens avulsos</span><span class="curto">Avulsos</span></button>
         <button class="btn" id="btn-cfolha" title="Planilha com os produtos ativos para contar no papel">📊 <span class="txt">Folha de contagem (Excel)</span><span class="curto">Folha (Excel)</span></button>
         <button class="btn" id="btn-catualizar" title="Lê as contagens de novo">🔄 Atualizar</button>
+      </span>
+    </div>
+    <div class="linha" id="barra-cq" hidden>
+      <span class="cq-sub" role="tablist" aria-label="Tipo de consulta">
+        <button type="button" role="tab" data-cqsub="produto" id="cq-sub-produto">📦 <span class="longo">Produto: histórico de preços</span><span class="curto">Produto</span></button>
+        <button type="button" role="tab" data-cqsub="nota" id="cq-sub-nota">🧾 <span class="longo">Nota Fiscal: itens da nota</span><span class="curto">Nota Fiscal</span></button>
+      </span>
+      <span class="cq-ctl" id="cq-ctl-produto">
+        <label class="lc-campo">Período <select id="cq-periodo" aria-label="Período do histórico de preços"></select></label>
+        <span class="acoes">
+          <button class="btn" id="cq-excel" title="Planilha com a comparação por fornecedor e o histórico do período escolhido">💾 <span class="txt">Exportar Excel</span><span class="curto">Excel</span></button>
+          <button class="btn" id="cq-atualizar" title="Lê de novo os produtos e o histórico">🔄 Atualizar</button>
+        </span>
+      </span>
+      <span class="cq-ctl" id="cq-ctl-nota" hidden>
+        <input type="search" id="cq-nbusca" placeholder="🔎 Nota, fornecedor ou produto" title="Buscar: número da nota, fornecedor ou um produto que veio na nota" aria-label="Buscar nota: número, fornecedor ou um produto que veio na nota" autocomplete="off">
+        <label class="lc-campo">Período <select id="cq-nperiodo" aria-label="Período das notas"></select></label>
+        <span class="acoes">
+          <button class="btn" id="cq-danfe" title="O PDF da nota selecionada (precisa do XML guardado no servidor)">📄 <span class="txt">DANFE da nota</span><span class="curto">DANFE</span></button>
+          <button class="btn" id="cq-natualizar" title="Lê as notas de novo">🔄 Atualizar</button>
+        </span>
+        <span class="sm" id="cq-nqtd"></span>
+      </span>
+    </div>
+    <div class="linha" id="barra-fr" hidden>
+      <input type="search" id="fr-busca" placeholder="🔎 Nome, código ou ID" title="Buscar: nome para o cadastro, nome do produto, código de barras ou ID" aria-label="Buscar no cadastro da franquia: nome, código de barras ou ID" autocomplete="off">
+      <select id="fr-mostrar" aria-label="Mostrar"></select>
+      <select id="fr-cat" aria-label="Categoria"></select>
+      <button class="btn" id="fr-atualizar" title="Lê de novo os produtos, as notas novas e os custos" aria-label="Atualizar a lista">🔄</button>
+      <span class="sep"></span>
+      <span class="acoes">
+        <button class="btn" id="fr-markups" title="O markup que já vem preenchido para os produtos de cada categoria">⚙️ <span class="txt">Markup por categoria</span><span class="curto">Markup padrão</span></button>
+        <button class="btn" id="fr-codigos" title="Lê os XMLs guardados e pega o código de barras da UNIDADE dos produtos comprados em caixa">🔎 <span class="txt">Códigos de barras das notas antigas</span><span class="curto">Códigos antigos</span></button>
       </span>
     </div>
   </div>
@@ -631,6 +799,59 @@
     </section>
     <div class="sm sg-rodape">📏 = produto NÃO contado no Ponto B (vale a última contagem dele + compras - consumo)   ≈ = consumo estimado pelas compras (só 1 contagem)   Estoque hoje = contagem + notas importadas depois - consumo dos dias que passaram</div>
   </main>
+  <main class="area" id="area-cq" hidden>
+    <div class="cq-prod" id="cq-prod">
+      <section class="cq-esq" aria-label="1. Escolha o produto">
+        <h4>1. Escolha o produto</h4>
+        <input type="search" id="cq-busca" placeholder="🔎 Buscar (nome ou ID)" aria-label="Buscar produto: nome ou ID (Enter escolhe o primeiro)" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <div class="lista-prod cq-lista" id="cq-lista" aria-label="Produtos"></div>
+        <div class="sm" id="cq-pqtd"></div>
+      </section>
+      <section class="cq-dir" aria-label="Histórico de preços do produto">
+        <div class="cq-titulo" id="cq-titulo">Escolha um produto na lista.</div>
+        <div class="cq-cartoes" id="cq-cartoes"></div>
+        <h4>Comparação por fornecedor (o mais barato primeiro) — preços por unidade do seu estoque</h4>
+        <div class="grade-cat cq-g" id="cq-forn"></div>
+        <div class="cartoes" id="cq-forn-c"></div>
+        <h4 id="cq-hist-tit">Histórico de compras <span class="so-pc">(duplo clique abre a nota)</span><span class="so-cel">(toque numa compra para abrir a nota)</span></h4>
+        <div class="grade-cat cq-g" id="cq-hist"></div>
+        <div class="cartoes" id="cq-hist-c"></div>
+        <div class="sm">🟩 verde = compra mais barata do período   🟥 vermelho = mais cara.  Embalagens/Custo emb. = como veio na nota; Qtd/Custo/unid. = na unidade do seu estoque.</div>
+      </section>
+    </div>
+    <div class="cq-nota" id="cq-nota" hidden>
+      <div class="grade-cat cq-g" id="cq-notas"></div>
+      <div class="cartoes" id="cq-notas-c"></div>
+      <h4 class="cq-nota-tit" id="cq-nota-tit"></h4>
+      <div class="grade-cat cq-g" id="cq-itens"></div>
+      <div class="cartoes" id="cq-itens-c"></div>
+      <section class="cq-cat" id="cq-cat" aria-label="Resumo por categoria" hidden>
+        <div class="cq-cat-cab"><b>📊 Resumo por categoria</b><span class="sm">(clique numa categoria para ver só os itens dela)</span>
+          <button class="btn" type="button" id="cq-todas" disabled>Mostrar todos os itens</button></div>
+        <div class="cq-cats" id="cq-cats"></div>
+      </section>
+      <div class="cq-total" id="cq-total"></div>
+    </div>
+  </main>
+  <main class="area" id="area-fr" hidden>
+    <div class="ajuda fr-novos" id="fr-novos" hidden><span id="fr-novos-txt"></span>
+      <button class="btn" type="button" id="fr-ir-notas" title="Crie o produto ou vincule o item na nota (aba 🧾 Notas)">🧾 Abrir a aba Notas</button></div>
+    <div class="total" id="total-fr">Carregando…</div>
+    <label class="fr-todos"><input type="checkbox" id="frck-todos-c"> Marcar todos da lista</label>
+    <div class="grade-cat" id="grade-fr" tabindex="-1"></div>
+    <div class="cartoes" id="cartoes-fr"></div>
+    <section class="fr-ed" id="fr-ed" aria-label="Produto selecionado (Enter = salvar)"></section>
+    <div class="fr-acoes" id="fr-acoes">
+      <label class="lc-campo">Markup <input id="fr-mk" inputmode="decimal" maxlength="12" autocomplete="off" aria-label="Markup para aplicar aos selecionados (ex.: 2,5)"></label>
+      <button class="btn" type="button" id="fr-mk-aplicar" title="O preço de venda é recalculado (custo × markup, terminando em ,90). Enviados e cadastrados não mudam.">Aplicar aos selecionados</button>
+      <span class="sep"></span>
+      <button class="btn prim" type="button" id="fr-planilha" title="Excel com as 5 colunas que a franquia pede (nome, código de barras, NCM, custo e venda)">📤 Gerar planilha para a franquia</button>
+      <button class="btn" type="button" id="fr-cadastrado">✅ Já cadastrado</button>
+      <button class="btn" type="button" id="fr-naovende">🚫 Não vende</button>
+      <button class="btn" type="button" id="fr-pendente">📝 Voltar para 'Para enviar'</button>
+    </div>
+    <div class="sm fr-rodape">Custo = preço da nota por unidade (com impostos e frete, sem royalties). Preço de venda = custo × markup, arredondado para cima terminando em ,90.<span class="so-pc"> Ctrl+A seleciona tudo; Ctrl/Shift + clique escolhe vários.</span><span class="so-cel"> Toque no produto para editar; marque ☑ vários para usar os botões de cima.</span></div>
+  </main>
   <datalist id="lista-unidades"></datalist>
 {% endblock %}
 {% block script %}
@@ -685,7 +906,7 @@ function situacaoHtml(p) {
 }
 
 // ------------------------------------------------------------------ abas
-const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens', 'sugestao'];
+const ABAS = ['catalogo', 'notas', 'vinculos', 'fornecedores', 'lancar', 'contagens', 'sugestao', 'consultas', 'franquia'];
 function trocarAba(aba, semGravar) {
   E.aba = ABAS.includes(aba) ? aba : 'catalogo';
   document.querySelectorAll('.abas [data-aba]').forEach(b => {
@@ -699,6 +920,8 @@ function trocarAba(aba, semGravar) {
   $('#barra-lanc').hidden = $('#area-lanc').hidden = E.aba !== 'lancar';
   $('#barra-cont').hidden = $('#area-cont').hidden = E.aba !== 'contagens';
   $('#barra-sug').hidden = $('#barra-sug-f').hidden = $('#area-sug').hidden = E.aba !== 'sugestao';
+  $('#barra-cq').hidden = $('#area-cq').hidden = E.aba !== 'consultas';
+  $('#barra-fr').hidden = $('#area-fr').hidden = E.aba !== 'franquia';
   if (!semGravar) {
     gravarLocal('gb_estoque_aba', E.aba);
     const u = new URL(location.href); u.searchParams.set('aba', E.aba); history.replaceState(null, '', u);
@@ -710,6 +933,8 @@ function trocarAba(aba, semGravar) {
   if (E.aba === 'contagens' && !E.cont) carregarContagens();
   if (E.aba === 'lancar') lcAbrir();
   if (E.aba === 'sugestao') sgAbrir();
+  if (E.aba === 'consultas') cqAbrir();
+  if (E.aba === 'franquia') frAbrir();
   ajustarAltura();
 }
 document.querySelectorAll('.abas [data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
@@ -744,6 +969,8 @@ function aoEscape() {
   if (E.aba === 'notas') { if (E.nSel.size) { E.nSel.clear(); desenharNotas(); } return; }
   if (E.aba === 'contagens') { if (E.cSel.size) { E.cSel.clear(); desenharContagens(); } return; }
   if (E.aba === 'sugestao') return sgEscape();
+  if (E.aba === 'consultas') return cqEscape();
+  if (E.aba === 'franquia') return frEscape();
   if (E.sel.size) { E.sel.clear(); desenharLista(); }
 }
 
@@ -829,9 +1056,10 @@ function desenharLista() {
 }
 // a tabela rola dentro da caixa, que vai até o fim da tela
 function ajustarAltura() {
-  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont'), $('#grade-sug')]) {
+  for (const el of [$('#grade-cat'), $('#grade-notas'), $('#grade-vinc'), $('#grade-forn'), $('#grade-lc'), $('#grade-cont'), $('#grade-sug'), $('#grade-fr')]) {
     if (!el.offsetParent) continue;
-    const abaixo = el.id === 'grade-sug' ? sgAbaixo() : 0;       // a sugestão tem o "🧮 Como calculei" embaixo da tabela
+    // a sugestão tem o "🧮 Como calculei" embaixo da tabela; a franquia, o editor do produto e os botões
+    const abaixo = el.id === 'grade-sug' ? sgAbaixo() : el.id === 'grade-fr' ? frAbaixo() : 0;
     el.style.maxHeight = Math.max(260, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 14 - abaixo) + 'px';
   }
 }
@@ -873,6 +1101,8 @@ CELULAR.addEventListener('change', () => {
   if (SG.token) sgDesenhar();
   if (SG.hd && $('#sg-hlista')) sgDesenharHistorico();
   if (SG.buf && SG.buf.d && $('#bf-tabela')) sgDesenharBuffet();
+  if (CQ.iniciado) cqRedesenhar();
+  if (FR.iniciado) frTrocouTela();
 });
 
 // cliques na lista (tabela e cartões)
@@ -917,7 +1147,7 @@ $('#grade-cat').addEventListener('keydown', teclaLista);
 $('#cartoes').addEventListener('keydown', teclaLista);
 // depois de redesenhar, o foco volta para o mesmo controle (quem usa o teclado não perde o lugar)
 function focar(seletor) {
-  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-notas ${seletor}, #cartoes-notas ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #grade-cont ${seletor}, #cartoes-cont ${seletor}, #modal ${seletor}`);
+  const el = document.querySelector(`#grade-cat ${seletor}, #cartoes ${seletor}, #grade-notas ${seletor}, #cartoes-notas ${seletor}, #grade-vinc ${seletor}, #cartoes-vinc ${seletor}, #grade-cont ${seletor}, #cartoes-cont ${seletor}, #area-cq ${seletor}, #grade-fr ${seletor}, #cartoes-fr ${seletor}, #modal ${seletor}`);
   if (el) el.focus({preventScroll: true});
 }
 
@@ -3442,6 +3672,7 @@ async function baixarArquivo(url, corpo) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   status(`📥 ${nome} baixado.`);
+  return nome;
 }
 async function baixar(url, botao, aviso) {
   if (botao) { if (botao.disabled) return; botao.disabled = true; }
@@ -6097,5 +6328,1082 @@ function sgAbaixo() {
   const c = $('#sg-calc'), r = document.querySelector('#area-sug .sg-rodape');
   const gap = parseFloat(getComputedStyle($('#area-sug')).rowGap) || 0;
   return (c && c.offsetParent ? c.offsetHeight + gap : 0) + (r && r.offsetParent ? r.offsetHeight + gap : 0);
+}
+// ------------------------------------------------------------------ 🔎 consultas (a aba 8 do programa do PC)
+// Só leitura. 📦 Produto: cartões, comparação por fornecedor e histórico de compras; 🧾 Nota Fiscal: itens, resumo por
+// categoria e DANFE. As contas são do servidor (as mesmas do programa); a busca e a ordem das colunas são feitas aqui,
+// com as regras do programa (buscar_nomes e chave_ordenacao).
+const API_Q = `${API_E}/consultas`;
+const CQ = {
+  iniciado: false, sub: 'produto', prods: null, pCarga: null, pEm: 0, busca: '', achados: [], pid: null, pd: null, pSeq: 0,
+  periodo: '365', hSel: null, notas: null, nCarga: null, nEm: 0, nBusca: '', nPeriodo: 'tudo', nLimite: 300, visNotas: [],
+  nid: null, nd: null, nSeq: 0, iSel: null, cat: null, destacar: null, ordem: {hist: null, notas: null, itens: null},
+};
+const CQ_PASSO = 300;                     // notas na tabela de cada vez (anos de notas são milhares)
+const CQ_FRESCO = 15000;                  // ao abrir a aba, lê de novo se a lista tem mais de 15 s (como o programa)
+// o sem_acento do programa (NFKD: "1ª" vira "1a", como o texto de busca que vem do servidor)
+const cqSem = t => String(t == null ? '' : t).normalize('NFKD')
+  .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, '').toLowerCase();
+const cqPalavras = t => cqSem(t).split(/\s+/).filter(Boolean);
+
+// a ordem das colunas do programa (chave_ordenacao): datas dd/mm/aaaa no calendário; "R$ 1.234,56", "2,5" e "12" como
+// número (os números antes); o resto como texto. Os iguais ficam na ordem em que estavam.
+function cqBissexto(a) { return (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0; }
+function cqOrdinal(a, m, d) {             // o date.toordinal() do Python
+  const y = a - 1;
+  return y * 365 + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) +
+    [0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m] + (m > 2 && cqBissexto(a) ? 1 : 0) + d;
+}
+function cqChave(texto) {
+  const t = String(texto == null ? '' : texto);
+  const m = /^\s*(\d{2})\/(\d{2})\/(\d{4})/.exec(t);
+  if (m) {
+    const d = +m[1], me = +m[2], a = +m[3];
+    const dias = [31, cqBissexto(a) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][me - 1];
+    if (a >= 1 && me >= 1 && me <= 12 && d >= 1 && d <= dias) return [0, cqOrdinal(a, me, d), ''];
+  }
+  let limpo = ['R$', 'meses', '>', '📏', '≈'].reduce((x, tira) => x.split(tira).join(''), t).trim();
+  if (limpo.includes(',')) limpo = limpo.split('.').join('').split(',').join('.');
+  if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(limpo)) {
+    const f = Number(limpo);
+    if (Number.isFinite(f)) return [0, f, ''];
+  }
+  return [1, 0, t.toLowerCase()];
+}
+function cqCompara(x, y) {
+  return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0);
+}
+// cols: [chave, título, classe, texto da célula]
+function cqOrdenar(lista, ordem, cols) {
+  const col = ordem && cols.find(c => c[0] === ordem.col);
+  if (!col) return lista;
+  const chaves = new Map(lista.map(x => [x, cqChave(col[3](x))]));
+  return lista.slice().sort((a, b) => cqCompara(chaves.get(a), chaves.get(b)) * ordem.dir);
+}
+function cqCab(cols, ordem, tabela, antes) {
+  return '<tr>' + (antes || '') + cols.map(([c, t, cls]) => {
+    const ativo = !!(ordem && ordem.col === c);
+    return `<th class="${cls}"${ativo ? ` aria-sort="${ordem.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-ord-t="${tabela}" data-ord-c="${c}" class="${ativo ? 'ord' : ''}">${t}${ativo ? (ordem.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
+  }).join('') + '</tr>';
+}
+function cqNovaOrdem(atual, col) { return {col, dir: atual && atual.col === col ? -atual.dir : 1}; }
+
+const CQ_FORN = [['Fornecedor', ''], ['Compras', 'num'], ['Qtd comprada', 'num'], ['Média/unid.', 'num'], ['Menor', 'num'],
+  ['Maior', 'num'], ['Último', 'num'], ['Última compra', ''], ['vs. mais barato', '']];
+const CQ_HIST = [['data', 'Data', '', h => h.data], ['nf', 'NF', '', h => h.nf], ['forn', 'Fornecedor', '', h => h.fornecedor],
+  ['desc', 'Descrição na nota', 'cq-desc', h => h.descricao], ['emb', 'Embalagens', 'num', h => h.embalagens],
+  ['cemb', 'Custo emb.', 'num', h => h.custo_emb], ['qtd', 'Qtd', 'num', h => h.qtd], ['custo', 'Custo/unid.', 'num', h => h.custo],
+  ['total', 'Total', 'num', h => h.total]];
+const CQ_NOTAS = [['data', 'Data', '', n => n.data_br], ['nf', 'Número', '', n => n.nf], ['forn', 'Fornecedor', 'nome', n => n.fornecedor],
+  ['itens', 'Itens', 'num', n => String(n.itens)], ['valor', 'Valor da nota', 'num', n => n.valor]];
+const CQ_ITENS = [['prod', 'Produto do estoque', 'nome', i => i.produto], ['desc', 'Descrição na nota', 'cq-desc', i => i.descricao],
+  ['emb', 'Embalagens', 'num', i => i.embalagens], ['fator', 'Qtd/Cx', 'num', i => i.fator], ['cemb', 'Custo emb.', 'num', i => i.custo_emb],
+  ['qtd', 'Qtd', 'num', i => i.qtd], ['un', 'UN', '', i => i.un], ['custo', 'Custo/unid.', 'num', i => i.custo],
+  ['total', 'Total', 'num', i => i.total]];
+const CQ_CARTOES = [['ultimo', 'Último preço pago'], ['menor', 'Menor preço no período'], ['media', 'Média ponderada no período'],
+  ['comprado', 'Comprado no período']];
+
+function cqAbrir() {
+  if (!CQ.iniciado) {
+    CQ.iniciado = true;
+    CQ.sub = lerLocal('gb_estoque_cq', 'produto') === 'nota' ? 'nota' : 'produto';
+    cqDesenharProduto();
+    cqDesenharNota();
+  }
+  cqMostrarSub();
+  if (!CQ.prods || Date.now() - CQ.pEm > CQ_FRESCO) cqCarregarProdutos();
+  if (CQ.sub === 'nota' && (!CQ.notas || Date.now() - CQ.nEm > CQ_FRESCO)) cqCarregarNotas();
+  if (CQ.sub === 'produto' && !CELULAR.matches && $('#fundo-modal').hidden && CQ.pid == null) $('#cq-busca').focus({preventScroll: true});
+}
+function cqMostrarSub() {
+  document.querySelectorAll('[data-cqsub]').forEach(b => {
+    const s = b.dataset.cqsub === CQ.sub;
+    b.classList.toggle('sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false');
+  });
+  $('#cq-prod').hidden = $('#cq-ctl-produto').hidden = CQ.sub !== 'produto';
+  $('#cq-nota').hidden = $('#cq-ctl-nota').hidden = CQ.sub !== 'nota';
+}
+function cqTrocarSub(sub) {
+  CQ.sub = sub === 'nota' ? 'nota' : 'produto';
+  gravarLocal('gb_estoque_cq', CQ.sub);
+  cqMostrarSub();
+  if (CQ.sub === 'nota' && (!CQ.notas || Date.now() - CQ.nEm > CQ_FRESCO)) cqCarregarNotas();
+  if (CQ.sub === 'produto' && !CQ.prods) cqCarregarProdutos();
+}
+document.querySelectorAll('[data-cqsub]').forEach(b => b.onclick = () => cqTrocarSub(b.dataset.cqsub));
+function cqRedesenhar() { cqDesenharLista(); cqDesenharProduto(); cqDesenharNotas(); cqDesenharNota(); }
+function cqErroCarga(e) { return e.status === 401 || e.status === 403; }
+
+// ---------------------------------------------- 📦 produto: histórico de preços
+function cqCarregarProdutos() {
+  if (CQ.pCarga) return CQ.pCarga;
+  CQ.pCarga = (async () => {
+    try {
+      const d = await api('GET', `${API_Q}/produtos`);
+      if (!CQ.prods) {
+        $('#cq-periodo').innerHTML = d.periodos.map(p => `<option value="${esc(p.chave)}">${esc(p.rotulo)}</option>`).join('');
+        CQ.periodo = d.periodo;
+      }
+      $('#cq-periodo').value = CQ.periodo;
+      CQ.prods = d; CQ.pEm = Date.now();
+      cqDesenharLista();
+    } catch (e) {
+      if (cqErroCarga(e)) return;
+      if (!CQ.prods) {
+        $('#cq-lista').innerHTML = `<div class="msg">${esc(e.message)}<br><button class="btn" type="button" id="cq-de-novo">🔄 Tentar de novo</button></div>`;
+        $('#cq-de-novo').onclick = () => { $('#cq-lista').innerHTML = '<div class="msg">Carregando os produtos…</div>'; cqCarregarProdutos(); };
+      } else status(e.message, 'erro');
+    } finally { CQ.pCarga = null; }
+  })();
+  return CQ.pCarga;
+}
+// a busca do programa: o ID exato (só números); senão, sem acento, as palavras em qualquer ordem, os que COMEÇAM com o
+// digitado primeiro (buscar_nomes)
+function cqAchar() {
+  if (!CQ.prods) return [];
+  const todos = CQ.prods.produtos, busca = CQ.busca.trim();
+  if (/^\d+$/.test(busca)) {
+    const doId = todos.filter(p => String(p.id) === busca);
+    if (doId.length) return doId;
+  }
+  const palavras = cqPalavras(busca);
+  if (!palavras.length) return todos.slice();
+  const inicio = cqSem(busca).trim();
+  return todos.map((p, i) => [p, i]).filter(([p]) => palavras.every(w => p.chave.includes(w))).sort((a, b) => {
+    const x = !a[0].chave.startsWith(inicio), y = !b[0].chave.startsWith(inicio);
+    if (x !== y) return x ? 1 : -1;
+    return a[0].chave < b[0].chave ? -1 : a[0].chave > b[0].chave ? 1 : a[1] - b[1];
+  }).map(([p]) => p);
+}
+function cqDesenharLista() {
+  const el = $('#cq-lista');
+  if (!CQ.prods) {
+    if (!el.querySelector('#cq-de-novo')) el.innerHTML = '<div class="msg">Carregando os produtos…</div>';
+    $('#cq-pqtd').textContent = ''; return;
+  }
+  const achados = CQ.achados = cqAchar();
+  el.innerHTML = achados.length ? achados.slice(0, 500).map(p => `<button type="button" data-pid="${p.id}" class="${p.id === CQ.pid ? 'sel' : ''}"><span class="n">${esc(p.nome)}</span><span class="u">${esc(p.un)}</span></button>`).join('')
+    : `<div class="msg">${CQ.prods.produtos.length ? 'Nenhum produto com esta busca.' : 'Nenhum produto ativo no catálogo.'}</div>`;
+  $('#cq-pqtd').textContent = `${achados.length} produto(s)${achados.length > 500 ? ' (mostrando 500)' : ''}`;
+}
+ligarBusca('#cq-busca', '#cq-lista', () => { CQ.busca = $('#cq-busca').value; cqDesenharLista(); }, id => cqEscolher(id),
+  () => (CQ.achados || []).slice(0, 500).map(p => p.id));
+function cqEscolher(pid) {
+  if (CQ.pid !== pid) { CQ.pd = null; CQ.hSel = null; }
+  CQ.pid = pid;
+  document.querySelectorAll('#cq-lista [data-pid]').forEach(b => b.classList.toggle('sel', +b.dataset.pid === pid));
+  cqDesenharProduto();
+  cqCarregarProduto();
+  if (CELULAR.matches) {                  // no celular: fecha o teclado e desce até o histórico
+    if (document.activeElement && document.activeElement.id === 'cq-busca') document.activeElement.blur();
+    $('#cq-titulo').scrollIntoView({block: 'start', behavior: 'smooth'});
+  }
+}
+async function cqCarregarProduto() {
+  if (CQ.pid == null) return;
+  const seq = ++CQ.pSeq, pid = CQ.pid;
+  let d;
+  try { d = await api('GET', `${API_Q}/produto/${pid}?periodo=${encodeURIComponent(CQ.periodo)}`); }
+  catch (e) {
+    if (seq !== CQ.pSeq || cqErroCarga(e)) return;
+    if (e.status === 404) { CQ.pid = null; CQ.pd = null; cqDesenharProduto(); cqCarregarProdutos(); }
+    else if (!CQ.pd) { $('#cq-titulo').textContent = e.message; }
+    return falhou(e);
+  }
+  if (seq !== CQ.pSeq) return;
+  CQ.pd = d;
+  cqDesenharProduto();
+}
+function cqDesenharProduto() {
+  const d = CQ.pd && CQ.pd.id === CQ.pid ? CQ.pd : null;
+  if (!d) {
+    $('#cq-titulo').textContent = CQ.pid == null ? (CELULAR.matches ? 'Escolha um produto na lista acima.' : 'Escolha um produto na lista à esquerda.') : 'Carregando…';
+    $('#cq-cartoes').innerHTML = CQ_CARTOES.map(([, t]) => `<div class="cq-cartao"><div class="t">${t}</div><div class="v">—</div><div class="d">&nbsp;</div></div>`).join('');
+    $('#cq-forn').innerHTML = $('#cq-forn-c').innerHTML = $('#cq-hist').innerHTML = $('#cq-hist-c').innerHTML = '';
+    return;
+  }
+  $('#cq-titulo').innerHTML = esc(d.titulo) + (d.royalties ? `<span class="cq-roy">  ·  ${esc(d.royalties)}</span>` : '');
+  $('#cq-cartoes').innerHTML = d.cartoes.map(c => `<div class="cq-cartao" data-cartao="${esc(c.chave)}"><div class="t">${esc(c.titulo)}</div><div class="v">${esc(c.valor)}</div><div class="d">${esc(c.detalhe) || '&nbsp;'}</div></div>`).join('');
+  const semF = '<div class="vazio">Nenhuma compra no período.</div>';
+  const hist = cqOrdenar(d.historico, CQ.ordem.hist, CQ_HIST);
+  const cor = h => h.tag === 'menor' ? 'cq-verde' : h.tag === 'maior' ? 'cq-vermelho' : '';
+  if (CELULAR.matches) {
+    $('#cq-forn').innerHTML = $('#cq-hist').innerHTML = '';
+    $('#cq-forn-c').innerHTML = d.fornecedores.length ? d.fornecedores.map(f => `<div class="cartao sem-ck${f.mais_barato ? ' cq-verde' : ''}">
+      <div class="corpo"><div class="t"><b>${esc(f.fornecedor)}</b><span class="chip">${esc(f.vs)}</span></div>
+      <div class="l">Média <b>${esc(f.media)}</b> · menor ${esc(f.menor)} · maior ${esc(f.maior)}</div>
+      <div class="l">Último ${esc(f.ultimo)} em ${esc(f.ultima)} · ${f.compras} compra(s) · ${esc(f.qtd)}</div></div></div>`).join('') : semF;
+    $('#cq-hist-c').innerHTML = hist.length ? hist.map(h => `<div class="cartao sem-ck ${cor(h)}" data-cqh="${h.item_id}" tabindex="0">
+      <div class="corpo"><div class="t"><b>${esc(h.data)} · NF ${esc(h.nf)}</b><span class="chip">${esc(h.custo)} /${esc(d.un)}</span></div>
+      <div class="l">${esc(h.fornecedor)} · ${esc(h.descricao)}</div>
+      <div class="l">${esc(h.embalagens)} emb. × ${esc(h.custo_emb)} = ${esc(h.qtd)} ${esc(d.un)} · total ${esc(h.total)}</div></div></div>`).join('') : semF;
+  } else {
+    $('#cq-forn-c').innerHTML = $('#cq-hist-c').innerHTML = '';
+    $('#cq-forn').innerHTML = `<table><thead><tr>${CQ_FORN.map(([t, cls]) => `<th class="${cls}">${t}</th>`).join('')}</tr></thead><tbody>` +
+      d.fornecedores.map(f => `<tr class="${f.mais_barato ? 'cq-verde' : ''}"><td class="nome">${esc(f.fornecedor)}</td><td class="num">${f.compras}</td>
+        <td class="num">${esc(f.qtd)}</td><td class="num">${esc(f.media)}</td><td class="num">${esc(f.menor)}</td><td class="num">${esc(f.maior)}</td>
+        <td class="num">${esc(f.ultimo)}</td><td>${esc(f.ultima)}</td><td>${esc(f.vs)}</td></tr>`).join('') +
+      `</tbody></table>${d.fornecedores.length ? '' : semF}`;
+    $('#cq-hist').innerHTML = `<table><thead>${cqCab(CQ_HIST, CQ.ordem.hist, 'hist')}</thead><tbody>` +
+      hist.map(h => `<tr data-cqh="${h.item_id}" tabindex="0" class="${cor(h)}${h.item_id === CQ.hSel ? ' sel' : ''}">` +
+        CQ_HIST.map(([, , cls, f]) => `<td class="${cls}">${esc(f(h))}</td>`).join('') + '</tr>').join('') +
+      `</tbody></table>${hist.length ? '' : semF}`;
+  }
+}
+$('#cq-periodo').onchange = () => { CQ.periodo = $('#cq-periodo').value; if (CQ.pid != null) cqCarregarProduto(); };
+$('#cq-excel').onclick = () => {
+  if (CQ.pid == null) return alert('Escolha um produto primeiro.');
+  baixar(`${API_Q}/produto/${CQ.pid}/historico.xlsx?periodo=${encodeURIComponent(CQ.periodo)}`, $('#cq-excel'), 'Montando a planilha…');
+};
+$('#cq-atualizar').onclick = () => { cqCarregarProdutos(); if (CQ.pid != null) cqCarregarProduto(); };
+function cqSelecionarLinha(container, attr, id) {
+  container.querySelectorAll(`[${attr}]`).forEach(r => r.classList.toggle('sel', +r.getAttribute(attr) === id));
+}
+function cqCliqueHist(ev) {
+  const o = ev.target.closest('[data-ord-t]');
+  if (o) { CQ.ordem.hist = cqNovaOrdem(CQ.ordem.hist, o.dataset.ordC); cqDesenharProduto(); return focar(`[data-ord-t="hist"][data-ord-c="${o.dataset.ordC}"]`); }
+  const r = ev.target.closest('[data-cqh]');
+  if (!r) return;
+  if (CELULAR.matches) return cqAbrirNotaDoHistorico(+r.dataset.cqh);
+  CQ.hSel = +r.dataset.cqh;
+  cqSelecionarLinha($('#cq-hist'), 'data-cqh', CQ.hSel);
+}
+$('#cq-hist').addEventListener('click', cqCliqueHist);
+$('#cq-hist-c').addEventListener('click', cqCliqueHist);
+$('#cq-hist').addEventListener('dblclick', ev => {
+  const r = ev.target.closest('[data-cqh]');
+  if (r) cqAbrirNotaDoHistorico(+r.dataset.cqh);
+});
+function cqTeclaLinhas(ev, attr, abrir) {
+  const r = ev.target.closest(`[${attr}]`);
+  if (!r || ev.target !== r) return;
+  if (ev.key === 'Enter') { ev.preventDefault(); return abrir(+r.getAttribute(attr)); }
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    const irmao = ev.key === 'ArrowDown' ? r.nextElementSibling : r.previousElementSibling;
+    if (irmao && irmao.hasAttribute(attr)) { ev.preventDefault(); irmao.focus(); irmao.click(); }
+  }
+}
+$('#cq-hist').addEventListener('keydown', ev => cqTeclaLinhas(ev, 'data-cqh', cqAbrirNotaDoHistorico));
+$('#cq-hist-c').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('[data-cqh]')) { ev.preventDefault(); cqAbrirNotaDoHistorico(+ev.target.dataset.cqh); } });
+// duplo clique numa compra: a nota dela (período 'Todo o histórico', busca limpa), com os itens do produto destacados
+function cqAbrirNotaDoHistorico(itemId) {
+  const d = CQ.pd, h = d && d.historico.find(x => x.item_id === itemId);
+  if (!h) return;
+  CQ.nBusca = ''; $('#cq-nbusca').value = '';
+  CQ.nPeriodo = 'tudo'; if ($('#cq-nperiodo').options.length) $('#cq-nperiodo').value = 'tudo';
+  CQ.nLimite = CQ_PASSO;
+  cqTrocarSub('nota');
+  cqAbrirNota(h.nota_id, d.id);
+  const mostrar = () => { cqDesenharNotas(); cqRolarNota(); };
+  if (CQ.nCarga) CQ.nCarga.then(mostrar); else mostrar();
+}
+
+// ---------------------------------------------- 🧾 nota fiscal: itens da nota
+function cqCarregarNotas() {
+  if (CQ.nCarga) return CQ.nCarga;
+  CQ.nCarga = (async () => {
+    try {
+      const d = await api('GET', `${API_Q}/notas`);
+      if (!CQ.notas) {
+        $('#cq-nperiodo').innerHTML = d.periodos.map(p => `<option value="${esc(p.chave)}">${esc(p.rotulo)}</option>`).join('');
+        if (!d.periodos.some(p => p.chave === CQ.nPeriodo)) CQ.nPeriodo = d.periodo;
+      }
+      $('#cq-nperiodo').value = CQ.nPeriodo;
+      CQ.notas = d; CQ.nEm = Date.now();
+      cqDesenharNotas();
+    } catch (e) {
+      if (cqErroCarga(e)) return;
+      if (!CQ.notas) {
+        $('#cq-notas').innerHTML = $('#cq-notas-c').innerHTML = '';
+        $(CELULAR.matches ? '#cq-notas-c' : '#cq-notas').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" type="button" id="cq-n-de-novo">🔄 Tentar de novo</button></div>`;
+        $('#cq-n-de-novo').onclick = () => cqCarregarNotas();
+      } else status(e.message, 'erro');
+    } finally { CQ.nCarga = null; }
+  })();
+  return CQ.nCarga;
+}
+function cqNotasVisiveis() {
+  const d = CQ.notas;
+  if (!d) return [];
+  const corte = d.cortes[CQ.nPeriodo] || null, palavras = cqPalavras(CQ.nBusca);
+  return d.notas.filter(n => (!corte || (n.data && n.data >= corte)) && palavras.every(w => n.busca.includes(w)));
+}
+function cqDesenharNotas() {
+  const d = CQ.notas;
+  if (!d) {
+    if (!$('#cq-n-de-novo')) { $('#cq-notas').innerHTML = $('#cq-notas-c').innerHTML = ''; $(CELULAR.matches ? '#cq-notas-c' : '#cq-notas').innerHTML = '<div class="vazio">Carregando as notas…</div>'; }
+    $('#cq-nqtd').textContent = ''; return;
+  }
+  const vis = CQ.visNotas = cqOrdenar(cqNotasVisiveis(), CQ.ordem.notas, CQ_NOTAS);
+  const i = CQ.nid == null ? -1 : vis.findIndex(n => n.id === CQ.nid);
+  if (i >= CQ.nLimite) CQ.nLimite = Math.ceil((i + 1) / CQ_PASSO) * CQ_PASSO;   // a nota aberta aparece na tabela
+  const lista = vis.slice(0, CQ.nLimite), resto = vis.length - lista.length;
+  $('#cq-nqtd').textContent = `${vis.length} nota(s)`;
+  const vazio = `<div class="vazio">${d.notas.length ? 'Nenhuma nota com esta busca neste período.' : 'Nenhuma nota salva no estoque ainda.'}</div>`;
+  const mais = resto > 0 ? `<div class="cq-mais"><button class="btn" type="button" data-cqmais="1">Mostrar mais ${Math.min(CQ_PASSO, resto)} (faltam ${resto})</button></div>` : '';
+  if (CELULAR.matches) {
+    $('#cq-notas').innerHTML = '';
+    $('#cq-notas-c').innerHTML = lista.length ? lista.map(n => `<div class="cartao sem-ck${n.id === CQ.nid ? ' sel' : ''}" data-cqn="${n.id}" tabindex="0">
+      <div class="corpo"><div class="t"><b>NF ${esc(n.nf)} · ${esc(n.data_br)}</b><span class="chip">${esc(n.valor)}</span></div>
+      <div class="l">${esc(n.fornecedor)} · ${n.itens} item(ns)</div></div></div>`).join('') + mais : vazio;
+  } else {
+    $('#cq-notas-c').innerHTML = '';
+    $('#cq-notas').innerHTML = `<table><thead>${cqCab(CQ_NOTAS, CQ.ordem.notas, 'notas')}</thead><tbody>` +
+      lista.map(n => `<tr data-cqn="${n.id}" tabindex="0" class="${n.id === CQ.nid ? 'sel' : ''}"><td>${esc(n.data_br)}</td><td>${esc(n.nf)}</td>
+        <td class="nome">${esc(n.fornecedor)}</td><td class="num">${n.itens}</td><td class="num">${esc(n.valor)}</td></tr>`).join('') +
+      `</tbody></table>${lista.length ? mais : vazio}`;
+  }
+}
+function cqRolarNota() {                 // a nota aberta aparece na lista (no celular, dentro da caixa das notas)
+  const r = document.querySelector(`#cq-notas [data-cqn="${CQ.nid}"], #cq-notas-c [data-cqn="${CQ.nid}"]`);
+  if (!r) return;
+  const caixa = r.closest('#cq-notas, #cq-notas-c');
+  const a = caixa.getBoundingClientRect(), b = r.getBoundingClientRect();
+  if (b.top < a.top || b.bottom > a.bottom) caixa.scrollTop += b.top - a.top - (caixa.clientHeight - r.offsetHeight) / 2;
+}
+let cqTBusca = null;
+$('#cq-nbusca').addEventListener('input', () => {
+  clearTimeout(cqTBusca);
+  // quem digita na busca passa a destacar os itens pelo que digitou (e não mais o produto que veio do histórico)
+  cqTBusca = setTimeout(() => { CQ.nBusca = $('#cq-nbusca').value; CQ.nLimite = CQ_PASSO; CQ.destacar = null; cqDesenharNotas(); cqDesenharItens(); }, 120);
+});
+$('#cq-nperiodo').onchange = () => { CQ.nPeriodo = $('#cq-nperiodo').value; CQ.nLimite = CQ_PASSO; cqDesenharNotas(); };
+$('#cq-natualizar').onclick = () => { cqCarregarNotas(); if (CQ.nid != null) cqAbrirNota(CQ.nid, CQ.destacar, true); };
+function cqCliqueNotas(ev) {
+  const o = ev.target.closest('[data-ord-t]');
+  if (o) { CQ.ordem.notas = cqNovaOrdem(CQ.ordem.notas, o.dataset.ordC); cqDesenharNotas(); return focar(`[data-ord-t="notas"][data-ord-c="${o.dataset.ordC}"]`); }
+  if (ev.target.closest('[data-cqmais]')) { CQ.nLimite += CQ_PASSO; return cqDesenharNotas(); }
+  const r = ev.target.closest('[data-cqn]');
+  if (r && +r.dataset.cqn !== CQ.nid) cqAbrirNota(+r.dataset.cqn, null);
+}
+$('#cq-notas').addEventListener('click', cqCliqueNotas);
+$('#cq-notas-c').addEventListener('click', cqCliqueNotas);
+$('#cq-notas').addEventListener('keydown', ev => cqTeclaLinhas(ev, 'data-cqn', id => cqAbrirNota(id, null)));
+$('#cq-notas-c').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('[data-cqn]')) { ev.preventDefault(); cqAbrirNota(+ev.target.dataset.cqn, null); } });
+// destacar: o ProdutoID da compra (veio do histórico do produto) ou null (destaca o que está na busca)
+async function cqAbrirNota(nid, destacar, manter) {
+  const outra = CQ.nid !== nid;
+  CQ.nid = nid; CQ.destacar = destacar == null ? null : destacar;
+  if (!manter) { CQ.cat = null; CQ.iSel = null; }
+  document.querySelectorAll('#cq-notas [data-cqn], #cq-notas-c [data-cqn]').forEach(r => r.classList.toggle('sel', +r.dataset.cqn === nid));
+  if (outra) { CQ.nd = null; cqDesenharNota(); }
+  const seq = ++CQ.nSeq;
+  let d;
+  try { d = await api('GET', `${API_Q}/nota/${nid}`); }
+  catch (e) {
+    if (seq !== CQ.nSeq || cqErroCarga(e)) return;
+    if (e.status === 404) { CQ.nid = null; CQ.nd = null; cqDesenharNota(); cqCarregarNotas(); }
+    else if (!CQ.nd) $('#cq-nota-tit').textContent = e.message;
+    return falhou(e);
+  }
+  if (seq !== CQ.nSeq) return;
+  CQ.nd = d;
+  if (CQ.cat != null && !d.categorias.some(c => c.categoria === CQ.cat)) CQ.cat = null;
+  cqDesenharNota();
+  if (CELULAR.matches && outra) $('#cq-nota-tit').scrollIntoView({block: 'start', behavior: 'smooth'});
+}
+function cqDesenharNota() {
+  const d = CQ.nd && CQ.nd.id === CQ.nid ? CQ.nd : null;
+  if (!d) {
+    $('#cq-nota-tit').textContent = CQ.nid == null ? (CELULAR.matches ? 'Toque numa nota para ver os itens.' :
+      'Itens da nota selecionada (duplo clique num item mostra o histórico de preços do produto)') : 'Carregando a nota…';
+    $('#cq-itens').innerHTML = $('#cq-itens-c').innerHTML = $('#cq-cats').innerHTML = '';
+    $('#cq-total').textContent = ''; $('#cq-cat').hidden = true; $('#cq-todas').disabled = true;
+    return;
+  }
+  $('#cq-nota-tit').textContent = d.titulo;
+  $('#cq-cat').hidden = !d.categorias.length;
+  const roy = d.com_royalties, cls = roy ? '' : ' sem-roy';
+  $('#cq-cats').innerHTML = `<div class="cq-cat-lin cab${cls}"><span>Categoria</span><span class="num">Itens</span><span class="num">Valor</span><span>Participação</span>${roy ? '<span class="num">Com royalties</span>' : ''}</div>` +
+    d.categorias.map((c, i) => `<button type="button" class="cq-cat-lin${cls}${CQ.cat === c.categoria ? ' sel' : ''}" data-cqcat="${i}" aria-pressed="${CQ.cat === c.categoria}">
+      <span class="c">${esc(c.categoria)}</span><span class="num">${c.itens} item(ns)</span><span class="num">${esc(c.valor)}</span>
+      <span class="cq-part"><span class="pct">${esc(c.pct)}</span><span class="cq-bar" aria-hidden="true"><i style="width:${c.blocos * 5}%"></i></span></span>
+      ${roy ? `<span class="num roy">${esc(c.royalties)}</span>` : ''}</button>`).join('');
+  $('#cq-todas').disabled = CQ.cat == null;
+  cqDesenharItens();
+}
+function cqDesenharItens() {
+  const d = CQ.nd && CQ.nd.id === CQ.nid ? CQ.nd : null;
+  if (!d) return;
+  const palavras = cqPalavras(CQ.nBusca);
+  const achou = it => CQ.destacar != null ? it.produto_id === CQ.destacar : (palavras.length > 0 && palavras.every(w => it.busca.includes(w)));
+  const itens = cqOrdenar(d.itens.filter(it => CQ.cat == null || it.categoria === CQ.cat), CQ.ordem.itens, CQ_ITENS);
+  const vazio = `<div class="vazio">${d.itens.length ? 'Nenhum item nesta categoria.' : 'Esta nota não tem itens salvos.'}</div>`;
+  if (CELULAR.matches) {
+    $('#cq-itens').innerHTML = '';
+    $('#cq-itens-c').innerHTML = itens.length ? itens.map(it => `<div class="cartao sem-ck${achou(it) ? ' cq-achado' : ''}" data-cqi="${it.item_id}" tabindex="0">
+      <div class="corpo"><div class="t"><b>${esc(it.produto)}</b><span class="chip">${esc(it.total)}</span></div>
+      <div class="l">${esc(it.descricao)}</div>
+      <div class="l">${esc(it.embalagens)} emb. (Qtd/Cx ${esc(it.fator)}) × ${esc(it.custo_emb)} = ${esc(it.qtd)} ${esc(it.un)} a ${esc(it.custo)}</div></div></div>`).join('') : vazio;
+  } else {
+    $('#cq-itens-c').innerHTML = '';
+    $('#cq-itens').innerHTML = `<table><thead>${cqCab(CQ_ITENS, CQ.ordem.itens, 'itens')}</thead><tbody>` +
+      itens.map(it => `<tr data-cqi="${it.item_id}" tabindex="0" class="${achou(it) ? 'cq-achado' : ''}${it.item_id === CQ.iSel ? ' sel' : ''}">` +
+        CQ_ITENS.map(([, , cls, f]) => `<td class="${cls}">${esc(f(it))}</td>`).join('') + '</tr>').join('') +
+      `</tbody></table>${itens.length ? '' : vazio}`;
+  }
+  const partes = [];
+  const c = CQ.cat != null && d.categorias.find(x => x.categoria === CQ.cat);
+  if (c) partes.push(c.filtro);
+  partes.push(d.total);
+  if (d.total_royalties) partes.push(d.total_royalties);
+  if (d.valor_nf) partes.push(d.valor_nf);
+  $('#cq-total').textContent = partes.join('   ·   ');
+}
+$('#cq-cats').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-cqcat]'), d = CQ.nd;
+  if (!b || !d) return;
+  const c = d.categorias[+b.dataset.cqcat];
+  if (!c || c.categoria === CQ.cat) return;
+  CQ.cat = c.categoria;
+  cqDesenharNota();
+  focar(`[data-cqcat="${b.dataset.cqcat}"]`);
+});
+$('#cq-todas').onclick = () => { CQ.cat = null; cqDesenharNota(); };
+function cqCliqueItens(ev) {
+  const o = ev.target.closest('[data-ord-t]');
+  if (o) { CQ.ordem.itens = cqNovaOrdem(CQ.ordem.itens, o.dataset.ordC); cqDesenharItens(); return focar(`[data-ord-t="itens"][data-ord-c="${o.dataset.ordC}"]`); }
+  const r = ev.target.closest('[data-cqi]');
+  if (!r) return;
+  if (CELULAR.matches) return cqIrParaProduto(+r.dataset.cqi);
+  CQ.iSel = +r.dataset.cqi;
+  cqSelecionarLinha($('#cq-itens'), 'data-cqi', CQ.iSel);
+}
+$('#cq-itens').addEventListener('click', cqCliqueItens);
+$('#cq-itens-c').addEventListener('click', cqCliqueItens);
+$('#cq-itens').addEventListener('dblclick', ev => { const r = ev.target.closest('[data-cqi]'); if (r) cqIrParaProduto(+r.dataset.cqi); });
+$('#cq-itens').addEventListener('keydown', ev => cqTeclaLinhas(ev, 'data-cqi', cqIrParaProduto));
+$('#cq-itens-c').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('[data-cqi]')) { ev.preventDefault(); cqIrParaProduto(+ev.target.dataset.cqi); } });
+// duplo clique num item: o histórico de preços do produto dele
+function cqIrParaProduto(itemId) {
+  const it = CQ.nd && CQ.nd.itens.find(x => x.item_id === itemId);
+  if (!it) return;
+  if (!it.produto_id) return status('Este item não está ligado a um produto do estoque.', 'aviso');
+  CQ.busca = ''; $('#cq-busca').value = '';
+  cqTrocarSub('produto');
+  cqDesenharLista();
+  cqEscolher(it.produto_id);
+  const b = $(`#cq-lista [data-pid="${it.produto_id}"]`);
+  if (b) b.scrollIntoView({block: 'nearest'});
+}
+$('#cq-danfe').onclick = () => {
+  if (CQ.nid == null) return alert('Selecione uma nota na lista.');
+  const d = CQ.nd && CQ.nd.id === CQ.nid ? CQ.nd : null;
+  if (!d) return status('Carregando a nota… clique de novo em um instante.');
+  if (!d.danfe.ok) return alert(d.danfe.motivo);
+  const w = window.open(`/api/compras/recebimentos/${encodeURIComponent(d.danfe.chave)}/danfe`, '_blank');
+  if (w) w.opener = null;
+  else status('O navegador bloqueou a aba do DANFE: permita janelas (pop-ups) deste site e clique de novo.', 'aviso');
+};
+// Esc: na busca, limpa
+function cqEscape() {
+  const a = document.activeElement;
+  if (a && a.id === 'cq-busca' && a.value) { a.value = ''; CQ.busca = ''; cqDesenharLista(); }
+  else if (a && a.id === 'cq-nbusca' && a.value) { a.value = ''; CQ.nBusca = ''; CQ.nLimite = CQ_PASSO; cqDesenharNotas(); cqDesenharItens(); }
+}
+// ------------------------------------------------------------------ 🏷️ cadastro na franquia (a aba 9 do programa do PC)
+// Produto novo precisa ser cadastrado na franquia antes de vender: nome limpo, código de barras, NCM, custo e preço de
+// venda (custo × markup, terminando em ,90). As regras são as do cadastro_franquia.py (o servidor usa o mesmo arquivo);
+// aqui é só a tela. A planilha e o "marcar" conferem se a lista mudou no servidor desde que a tela carregou.
+const API_F = `${API_E}/franquia`;
+const FR = {
+  iniciado: false, d: null, porId: new Map(), carga: null, cargaDeNovo: false, em: 0, seq: 0, busca: '', mostrar: 'pendente',
+  cat: '', ordem: null, sel: new Set(), ancora: null, visiveis: [], ed: null, edN: -1, edModal: false, salvando: false,
+  ocupado: false, cod: null,
+};
+const FR_CAMPOS = ['nome', 'ean', 'ncm', 'custo', 'markup', 'venda'];
+const FR_COLS = [['situacao', 'Situação', 'fr-sit', l => l.situacao], ['nome', 'Nome para o cadastro', 'nome', l => l.nome],
+  ['ean', 'Código de barras', '', l => l.ean], ['ncm', 'NCM', '', l => l.ncm], ['custo', 'Custo (nota)', 'num', l => l.custo],
+  ['markup', 'Markup', 'num', l => l.markup], ['venda', 'Preço de venda', 'num', l => l.venda],
+  ['categoria', 'Categoria', '', l => l.categoria], ['origem', 'De onde veio o custo', 'fr-peq', l => l.origem],
+  ['avisos', 'Falta / conferir', 'fr-peq', l => l.avisos.join(', ')]];
+const FR_MARCAR = {cadastrado: 'JÁ CADASTRADOS na franquia', nao_vende: 'NÃO VENDE (não precisa cadastrar)', pendente: 'PARA ENVIAR de novo'};
+const frEsperar = ms => new Promise(ok => setTimeout(ok, ms));
+
+// ---------------------------------------------- as contas do editor (as do programa, exatas como o Decimal)
+// o cf.numero do programa: '2,5' / '2.5' / 'R$ 1.234,56' / '2,5x' -> {n, e} (= n ÷ 10^e). null = vazio; undefined = não
+// entendi (aí a tela não mexe no preço; quem explica o erro é o servidor, ao salvar)
+function frNumero(valor) {
+  let t = String(valor == null ? '' : valor).split('R$').join('').split(' ').join('').trim().replace(/[xX×]+$/, '');
+  if (!t) return null;
+  if (t.includes(',') && t.includes('.')) {
+    t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.split('.').join('').split(',').join('.') : t.split(',').join('');
+  } else t = t.split(',').join('.');
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,3}))?$/.exec(t);
+  if (!m || !(m[2] || m[3]) || typeof BigInt !== 'function') return undefined;
+  let dig = (m[2] || '') + (m[3] || ''), e = (m[3] || '').length - (m[4] ? parseInt(m[4], 10) : 0);
+  if (dig.length > 40 || e > 60) return undefined;
+  if (e < 0) { dig += '0'.repeat(-e); e = 0; }
+  const n = BigInt(dig || '0');
+  return {n: m[1] === '-' ? -n : n, e};
+}
+function frPot(k) { let r = BigInt(1); for (let i = 0; i < k; i++) r *= BigInt(10); return r; }
+// custo × markup, arredondado em ,90 SEMPRE para cima (preco_venda_sugerido): centavos (BigInt) ou null
+function frSugerido(c, m) {
+  if (!c || !m) return null;
+  const B = BigInt;
+  if (c.n <= B(0) || m.n <= B(0)) return null;
+  const p = c.n * m.n, e = c.e + m.e;
+  let cent;
+  if (e <= 2) cent = p * frPot(2 - e);
+  else { const div = frPot(e - 2); cent = p / div; if (B(2) * (p % div) >= div) cent += B(1); }
+  if (cent <= B(0)) return null;
+  const alvo = (cent / B(100)) * B(100) + B(90);
+  return cent <= alvo ? alvo : alvo + B(100);
+}
+// venda ÷ custo com 2 casas (markup_de): centésimos (BigInt) ou null
+function frMarkupDe(c, v) {
+  if (!c || !v) return null;
+  const B = BigInt;
+  if (c.n <= B(0)) return null;
+  const x = v.n * frPot(c.e + 2), y = c.n * frPot(v.e);
+  let q = x / y;
+  const r = x % y;
+  if (B(2) * (r < B(0) ? -r : r) >= y) q += x < B(0) ? B(-1) : B(1);
+  return q;
+}
+function frTextoVenda(cent) {             // "24,90"
+  const B = BigInt, neg = cent < B(0), a = neg ? -cent : cent;
+  return `${neg ? '-' : ''}${a / B(100)},${String(a % B(100)).padStart(2, '0')}`;
+}
+function frTextoMarkup(cent) {            // o fmt_qtd: 2,50 -> "2,5"
+  const B = BigInt, neg = cent < B(0), a = neg ? -cent : cent;
+  const dec = String(a % B(100)).padStart(2, '0').replace(/0+$/, '');
+  return `${neg ? '-' : ''}${a / B(100)}${dec ? ',' + dec : ''}`;
+}
+
+// ---------------------------------------------- a lista
+function frAbrir() {
+  if (!FR.iniciado) { FR.iniciado = true; frMontarEditor(); frPreencherEditor(null, 0); }
+  if (!FR.d || Date.now() - FR.em > CQ_FRESCO) frCarregar();
+  else ajustarAltura();
+}
+function frCarregar() {
+  if (FR.carga) { FR.cargaDeNovo = true; return FR.carga; }
+  FR.carga = (async () => {
+    try {
+      do {
+        FR.cargaDeNovo = false;
+        const seq = ++FR.seq, d = await api('GET', API_F);
+        if (seq === FR.seq) frAplicar(d);
+      } while (FR.cargaDeNovo);
+    } catch (e) {
+      if (cqErroCarga(e)) return;
+      if (!FR.d) {
+        $('#total-fr').textContent = '';
+        $('#grade-fr').innerHTML = $('#cartoes-fr').innerHTML = `<div class="vazio">${esc(e.message)}<br><br><button class="btn" type="button" data-fr-de-novo="1">🔄 Tentar de novo</button></div>`;
+      } else status(e.message, 'erro');
+    } finally { FR.carga = null; }
+  })();
+  return FR.carga;
+}
+function frAplicar(d) {
+  FR.d = d; FR.em = Date.now();
+  FR.porId = new Map(d.linhas.map(l => [l.id, l]));
+  $('#fr-mostrar').innerHTML = d.mostrar.map(m => `<option value="${esc(m.chave)}"${m.chave === FR.mostrar ? ' selected' : ''}>${esc(m.rotulo)}</option>`).join('');
+  if (FR.cat && !d.categorias.includes(FR.cat)) FR.cat = '';
+  $('#fr-cat').innerHTML = '<option value="">Todas</option>' +
+    d.categorias.map(c => `<option value="${esc(c)}"${c === FR.cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#fr-novos').hidden = !d.aviso_novos;
+  $('#fr-novos-txt').textContent = d.aviso_novos || '';
+  frDesenharLista(true);
+}
+// a resposta de uma gravação: a lista nova (se não veio, lê de novo) e a mensagem
+function frResposta(r, seq) {
+  if (r.recarregar) frCarregar();
+  else if (r.linhas) { if (seq === FR.seq) frAplicar(r); else frCarregar(); }
+  if (r.mensagem) status(r.mensagem);
+}
+function frVisiveis() {
+  if (!FR.d) return [];
+  const palavras = cqPalavras(FR.busca), m = FR.mostrar;
+  return cqOrdenar(FR.d.linhas.filter(l => {
+    if (m === 'chegando' && !(l.status === 'pendente' && l.chegando)) return false;
+    if (m !== 'todos' && m !== 'chegando' && l.status !== m) return false;
+    if (FR.cat && l.categoria !== FR.cat) return false;
+    return palavras.every(w => l.busca.includes(w));
+  }), FR.ordem, FR_COLS);
+}
+function frSelecionados() { return FR.visiveis.filter(l => FR.sel.has(l.id)); }
+function frClasse(l) {
+  const c = [];
+  if (l.status === 'cadastrado') c.push('fr-cadastrado');
+  else if (l.status === 'nao_vende') c.push('fr-naovende');
+  else if (l.chegando) c.push('fr-chegando');
+  if (l.avisos.length && (l.status === 'pendente' || l.status === 'enviado')) c.push('fr-aviso');
+  return c.join(' ');
+}
+function frTotal() {
+  const d = FR.d;
+  if (!d) return;
+  const c = d.contagem;
+  $('#total-fr').innerHTML = `<b>${FR.visiveis.length}</b> na lista · para enviar ${c.pendente} (🚚 ${c.chegando} chegando) · enviados ${c.enviado} · ` +
+    `cadastrados ${c.cadastrado} · não vende ${c.nao_vende}` + (FR.sel.size ? ` · <b>${FR.sel.size}</b> selecionado(s)` : '');
+}
+function frCartao(l) {
+  const s = FR.sel.has(l.id);
+  return `<div class="cartao ${frClasse(l)}${s ? ' sel' : ''}" data-fid="${l.id}" tabindex="0" aria-selected="${s}">
+    <label class="ck"><input type="checkbox" data-frck="${l.id}" aria-label="Marcar ${esc(l.nome)}"${s ? ' checked' : ''}></label>
+    <div class="corpo"><div class="t"><b>${esc(l.nome)}</b><span class="chip">${esc(l.situacao)}</span></div>
+    <div class="l">Custo ${esc(l.custo)} · markup ${esc(l.markup)} · venda <b>${esc(l.venda)}</b></div>
+    <div class="l">${l.ean === '—' ? 'sem código de barras' : esc(l.ean)} · NCM ${esc(l.ncm)} · ${esc(l.categoria)}</div>
+    ${l.avisos.length ? `<div class="l fr-av">⚠️ ${esc(l.avisos.join(', '))}</div>` : ''}</div></div>`;
+}
+function frDesenharLista(forcarEditor) {
+  if (!FR.d) return;
+  const vis = FR.visiveis = frVisiveis(), ids = new Set(vis.map(l => l.id));
+  for (const id of [...FR.sel]) if (!ids.has(id)) FR.sel.delete(id);      // como no programa: só os que estão na lista
+  frTotal();
+  const vazio = `<div class="vazio">${FR.d.linhas.length ? 'Nenhum produto com estes filtros.' : 'Nenhum produto no catálogo ainda.'}</div>`;
+  const todos = vis.length > 0 && vis.every(l => FR.sel.has(l.id));
+  if (CELULAR.matches) {
+    $('#grade-fr').innerHTML = '';
+    $('#cartoes-fr').innerHTML = vis.length ? vis.map(frCartao).join('') : vazio;
+  } else {
+    $('#cartoes-fr').innerHTML = '';
+    const ck = `<th class="ck"><input type="checkbox" id="frck-todos" aria-label="Selecionar todos da lista"${todos ? ' checked' : ''}></th>`;
+    $('#grade-fr').innerHTML = `<table><thead>${cqCab(FR_COLS, FR.ordem, 'fr', ck)}</thead><tbody>` + vis.map(l => {
+      const s = FR.sel.has(l.id);
+      return `<tr data-fid="${l.id}" tabindex="0" class="${frClasse(l)}${s ? ' sel' : ''}" aria-selected="${s}">` +
+        `<td class="ck"><input type="checkbox" data-frck="${l.id}" aria-label="Selecionar ${esc(l.nome)}"${s ? ' checked' : ''}></td>` +
+        FR_COLS.map(([, , cls, f]) => `<td class="${cls}">${esc(f(l))}</td>`).join('') + '</tr>';
+    }).join('') + `</tbody></table>${vis.length ? '' : vazio}`;
+  }
+  $('#frck-todos-c').checked = todos;
+  frSincronizarEditor(forcarEditor);
+  ajustarAltura();
+}
+// só troca as marcas (sem redesenhar: o clique duplo e o foco continuam na mesma linha)
+function frAtualizarSelecao() {
+  document.querySelectorAll('#grade-fr [data-fid], #cartoes-fr [data-fid]').forEach(r => {
+    const s = FR.sel.has(+r.dataset.fid);
+    r.classList.toggle('sel', s); r.setAttribute('aria-selected', s ? 'true' : 'false');
+    const ck = r.querySelector('[data-frck]');
+    if (ck) ck.checked = s;
+  });
+  const todos = FR.visiveis.length > 0 && FR.visiveis.every(l => FR.sel.has(l.id)), t = $('#frck-todos');
+  if (t) t.checked = todos;
+  $('#frck-todos-c').checked = todos;
+  frTotal();
+  frSincronizarEditor(false);
+}
+function frSelecionarTodos(sim) {
+  if (sim) FR.visiveis.forEach(l => FR.sel.add(l.id)); else FR.sel.clear();
+  frAtualizarSelecao();
+}
+function frFaixa(a, b, marcar, somar) {
+  const ids = FR.visiveis.map(l => l.id), i = ids.indexOf(a), j = ids.indexOf(b);
+  if (!somar) FR.sel = new Set();
+  if (i < 0 || j < 0) { if (marcar) FR.sel.add(b); else FR.sel.delete(b); return; }
+  ids.slice(Math.min(i, j), Math.max(i, j) + 1).forEach(x => marcar ? FR.sel.add(x) : FR.sel.delete(x));
+}
+function frCliqueGrade(ev) {
+  if (ev.target.closest('[data-fr-de-novo]')) return frCarregar();
+  const o = ev.target.closest('[data-ord-t]');
+  if (o) { FR.ordem = cqNovaOrdem(FR.ordem, o.dataset.ordC); frDesenharLista(); return focar(`[data-ord-t="fr"][data-ord-c="${o.dataset.ordC}"]`); }
+  if (ev.target.id === 'frck-todos') return frSelecionarTodos(ev.target.checked);
+  const r = ev.target.closest('[data-fid]');
+  if (!r) return;
+  const id = +r.dataset.fid, ck = ev.target.closest('[data-frck]');
+  if (ck) {                                    // a caixinha: marca ou desmarca só este (Shift: do último até este)
+    if (ev.shiftKey && FR.ancora != null) frFaixa(FR.ancora, id, ck.checked, true);
+    else if (ck.checked) FR.sel.add(id); else FR.sel.delete(id);
+    FR.ancora = id;
+    return frAtualizarSelecao();
+  }
+  if (ev.target.closest('td.ck')) return;
+  if (ev.shiftKey && FR.ancora != null) {       // Shift + clique: do último até este (Ctrl + Shift: junta com os que já estavam)
+    frFaixa(FR.ancora, id, true, ev.ctrlKey || ev.metaKey);
+    const s = window.getSelection && window.getSelection();
+    if (s) s.removeAllRanges();
+  } else if (ev.ctrlKey || ev.metaKey) {        // Ctrl + clique: põe ou tira este
+    if (FR.sel.has(id)) FR.sel.delete(id); else FR.sel.add(id);
+    FR.ancora = id;
+  } else { FR.sel = new Set([id]); FR.ancora = id; }
+  frAtualizarSelecao();
+}
+$('#grade-fr').addEventListener('click', frCliqueGrade);
+$('#grade-fr').addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'a' || ev.key === 'A') && !ev.target.matches('input, select, textarea')) {
+    ev.preventDefault(); return frSelecionarTodos(true);
+  }
+  const r = ev.target.closest('[data-fid]');
+  if (!r || ev.target !== r) return;
+  const id = +r.dataset.fid;
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    const irmao = ev.key === 'ArrowDown' ? r.nextElementSibling : r.previousElementSibling;
+    if (!irmao || !irmao.dataset.fid) return;
+    ev.preventDefault();
+    const nid = +irmao.dataset.fid;
+    if (ev.shiftKey) FR.sel.add(nid); else { FR.sel = new Set([nid]); FR.ancora = nid; }
+    frAtualizarSelecao(); irmao.focus();
+  } else if (ev.key === ' ') {
+    ev.preventDefault();
+    if (FR.sel.has(id)) FR.sel.delete(id); else FR.sel.add(id);
+    FR.ancora = id; frAtualizarSelecao();
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    if (FR.sel.size !== 1 || !FR.sel.has(id)) { FR.sel = new Set([id]); FR.ancora = id; frAtualizarSelecao(); }
+    const n = $('#fr-e-nome');
+    if (n && !n.disabled) { n.focus(); n.select(); }
+  }
+});
+$('#cartoes-fr').addEventListener('click', ev => {
+  if (ev.target.closest('[data-fr-de-novo]')) return frCarregar();
+  const r = ev.target.closest('[data-fid]');
+  if (!r) return;
+  const id = +r.dataset.fid, ck = ev.target.closest('[data-frck]');
+  if (ck) { if (ck.checked) FR.sel.add(id); else FR.sel.delete(id); FR.ancora = id; return frAtualizarSelecao(); }
+  if (ev.target.closest('label.ck')) return;
+  frAbrirEditorCelular(id);
+});
+$('#cartoes-fr').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.matches('[data-fid]')) { ev.preventDefault(); frAbrirEditorCelular(+ev.target.dataset.fid); }
+});
+$('#frck-todos-c').onchange = () => frSelecionarTodos($('#frck-todos-c').checked);
+let frTBusca = null;
+$('#fr-busca').addEventListener('input', () => {
+  clearTimeout(frTBusca);
+  frTBusca = setTimeout(() => { FR.busca = $('#fr-busca').value; frDesenharLista(); }, 100);
+});
+$('#fr-mostrar').onchange = () => { FR.mostrar = $('#fr-mostrar').value; frDesenharLista(); };
+$('#fr-cat').onchange = () => { FR.cat = $('#fr-cat').value; frDesenharLista(); };
+$('#fr-atualizar').onclick = () => frCarregar();
+$('#fr-ir-notas').onclick = () => trocarAba('notas');
+function frEscape() {
+  const a = document.activeElement;
+  if (a && a.id === 'fr-busca' && a.value) { a.value = ''; FR.busca = ''; return frDesenharLista(); }
+  if (a && a.closest && a.closest('#fr-ed, .fr-acoes')) return;        // quem está digitando no editor não perde o que digitou
+  if (FR.sel.size) { FR.sel.clear(); frAtualizarSelecao(); }
+}
+// a altura do que fica embaixo da tabela (o editor, os botões e o rodapé)
+function frAbaixo() {
+  const area = $('#area-fr'), gap = parseFloat(getComputedStyle(area).rowGap) || 0;
+  let h = 0;
+  for (const el of [$('#fr-ed'), $('#fr-acoes'), area.querySelector('.fr-rodape')]) if (el && el.offsetParent) h += el.offsetHeight + gap;
+  return h;
+}
+function frTrocouTela() {
+  if (FR.edModal) fecharModal();
+  frMontarEditor();
+  FR.ed = null; FR.edN = -1;
+  if (FR.d) frDesenharLista(true); else frPreencherEditor(null, 0);     // a lista ainda não chegou (ou falhou)
+}
+
+// ---------------------------------------------- o editor do produto (Enter = salvar)
+function frCamposHtml() {
+  return `<div class="fr-campos">
+    <label class="fr-c-nome">Nome para o cadastro<input id="fr-e-nome" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+    <label class="fr-c-ean">Código de barras<input id="fr-e-ean" autocomplete="off" inputmode="numeric" enterkeyhint="done"></label>
+    <label class="fr-c-ncm">NCM<input id="fr-e-ncm" autocomplete="off" inputmode="numeric" enterkeyhint="done"></label>
+    <label class="fr-c-custo">Preço de custo<input id="fr-e-custo" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
+    <label class="fr-c-markup">Markup (×)<input id="fr-e-markup" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
+    <label class="fr-c-venda">Preço de venda<input id="fr-e-venda" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
+    <span class="fr-c-bts"><button class="btn prim" type="button" id="fr-salvar">💾 Salvar</button>
+      <button class="btn" type="button" id="fr-voltar" title="Apaga o custo, o markup e o preço digitados: voltam a seguir a última nota e o markup da categoria">↺ Voltar à sugestão</button></span>
+  </div>
+  <div class="sm fr-detalhe" id="fr-detalhe"></div>`;
+}
+function frLigarEditor(caixa) {
+  for (const k of FR_CAMPOS) {
+    const inp = caixa.querySelector(`#fr-e-${k}`);
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); frSalvar(); } });
+    if (k === 'custo' || k === 'markup' || k === 'venda') inp.addEventListener('input', () => frRecalcular(k));
+  }
+  caixa.querySelector('#fr-salvar').onclick = () => frSalvar();
+  caixa.querySelector('#fr-voltar').onclick = () => frVoltarSugestao();
+}
+// no computador o editor fica embaixo da tabela (como no programa); no celular ele abre numa janela
+function frMontarEditor() {
+  const sec = $('#fr-ed');
+  if (CELULAR.matches) { sec.innerHTML = ''; return; }
+  if (sec.querySelector('#fr-e-nome')) return;
+  sec.innerHTML = `<div class="fr-ed-cab"><b>Produto selecionado</b><span class="sm">(Enter = salvar)</span></div>
+    <div class="fr-ed-prod" id="fr-ed-prod">Selecione um produto na lista.</div>` + frCamposHtml();
+  frLigarEditor(sec);
+  FR.ed = null; FR.edN = -1;
+}
+function frPreencherEditor(l, nSel) {
+  FR.ed = l ? {id: l.id, antes: Object.assign({}, l.ed), linha: l} : null;
+  FR.edN = nSel;
+  if (!$('#fr-e-nome')) return;
+  for (const k of FR_CAMPOS) { const inp = $(`#fr-e-${k}`); inp.value = l ? l.ed[k] : ''; inp.disabled = !l; }
+  $('#fr-salvar').disabled = !l;
+  frCabecalhoEditor(l, nSel);
+  frDetalhe();
+}
+function frCabecalhoEditor(l, nSel) {
+  const p = $('#fr-ed-prod');
+  if (p) p.textContent = l ? `${l.produto}  (ID ${l.id} · ${l.un} · ${l.status_txt})`
+    : nSel ? `${nSel} produtos selecionados: use os botões de baixo (markup, planilha, situação).` : 'Selecione um produto na lista.';
+}
+// tem algo digitado no editor que ainda não foi gravado?
+function frEditado() {
+  return !!FR.ed && !!$('#fr-e-nome') && FR_CAMPOS.some(k => $(`#fr-e-${k}`).value !== FR.ed.antes[k]);
+}
+// a ação foi neste produto (gravar, ↺ voltar, markup): o editor passa a mostrar o que o servidor mandar
+function frEditorSegueServidor(ids) {
+  if (FR.ed && ids.includes(FR.ed.id) && $('#fr-e-nome')) for (const k of FR_CAMPOS) FR.ed.antes[k] = $(`#fr-e-${k}`).value;
+}
+// o editor mostra o produto quando só UM está selecionado. listaNova: chegou a lista do servidor (🔄, voltar para a aba,
+// fim da leitura dos códigos, gravação): o produto do editor é lido de novo, MENOS se tem algo digitado (aí continua
+// como está, guardando o "antes" de quando foi aberto: gravar só manda o que a pessoa mudou)
+function frSincronizarEditor(listaNova) {
+  if (CELULAR.matches) return;
+  frMontarEditor();
+  const sel = frSelecionados(), um = sel.length === 1 ? sel[0] : null;
+  if (um && FR.ed && FR.ed.id === um.id && (!listaNova || frEditado())) {
+    if (FR.ed.linha !== um) { FR.ed.linha = um; frCabecalhoEditor(um, 1); frDetalhe(); }
+    return;
+  }
+  if (!listaNova && !um && !FR.ed && FR.edN === sel.length) return;
+  frPreencherEditor(um, sel.length);
+}
+function frDetalhe() {
+  const el = $('#fr-detalhe');
+  if (!el) return;
+  const ed = FR.ed;
+  if (!ed) { el.textContent = ''; return; }
+  const l = ed.linha, partes = [`Custo: ${l.origem}`];
+  if (l.origem_ean) partes.push(`Código de barras: ${l.origem_ean}`);
+  if (l.markup_padrao) partes.push(`Markup padrão de ${l.categoria}: ${l.markup_padrao}`);
+  const c = frNumero($('#fr-e-custo').value), v = frNumero($('#fr-e-venda').value);
+  if (c !== undefined && v !== undefined) {
+    const r = frMarkupDe(c, v);
+    if (r != null && r !== BigInt(0)) partes.push(`Venda ÷ custo = markup ${frTextoMarkup(r)}`);
+  }
+  if (l.chegando) partes.push(`🚚 chegando na NF ${l.chegando.nf} (${l.chegando.fornecedor})`);
+  el.textContent = partes.join('  ·  ');
+}
+// o markup ou o custo mudou: o preço de venda acompanha (custo × markup, terminando em ,90)
+function frRecalcular(mudou) {
+  if (mudou === 'markup' || mudou === 'custo') {
+    const c = frNumero($('#fr-e-custo').value), m = frNumero($('#fr-e-markup').value);
+    if (c !== undefined && m !== undefined) {
+      const v = frSugerido(c, m);
+      if (v != null) $('#fr-e-venda').value = frTextoVenda(v);
+    }
+  }
+  frDetalhe();
+}
+function frAbrirEditorCelular(id) {
+  const l = FR.porId.get(id);
+  if (!l) return;
+  frMontarEditor();                        // no celular ele tira o editor de baixo: os campos da janela têm os mesmos ids
+  janela(`<h3>🏷️ ${esc(l.produto)}</h3>
+    <div class="sm" style="margin-bottom:8px">ID ${l.id} · ${esc(l.un)} · ${esc(l.status_txt)}${l.avisos.length ? ` · <span class="fr-av">⚠️ ${esc(l.avisos.join(', '))}</span>` : ''}</div>` +
+    frCamposHtml(), () => { FR.edModal = false; FR.ed = null; }, 'estreito');
+  FR.edModal = true;
+  frLigarEditor($('#modal'));
+  frPreencherEditor(l, 1);
+}
+async function frSalvar() {
+  const ed = FR.ed;
+  if (!ed || FR.salvando || !$('#fr-e-nome')) return;
+  const novos = {};
+  for (const k of FR_CAMPOS) novos[k] = $(`#fr-e-${k}`).value;
+  FR.salvando = true;
+  const bt = $('#fr-salvar'), doModal = FR.edModal, marca = marcaJanela();
+  if (bt) bt.disabled = true;
+  const seq = ++FR.seq;
+  try {
+    const r = await api('POST', `${API_F}/salvar/${ed.id}`, {antes: ed.antes, novos});
+    if (doModal && marcaJanela() === marca) fecharModal();
+    if (r.nada) return status(r.mensagem);
+    // nada digitado depois do Enter: o editor mostra o que ficou gravado (digitou mais ou trocou de produto: continua como está)
+    if (FR.ed === ed && $('#fr-e-nome') && FR_CAMPOS.every(k => $(`#fr-e-${k}`).value === novos[k])) frEditorSegueServidor([ed.id]);
+    frResposta(r, seq);
+    if (!doModal && FR.sel.size === 1 && FR.sel.has(ed.id)) { const tr = $(`#grade-fr [data-fid="${ed.id}"]`); if (tr) tr.scrollIntoView({block: 'nearest'}); }
+  } catch (e) {
+    if (cqErroCarga(e)) return;
+    if (e.status === 409 && e.dados && e.dados.linhas) {     // o produto sumiu (apagado ou juntado em outra tela)
+      if (doModal && marcaJanela() === marca) fecharModal();
+      frAplicar(e.dados);
+    }
+    alert(e.message);
+  } finally {
+    FR.salvando = false;
+    if (bt && bt.isConnected) bt.disabled = !FR.ed;
+  }
+}
+function frVoltarSugestao() {
+  const ids = FR.edModal ? (FR.ed ? [FR.ed.id] : []) : frSelecionados().map(l => l.id);
+  if (!ids.length) return;
+  frAcao($('#fr-voltar'), async () => {
+    const seq = ++FR.seq, doModal = FR.edModal, marca = marcaJanela();
+    try {
+      const r = await api('POST', `${API_F}/voltar`, {ids});
+      if (doModal && marcaJanela() === marca) fecharModal();
+      frEditorSegueServidor(ids);
+      frResposta(r, seq);
+    } catch (e) { if (!cqErroCarga(e)) alert(e.message); }
+  });
+}
+
+// ---------------------------------------------- ações nos selecionados
+async function frAcao(botao, fn) {
+  if (FR.ocupado) return;
+  FR.ocupado = true;
+  if (botao) botao.disabled = true;
+  try { await fn(); } finally { FR.ocupado = false; if (botao && botao.isConnected) botao.disabled = false; }
+}
+function frMsgSelecione() {
+  return CELULAR.matches ? 'Marque os produtos na lista (☑ Marcar todos da lista = todos).' : 'Selecione os produtos na lista (Ctrl+A = todos da lista).';
+}
+function frAss(linhas) { const a = {}; linhas.forEach(l => { a[l.id] = l.ass; }); return a; }
+$('#fr-mk-aplicar').onclick = () => frAcao($('#fr-mk-aplicar'), async () => {
+  const sel = frSelecionados();
+  if (!sel.length) return alert(frMsgSelecione());
+  const seq = ++FR.seq, ids = sel.map(l => l.id);
+  try {
+    const r = await api('POST', `${API_F}/markup`, {ids, markup: $('#fr-mk').value});
+    frEditorSegueServidor(ids);
+    frResposta(r, seq);
+  }
+  catch (e) {
+    if (cqErroCarga(e)) return;
+    if (e.status === 409 && e.dados && e.dados.linhas) frAplicar(e.dados);
+    alert(e.message);
+  }
+});
+$('#fr-mk').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#fr-mk-aplicar').click(); } });
+// marca como cadastrado / não vende / para enviar (ou enviado, depois da planilha). A lista mudou no servidor: não marca.
+async function frEnviarMarcar(linhas, st, depoisDaPlanilha) {
+  const seq = ++FR.seq;
+  try {
+    frResposta(await api('POST', `${API_F}/marcar`, {ids: linhas.map(l => l.id), status: st, ass: frAss(linhas)}), seq);
+    return true;
+  } catch (e) {
+    if (cqErroCarga(e)) return false;
+    if (e.status === 409 && e.dados && e.dados.linhas) frAplicar(e.dados);
+    alert(depoisDaPlanilha && e.status === 409 ? 'A lista mudou depois da planilha (chegou nota nova ou alguém mexeu no programa do PC), ' +
+      'então não marquei como enviados. Confira a lista e gere a planilha de novo.' : e.message);
+    return false;
+  }
+}
+function frMarcar(st, botao) {
+  frAcao(botao, async () => {
+    const sel = frSelecionados();
+    if (!sel.length) return alert(frMsgSelecione());
+    const nomes = sel.slice(0, 12).map(l => `  • ${l.nome}`).join('\n') + (sel.length > 12 ? `\n  … e mais ${sel.length - 12}` : '');
+    if (!confirm(`Marcar ${sel.length} produto(s) como ${FR_MARCAR[st]}?\n\n${nomes}`)) return;
+    await frEnviarMarcar(sel, st, false);
+  });
+}
+$('#fr-cadastrado').onclick = () => frMarcar('cadastrado', $('#fr-cadastrado'));
+$('#fr-naovende').onclick = () => frMarcar('nao_vende', $('#fr-naovende'));
+$('#fr-pendente').onclick = () => frMarcar('pendente', $('#fr-pendente'));
+// 📤 a planilha para a franquia: os selecionados (ou todos da lista); depois, marcar os "para enviar" como ENVIADOS
+$('#fr-planilha').onclick = () => frAcao($('#fr-planilha'), async () => {
+  let sel = frSelecionados();
+  if (!sel.length) {
+    if (!FR.visiveis.length) return alert('Nenhum produto na lista.');
+    if (!confirm(`Nenhum produto selecionado. Gerar com os ${FR.visiveis.length} da lista?`)) return;
+    sel = FR.visiveis.slice();
+  }
+  const probs = sel.filter(l => l.avisos.length);
+  if (probs.length) {
+    const txt = probs.slice(0, 15).map(l => `  • ${l.nome}: ${l.avisos.join(', ')}`).join('\n') + (probs.length > 15 ? `\n  … e mais ${probs.length - 15}` : '');
+    if (!confirm(`${probs.length} produto(s) com algo faltando ou estranho:\n\n${txt}\n\nGerar a planilha assim mesmo? (Cancelar = voltar e completar)`)) return;
+  }
+  let nome;
+  status('Montando a planilha…');
+  try { nome = await baixarArquivo(`${API_F}/planilha.xlsx`, {ids: sel.map(l => l.id), ass: frAss(sel)}); }
+  catch (e) {
+    tirarStatus('Montando a planilha');
+    if (cqErroCarga(e)) return;
+    if (e.status === 409 && e.dados && e.dados.linhas) frAplicar(e.dados);
+    return alert(e.message);
+  }
+  const pend = sel.filter(l => l.status === 'pendente');
+  if (pend.length && confirm(`Planilha salva: ${nome}\n\nMarcar os ${pend.length} produto(s) como ENVIADOS à franquia?\n` +
+      "(os valores mandados ficam guardados; quando a franquia confirmar, use '✅ Já cadastrado')")) {
+    if (!await frEnviarMarcar(pend, 'enviado', true)) return;
+  }
+  status(`Planilha da franquia salva (${sel.length} produto(s)): ${nome}`);
+});
+// ⚙️ markup padrão por categoria
+$('#fr-markups').onclick = () => frAcao($('#fr-markups'), async () => {
+  let d;
+  try { d = await api('GET', `${API_F}/markups`); }
+  catch (e) { if (!cqErroCarga(e)) falhou(e); return; }
+  frJanelaMarkups(d);
+});
+function frJanelaMarkups(d, erro) {
+  if (!d.categorias.length) return alert('Nenhuma categoria cadastrada ainda. Crie as categorias no 📋 Catálogo (⚙️ Categorias).');
+  janela(`<h3>⚙️ Markup padrão por categoria</h3>
+    <p class="mini" style="white-space:pre-line;margin-top:0">Markup que já vem preenchido para os produtos de cada categoria
+(2,5 = preço de venda = custo × 2,5). Em branco = sem padrão.</p>
+    ${erro ? `<div class="aviso-nota erro" style="margin-bottom:8px">${esc(erro)}</div>` : ''}
+    <div class="fr-mks">${d.categorias.map((c, i) => `<label class="fr-mk-lin"><span>${esc(c.categoria)}</span><input data-frmk="${i}" inputmode="decimal" maxlength="12" autocomplete="off" value="${esc(c.markup)}" aria-label="Markup padrão de ${esc(c.categoria)}"></label>`).join('')}</div>
+    <div class="acoes-ficha" style="margin-top:12px"><button class="btn prim" type="button" id="fr-mk-salvar">💾 Salvar</button></div>`, null, 'estreito');
+  const salvar = async () => {
+    const bt = $('#fr-mk-salvar');
+    if (!bt || bt.disabled) return;
+    const mudancas = d.categorias.map((c, i) => ({categoria: c.categoria, antes: c.markup, novo: $(`[data-frmk="${i}"]`).value}))
+      .filter(m => m.novo.trim() !== m.antes);
+    bt.disabled = true;
+    const marca = marcaJanela(), seq = ++FR.seq;
+    try {
+      const r = await api('POST', `${API_F}/markups`, {mudancas});
+      if (marcaJanela() === marca) fecharModal();
+      frResposta(r, seq);
+    } catch (e) {
+      if (cqErroCarga(e)) return;
+      if (marcaJanela() !== marca) return falhou(e);
+      if (e.status === 409 && e.dados && e.dados.categorias) return frJanelaMarkups(e.dados, e.message);
+      alert(e.message);
+    } finally { if (bt.isConnected) bt.disabled = false; }
+  };
+  $('#fr-mk-salvar').onclick = salvar;
+  document.querySelectorAll('[data-frmk]').forEach(inp => inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); salvar(); }
+  }));
+  if (!CELULAR.matches) { const p = $('[data-frmk="0"]'); if (p) p.focus(); }
+}
+// 🔎 códigos de barras das notas antigas: o servidor lê em segundo plano (pode levar minutos); a tela acompanha
+function frRotuloCodigos(longo, curto) {
+  const bt = $('#fr-codigos');
+  bt.querySelector('.txt').textContent = longo;
+  bt.querySelector('.curto').textContent = curto;
+}
+$('#fr-codigos').onclick = async () => {
+  const bt = $('#fr-codigos');
+  if (FR.cod != null || bt.disabled) return;
+  if (!confirm("Vou ler os XMLs guardados (notas da SEFAZ e a pasta 'importadas') e pegar o código de barras da UNIDADE dos " +
+               'produtos comprados em caixa.\n\nPode levar alguns minutos. Continuar?')) return;
+  bt.disabled = true;
+  frRotuloCodigos('Lendo notas antigas…', 'Lendo…');
+  let r;
+  try { r = await api('POST', `${API_F}/codigos`); }
+  catch (e) {
+    bt.disabled = false; frRotuloCodigos('Códigos de barras das notas antigas', 'Códigos antigos');
+    if (!cqErroCarga(e)) falhou(e);
+    return;
+  }
+  frAcompanharCodigos(r.id);
+};
+async function frAcompanharCodigos(id) {
+  if (FR.cod != null) return;              // já acompanhando
+  FR.cod = id;
+  $('#fr-codigos').disabled = true;
+  let r = null, falhas = 0;
+  try {
+    for (;;) {
+      try { r = await api('GET', `${API_F}/codigos?id=${encodeURIComponent(id)}`); falhas = 0; }
+      catch (e) {
+        if (cqErroCarga(e)) return;
+        if (++falhas > 30) { status('Perdi o contato com o servidor enquanto ele lia as notas antigas. Confira a lista daqui a pouco (🔄).', 'aviso'); return; }
+        await frEsperar(2000);
+        continue;
+      }
+      if (!r.rodando) break;
+      if (r.total) frRotuloCodigos(`Lendo notas antigas… ${r.i} de ${r.total}`, `Lendo… ${r.i}/${r.total}`);
+      await frEsperar(700);
+    }
+  } finally { FR.cod = null; $('#fr-codigos').disabled = false; frRotuloCodigos('Códigos de barras das notas antigas', 'Códigos antigos'); }
+  if (r && r.texto) alert(r.texto);
+  else status('A leitura das notas antigas parou antes de terminar (o servidor reiniciou?). Clique de novo se precisar.', 'aviso');
+  frCarregar();
 }
 {% endblock %}

@@ -182,6 +182,37 @@ def definir_markup_categoria(categoria, texto):
     return (f"Markup padrão de {categoria}: {str(m).replace('.', ',')}" if m else f"{categoria} ficou sem markup padrão.")
 
 
+def definir_markups_categorias(pares):
+    """Vários markups padrão de uma vez, numa transação só: se um falhar, nenhum fica gravado.
+    pares = [(categoria, '2,5'), ...] (vazio ou 0 = sem padrão). Devolve quantos gravou."""
+    valores = []
+    for categoria, texto in pares:
+        m = numero(texto, 'Markup')
+        if m is not None and (m < 0 or m > MARKUP_MAXIMO):
+            raise ErroCadastro(f"Markup precisa estar entre 0 e {MARKUP_MAXIMO} (ex.: 2,5 = custo × 2,5).")
+        valores.append((categoria, m if m else None))
+    if not valores:
+        return 0
+    garantir_tabelas()
+    conn = _conexao()
+    try:
+        cur = conn.cursor()
+        for categoria, m in valores:
+            cur.execute("UPDATE CategoriasProduto SET MarkupPadrao = ? WHERE NomeCategoria = ?", m, categoria)
+            if getattr(cur, 'rowcount', 1) == 0:
+                raise ErroCadastro(f"Categoria '{categoria}' não encontrada.")
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        conn.close()
+    return len(valores)
+
+
 # ------------------------------------------------------------------------------
 # Notas que estão chegando (XML da SEFAZ ainda não lançado)
 # ------------------------------------------------------------------------------

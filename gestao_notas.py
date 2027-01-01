@@ -929,8 +929,7 @@ def criar_produto_e_vincular(chave, n_item, dados, usuario):
             conn.close()
     logger.info(f"[ESTOQUE WEB] {GE._quem(usuario)}: criou o produto {produto_id} '{nome}' ({unidade}, {categoria}) e o vínculo "
                 f"{vinculo_id} '{d['descricao']}' ({n['fornecedor']}, NF {n['numero']}) com Qtd/Cx {fator}.")
-    msg = (f"Produto '{nome}' criado e vinculado. É produto NOVO: mande o cadastro para a franquia na aba 🏷️ Cadastro Franquia "
-           "(no programa do PC).")
+    msg = f"Produto '{nome}' criado e vinculado. É produto NOVO: mande o cadastro para a franquia na aba 🏷️ Franquia."
     if forn_novo:
         msg += f" Fornecedor '{n['fornecedor_xml'] or n['cnpj']}' cadastrado."
     return {'ok': True, 'mensagem': msg, 'produto_id': produto_id, 'vinculo_id': vinculo_id, 'nota': nota(chave)}
