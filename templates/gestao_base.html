@@ -34,15 +34,28 @@
   select, textarea { border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: #fff; }
   input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--verde); outline-offset: 1px; }
 
-  /* ---------- topo ---------- */
-  header { background: var(--verde); color: #fff; display: flex; align-items: center; gap: 14px; padding: 8px 16px; flex-wrap: wrap; }
-  header .marca { font-weight: 800; font-size: 17px; }
-  header nav { display: flex; gap: 4px; flex-wrap: wrap; }
-  header nav a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
-  header nav a.ativo { background: rgba(255,255,255,.18); }
+  /* ---------- topo: [MENU POR ÁREAS] as 3 áreas em cima; embaixo (.subnav) só as telas da área aberta ---------- */
+  header { background: var(--verde); color: #fff; display: flex; align-items: center; gap: 14px; padding: 7px 16px; }
+  header .marca { font-weight: 800; font-size: 17px; white-space: nowrap; }
+  header .areas { display: flex; gap: 4px; }
+  header .areas a { color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 9px; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px; }
+  header .areas a:hover { background: rgba(255,255,255,.14); }
+  header .areas a.ativo { background: #fff; color: var(--verde-esc); }
+  header .curto, header .so-cel { display: none; }
   header .dir { margin-left: auto; display: flex; align-items: center; gap: 8px; }
   header .dir a, header .dir button { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.4);
-    border-radius: 8px; padding: 5px 10px; text-decoration: none; font-weight: 600; }
+    border-radius: 8px; padding: 5px 10px; text-decoration: none; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  header .dir a:hover, header .dir button:hover { background: rgba(255,255,255,.14); }
+  header .dir a.ativo { background: #fff; color: var(--verde-esc); border-color: #fff; }
+  .subnav { background: #fff; border-bottom: 1px solid var(--linha); display: flex; gap: 2px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
+  .subnav::-webkit-scrollbar { display: none; }
+  .subnav a { color: var(--suave); text-decoration: none; padding: 10px 12px 8px; font-weight: 600; white-space: nowrap;
+    border-bottom: 3px solid transparent; }
+  .subnav a:hover { color: var(--texto); border-bottom-color: var(--linha); }
+  .subnav a.ativo { color: var(--verde-esc); border-bottom-color: var(--verde); font-weight: 800; }
+  @media (max-width: 1100px) { header .marca { display: none; } }
+  @media (max-width: 900px) { #quem { display: none; } header .areas a { padding: 6px 10px; } }
 
   /* ---------- barra de ferramentas ---------- */
   .barra { background: var(--cartao); border-bottom: 1px solid var(--linha); padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -87,10 +100,19 @@
     .barra .sep { display: none; }
     .barra .acoes .btn .txt { display: none; }
     .barra .acoes .btn .curto { display: inline; }
-    header { padding: 8px 10px; gap: 6px 10px; }
+    /* [MENU POR ÁREAS] no celular o topo vira uma barra de 6 botões (ícone em cima do nome): 3 áreas | Avisos, App, Sair;
+       as telas da área rolam para o lado na linha de baixo */
+    header { padding: 4px 6px; gap: 4px; }
     header .marca, #quem { display: none; }
-    header nav { order: 2; width: 100%; }
-    header nav a { padding: 6px 8px; }
+    header .areas { flex: 3; gap: 2px; min-width: 0; }
+    header .dir { flex: 2; gap: 2px; margin-left: 0; padding-left: 4px; border-left: 1px solid rgba(255,255,255,.25); min-width: 0; }
+    header .areas a, header .dir a, header .dir button { flex: 1; flex-direction: column; gap: 1px; padding: 4px 2px; border: 0;
+      border-radius: 9px; font-size: 12px; font-weight: 700; min-width: 0; justify-content: center; }
+    header .areas .ic, header .dir .ic { font-size: 19px; line-height: 1.1; }
+    header .areas .txt { display: none; }
+    header .curto, header .so-cel { display: inline; }
+    .subnav { padding: 0 4px; }
+    .subnav a { padding: 9px 10px 7px; font-size: 14px; }
     .form .dupla { grid-template-columns: 1fr; }
   }
 </style>
@@ -114,29 +136,31 @@
 </div>
 
 <div id="app" hidden>
+  {#- [MENU POR ÁREAS] em cima as 3 áreas; embaixo só as telas da área aberta (a lista vem do servidor: areas_gestao) #}
+  {%- set ns = namespace(area=None) %}
+  {%- for a in areas_gestao %}{% for p in a.paginas %}{% if p[0] and p[0] == pagina %}{% set ns.area = a %}{% endif %}{% endfor %}{% endfor %}
   <header>
     <span class="marca">Gela Boca · Gestão</span>
-    <nav>
-      <a href="/gestao/escala"{% if pagina == 'escala' %} class="ativo" aria-current="page"{% endif %}>🗓️ Escala</a>
-      <a href="/gestao/freelancers"{% if pagina == 'freelancers' %} class="ativo" aria-current="page"{% endif %} title="Funcionários fixos e freelancers">👥 Equipe</a>
-      <a href="/gestao/pagamentos"{% if pagina == 'pagamentos' %} class="ativo" aria-current="page"{% endif %}>💰 Pagamentos</a>
-      <a href="/gestao/frente"{% if pagina == 'frente' %} class="ativo" aria-current="page"{% endif %} title="Freezers da frente e o checklist semanal do repositor">🧊 Frente</a>
-      <a href="/gestao/estoque"{% if pagina == 'estoque' %} class="ativo" aria-current="page"{% endif %} title="Catálogo de produtos, categorias e fornecedores do estoque">📦 Estoque</a>
-      <a href="/gestao/folha"{% if pagina == 'folha' %} class="ativo" aria-current="page"{% endif %}>📊 Folha</a>
-      <a href="/gestao/avisos"{% if pagina == 'avisos' %} class="ativo" aria-current="page"{% endif %}>📣 Avisos</a>
-      <a href="/gestao/clientes"{% if pagina == 'clientes' %} class="ativo" aria-current="page"{% endif %}>📢 Clientes</a>
-      <a href="/gestao/delivery"{% if pagina == 'delivery' %} class="ativo" aria-current="page"{% endif %} title="Página de pedidos (link da bio): marcas, iFood, 99Food e WhatsApp">🛵 Delivery</a>
-      <a href="/gestao/comunicados"{% if pagina == 'comunicados' %} class="ativo" aria-current="page"{% endif %}>📨 Comunicados</a>
-      <a href="/gestao/perfil"{% if pagina == 'perfil' %} class="ativo" aria-current="page"{% endif %}>🧭 Perfil</a>
-      <a href="/gestao/lideranca"{% if pagina == 'lideranca' %} class="ativo" aria-current="page"{% endif %}>👔 Liderança</a>
-      <a href="/atendimento" title="Central de Atendimento do WhatsApp (abre a central)">💬 Atendimento</a>
+    <nav class="areas" aria-label="Áreas da gestão">
+      {%- for a in areas_gestao %}
+      <a href="{{ a.paginas[0][1] }}"{% if ns.area and ns.area.id == a.id %} class="ativo" aria-current="true"{% endif %}
+         title="{{ a.paginas | map(attribute=3) | join(' · ') }}"><span class="ic" aria-hidden="true">{{ a.ic }}</span><span class="txt">{{ a.nome }}</span><span class="curto">{{ a.curto }}</span></a>
+      {%- endfor %}
     </nav>
     <div class="dir">
       <span id="quem" class="mini"></span>
-      <a href="/compras/" title="Voltar ao app de compras">📱 App</a>
-      <button id="btn-sair" type="button" title="Sair (também sai do app de compras neste aparelho)">Sair</button>
+      <a href="{{ avisos_gestao[1] }}"{% if pagina == avisos_gestao[0] %} class="ativo" aria-current="page"{% endif %} title="{{ avisos_gestao[4] }}"><span class="ic" aria-hidden="true">{{ avisos_gestao[2] }}</span><span class="txt">{{ avisos_gestao[3] }}</span></a>
+      <a href="/compras/" title="Voltar ao app de compras"><span class="ic" aria-hidden="true">📱</span><span class="txt">App</span></a>
+      <button id="btn-sair" type="button" title="Sair (também sai do app de compras neste aparelho)"><span class="ic so-cel" aria-hidden="true">🚪</span><span class="txt">Sair</span></button>
     </div>
   </header>
+  {%- if ns.area %}
+  <nav class="subnav" aria-label="Telas de {{ ns.area.nome }}">
+    {%- for p in ns.area.paginas %}
+    <a href="{{ p[1] }}"{% if p[0] and p[0] == pagina %} class="ativo" aria-current="page"{% endif %} title="{{ p[4] }}">{{ p[2] }} {{ p[3] }}</a>
+    {%- endfor %}
+  </nav>
+  {%- endif %}
 {% block conteudo %}{% endblock %}
 </div>
 
@@ -267,9 +291,16 @@ async function iniciar() {
     iniciarApp(r.usuario);
   } catch (e) { if (e.status !== 401 && e.status !== 403) { mostrarLogin(); $('#erro-login').textContent = e.message; } }
 }
+// [MENU POR ÁREAS] no celular a linha das telas rola para o lado: deixa a tela aberta à vista
+function mostrarTelaAtiva() {
+  const sub = $('.subnav'), a = sub && sub.querySelector('a.ativo');
+  if (!a || sub.scrollWidth <= sub.clientWidth) return;
+  sub.scrollLeft += a.getBoundingClientRect().left - sub.getBoundingClientRect().left - (sub.clientWidth - a.offsetWidth) / 2;
+}
 function iniciarApp(usuario) {
   BASE.usuario = usuario;
   $('#login').hidden = true; $('#app').hidden = false;
+  mostrarTelaAtiva();
   $('#quem').textContent = '👤 ' + usuario.nome;
   if (typeof aoEntrar === 'function') aoEntrar(usuario);      // cada página carrega os seus dados
 }

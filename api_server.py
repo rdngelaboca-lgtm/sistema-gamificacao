@@ -142,7 +142,39 @@ ID_GESTOR = getattr(config, 'ID_GESTOR_PADRAO', 2)
 # config.py e reiniciar a API.
 @app.context_processor
 def _chave_gamificacao_nas_telas():
-    return {'gamificacao': database.gamificacao_ativa()}
+    gamificacao = database.gamificacao_ativa()
+    return {'gamificacao': gamificacao, 'areas_gestao': _areas_gestao(gamificacao), 'avisos_gestao': AVISOS_GESTAO}
+
+
+# [MENU POR ÁREAS 01/2027] As telas da Gestão Web em 3 áreas. O topo da Gestão mostra as áreas e, embaixo, só as
+# telas da área aberta; a lateral e a tela Gestão do app de compras usam a mesma lista (uma lista só para os dois).
+# Cada tela: (pagina, endereço, ícone, nome, para que serve). pagina = o nome que a rota passa em _pagina_gestao;
+# '' = abre outro app (a central de atendimento). Os 📣 Avisos do robô valem para todas as áreas: ficam no canto.
+AVISOS_GESTAO = ('avisos', '/gestao/avisos', '📣', 'Avisos', 'O que o robô manda no grupo da gestão e para onde')
+
+
+def _areas_gestao(gamificacao):
+    return [
+        {'id': 'equipe', 'ic': '👥', 'nome': 'Equipe e escala', 'curto': 'Equipe', 'resumo': 'Escala, equipe, pagamentos e folha',
+         'paginas': [
+            ('escala', '/gestao/escala', '🗓️', 'Escala', 'Quem trabalha em cada dia e em qual posição'),
+            ('freelancers', '/gestao/freelancers', '👥', 'Equipe',
+             'Fixos e freelancers: cadastro' + (', tarefas' if gamificacao else '') + ' e WhatsApp'),
+            ('pagamentos', '/gestao/pagamentos', '💰', 'Pagamentos', 'Diárias dos freelancers, Pix e recibos'),
+            ('folha', '/gestao/folha', '📊', 'Folha × Faturamento', 'Dia a dia, gráfico do mês, clima e meta'),
+            ('comunicados', '/gestao/comunicados', '📨', 'Comunicados', 'Recados para a equipe no WhatsApp e quem leu'),
+            ('perfil', '/gestao/perfil', '🧭', 'Perfil da equipe', 'Avaliação DISC dos fixos e dos candidatos'),
+            ('lideranca', '/gestao/lideranca', '👔', 'Liderança', 'Perfil de liderança dos sócios e líderes')]},
+        {'id': 'estoque', 'ic': '📦', 'nome': 'Estoque', 'curto': 'Estoque', 'resumo': 'Catálogo, notas, contagens e frente',
+         'paginas': [
+            ('estoque', '/gestao/estoque', '📦', 'Estoque', 'Catálogo, fornecedores, notas, contagens e sugestão de compra'),
+            ('frente', '/gestao/frente', '🧊', 'Frente', 'Freezers do atendimento e o checklist do repositor')]},
+        {'id': 'clientes', 'ic': '💬', 'nome': 'Clientes', 'curto': 'Clientes', 'resumo': 'Atendimento, clientes e delivery',
+         'paginas': [
+            ('clientes', '/gestao/clientes', '📢', 'Clientes', 'Cadastro e mensagens com foto para os clientes no WhatsApp'),
+            ('delivery', '/gestao/delivery', '🛵', 'Delivery', 'Página de pedidos: marcas, iFood, 99Food e WhatsApp'),
+            ('', '/atendimento', '💬', 'Atendimento', 'Central do WhatsApp (abre a central)')]},
+    ]
 
 
 # ==============================================================================

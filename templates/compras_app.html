@@ -312,6 +312,10 @@
     .menu-link { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: 10px; color: var(--texto);
       text-decoration: none; font-size: 14px; font-weight: 600; flex-shrink: 0; }
     .menu-link .ic { width: 22px; text-align: center; }
+    .menu-link.menu-area { align-items: flex-start; padding: 7px 12px; }
+    .menu-area .ic { font-size: 17px; line-height: 1.3; }
+    .menu-area b { display: block; font-weight: 700; }
+    .menu-area .telas { display: block; font-size: 12px; font-weight: 500; color: var(--suave); line-height: 1.3; margin-top: 1px; }
     .menu-pe { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 6px 0; border-top: 1px solid var(--linha2);
       flex-shrink: 0; }
     .menu-pe .quadrado { width: 36px; height: 36px; border-radius: 99px; font-weight: 800; }
@@ -628,8 +632,10 @@ function navbar(ativa, soComputador) {
   const gestao = gestor ? b('orcamentos', ICONES.orcamento, 'Orçar') + b('gestao', ICONES.grafico, 'Gestão') : '';
   // [COMPUTADOR] marca, atalhos da Gestão e Sair: só aparecem no menu da lateral (tela larga); no celular ficam escondidos
   const marca = '<div class="menu-marca"><img src="/compras/arquivos/icone-192.png" alt=""><div><b>Gela Boca</b><span>Compras</span></div></div>';
-  const atalhos = gestor ? `<div class="menu-grupo">Gestão da loja</div>${ATALHOS_GESTAO_WEB.map(([href, ic, txt]) =>
-      `<a class="menu-link" href="${href}"><span class="ic" aria-hidden="true">${ic}</span>${txt}</a>`).join('')}` : '';
+  // [MENU POR ÁREAS] na lateral, só as 3 áreas da Gestão Web (cada uma abre na 1ª tela; lá em cima ficam as outras da área)
+  const atalhos = gestor ? `<div class="menu-grupo">Gestão da loja</div>${AREAS_GESTAO_WEB.map(a =>
+      `<a class="menu-link menu-area" href="${a.paginas[0][1]}" title="${esc(a.paginas.map(p => p[3]).join(' · '))}"><span class="ic" aria-hidden="true">${a.ic}</span>
+        <span class="grow"><b>${esc(a.nome)}</b><span class="telas">${esc(a.resumo)}</span></span></a>`).join('')}` : '';
   const pe = E.usuario ? `<div class="menu-pe"><div class="quadrado">${esc(E.usuario.nome.slice(0, 1))}</div>
       <div class="grow nome">${esc(E.usuario.nome)}</div><button class="icone-btn" data-acao="sair" aria-label="Sair (trocar de usuário)">${ICONES.sair}</button></div>` : '';
   return `<nav class="navbar${soComputador ? ' so-pc' : ''}">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
@@ -1955,24 +1961,17 @@ function carregarSecaoGestao(s) {
   else if (s === 'inflacao') carregarRelatorio('inflacao');
   else if (s === 'barato') carregarRelatorio('mais-barato', T.p.mesRel);
 }
-// [GESTÃO EM 3 ÁREAS] páginas da Gestão Web: abrem no navegador, com o mesmo login do app
-const ATALHOS_GESTAO_WEB = [
-  ['/gestao/escala', '🗓️', 'Escala da loja', 'Quem trabalha em cada dia e em qual posição'],
-  ['/gestao/folha', '📊', 'Folha × Faturamento', 'Dia a dia, gráfico do mês, clima e meta'],
-  ['/gestao/pagamentos', '💰', 'Pagamentos', 'Diárias dos freelancers, Pix e recibos'],
-  ['/gestao/freelancers', '👥', 'Equipe', 'Fixos e freelancers: cadastro{% if gamificacao %}, tarefas{% endif %} e WhatsApp'],
-  ['/gestao/frente', '🧊', 'Frente', 'Freezers do atendimento, produtos de cada um e o checklist do repositor'],
-  ['/gestao/estoque', '📦', 'Catálogo e fornecedores', 'Produtos do estoque, categorias, % de royalties e fornecedores'],
-  ['/gestao/avisos', '📣', 'Avisos', 'Ver os avisos agora (sem esperar o horário) e para onde vão'],
-  ['/gestao/clientes', '📢', 'Clientes', 'Cadastro e mensagens com foto para os clientes no WhatsApp'],
-  ['/gestao/delivery', '🛵', 'Delivery', 'Página de pedidos para a bio e os posts: marcas, iFood, 99Food e WhatsApp'],
-  ['/gestao/comunicados', '📨', 'Comunicados', 'Recados para a equipe no WhatsApp (no turno de cada um) e quem leu'],
-  ['/gestao/perfil', '🧭', 'Perfil da equipe', 'Avaliação DISC dos fixos: o que motiva e onde cada um rende mais']];
+// [MENU POR ÁREAS] as telas da Gestão Web em 3 áreas (a mesma lista do topo da Gestão; vem do servidor).
+// Abrem no navegador, com o mesmo login do app. Cada tela: [pagina, endereço, ícone, nome, para que serve].
+const AREAS_GESTAO_WEB = {{ areas_gestao | tojson }};
+const AVISOS_GESTAO_WEB = {{ avisos_gestao | tojson }};
 function conteudoLoja(f) {
+  const grupo = (titulo, telas) => `<div class="rotulo">${titulo}</div>
+    <div class="linhas atalhos-loja">${telas.map(([, href, ic, txt, sub]) => `<a class="lin" href="${href}"><span class="atalho-ic" aria-hidden="true">${ic}</span>
+      <div class="grow"><div style="font-weight:700">${esc(txt)}</div><div class="mini suave">${esc(sub)}</div></div>${ICONES.seta}</a>`).join('')}</div>`;
   return `${cartaoFolha(f)}
-    <div class="rotulo">Gestão da loja</div>
-    <div class="linhas atalhos-loja">${ATALHOS_GESTAO_WEB.map(([href, ic, txt, sub]) => `<a class="lin" href="${href}"><span class="atalho-ic" aria-hidden="true">${ic}</span>
-      <div class="grow"><div style="font-weight:700">${txt}</div><div class="mini suave">${sub}</div></div>${ICONES.seta}</a>`).join('')}</div>
+    ${AREAS_GESTAO_WEB.map(a => grupo(`${a.ic} ${esc(a.nome)}`, a.paginas)).join('')}
+    ${grupo(`${AVISOS_GESTAO_WEB[2]} Avisos do robô`, [AVISOS_GESTAO_WEB])}
     <div class="mini suave" style="text-align:center">Abrem no navegador (Gestão Web), com o mesmo login do app ·
       <button class="icone-btn" style="width:auto;display:inline;color:var(--verde);font-weight:700" data-acao="gestao-atualizar">atualizar</button></div>`;
 }
