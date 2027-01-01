@@ -173,7 +173,8 @@ def _areas_gestao(gamificacao):
          'paginas': [
             ('clientes', '/gestao/clientes', '📢', 'Clientes', 'Cadastro e mensagens com foto para os clientes no WhatsApp'),
             ('delivery', '/gestao/delivery', '🛵', 'Delivery', 'Página de pedidos: marcas, iFood, 99Food e WhatsApp'),
-            ('', '/atendimento', '💬', 'Atendimento', 'Central do WhatsApp (abre a central)')]},
+            ('', '/atendimento', '💬', 'Atendimento', 'Central do WhatsApp (abre a central)'),
+            ('claude', '/gestao/claude', '🤖', 'Claude', 'Sugestões de resposta na Central: chave, gasto e lições')]},
     ]
 
 
@@ -3935,6 +3936,54 @@ def api_gestao_avisos_teste(usuario):
     return _resposta_avisos(lambda: alertas_estoque.enviar_detalhado(texto))
 
 
+# ---------------- [CLAUDE] Gestão › 🤖 Claude: ligar, chave (fica só no banco), gasto, o que ele sabe, lições e placar ----------------
+@app.route('/gestao/claude')
+def pagina_gestao_claude():
+    return _pagina_gestao('gestao_claude.html', 'claude')
+
+
+@app.route('/api/gestao/claude', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude(usuario):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.painel_gestao(usuario))
+
+
+@app.route('/api/gestao/claude/texto', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude_texto(usuario):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.texto_do_claude(usuario))
+
+
+@app.route('/api/gestao/claude/ajustes', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude_ajustes(usuario):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.salvar_ajustes(ler_json() or {}, usuario))
+
+
+@app.route('/api/gestao/claude/chave', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude_chave(usuario):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.salvar_chave(ler_json() or {}, usuario))
+
+
+@app.route('/api/gestao/claude/testar', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude_testar(usuario):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.testar_chave(usuario))
+
+
+@app.route('/api/gestao/claude/licoes/<int:licao_id>', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_gestao_claude_licao(usuario, licao_id):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.decidir_licao(licao_id, ler_json() or {}, usuario))
+
+
 @app.route('/api/gestao/folha/faturamento', methods=['POST'])
 @compras_login(somente_gestor=True)
 def api_gestao_folha_faturamento_lancar(usuario):
@@ -4616,6 +4665,28 @@ def api_atendimento_reenviar(usuario, conversa_id, mensagem_id):
 def api_atendimento_contato(usuario, conversa_id):
     import atendimento
     return _resposta_atendimento(lambda: atendimento.salvar_contato(conversa_id, ler_json() or {}, usuario))
+
+
+# [CLAUDE] o cartão "🤖 Sugestão do Claude": nada vai para o cliente sem o clique de uma pessoa
+@app.route('/api/atendimento/conversas/<int:conversa_id>/claude/<int:sugestao_id>/enviar', methods=['POST'])
+@atendimento_login
+def api_atendimento_claude_enviar(usuario, conversa_id, sugestao_id):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.enviar_sugestao(conversa_id, sugestao_id, ler_json() or {}, usuario))
+
+
+@app.route('/api/atendimento/conversas/<int:conversa_id>/claude/<int:sugestao_id>/descartar', methods=['POST'])
+@atendimento_login
+def api_atendimento_claude_descartar(usuario, conversa_id, sugestao_id):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.descartar(conversa_id, sugestao_id, usuario))
+
+
+@app.route('/api/atendimento/conversas/<int:conversa_id>/claude/pedir', methods=['POST'])
+@atendimento_login
+def api_atendimento_claude_pedir(usuario, conversa_id):
+    import atendimento_ia
+    return _resposta_atendimento(lambda: atendimento_ia.pedir(conversa_id, ler_json() or {}, usuario))
 
 
 @app.route('/api/atendimento/conversas/<int:conversa_id>/<acao>', methods=['POST'])

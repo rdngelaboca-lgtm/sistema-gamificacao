@@ -1754,7 +1754,7 @@ def _do_webhook(p, acao):
     agora = _agora()
     garantir_tabelas()
     cfg_horario = None if p.get('fromMe') or acao in AUTOMATICAS else horario()     # [HORÁRIO]
-    resposta_horario = None
+    resposta_horario = claude_cid = None
     with _trava:
         conn = _conexao()
         try:
@@ -1892,6 +1892,7 @@ def _do_webhook(p, acao):
                     cur.nextset()
                     resposta_horario = (int(cur.fetchone()[0]), th)
             conn.commit()
+            claude_cid = None if auto or agradeceu else cid      # [CLAUDE] o cliente espera resposta: sugestão
             cur.execute("DELETE FROM ParametrosAtendimento WHERE Chave = 'central_ok_em'")
             cur.execute("INSERT INTO ParametrosAtendimento (Chave, Valor) VALUES ('central_ok_em', ?)", agora.isoformat())
             conn.commit()
@@ -1902,6 +1903,18 @@ def _do_webhook(p, acao):
     if resposta_horario:
         logger.info(f"[ATENDIMENTO] 🕐 Resposta automática do horário para {_fim_tel(tel)}.")
         _rodar(_mandar, resposta_horario[0], tel, resposta_horario[1], None)
+    if claude_cid:
+        _avisar_claude(claude_cid)
+
+
+def _avisar_claude(cid):
+    """[CLAUDE] O cliente escreveu: se o 🤖 Claude estiver ligado, ele prepara uma SUGESTÃO (uns segundos depois).
+    Nunca manda nada para o cliente e nunca atrapalha a mensagem que acabou de entrar."""
+    try:
+        import atendimento_ia
+        atendimento_ia.cliente_escreveu(cid)
+    except Exception as e:
+        logger.warning(f"[ATENDIMENTO] 🤖 Claude: sugestão não agendada para a conversa {cid}: {type(e).__name__}")
 
 
 def _status_entrega(p):
@@ -2000,12 +2013,34 @@ def painel(usuario, busca='', agora=None):
     lista.sort(key=lambda c: (ordem.get(c['status'], 3),
                               (c['esperando_desde'] or agora).timestamp() if c['status'] == ST_ESPERANDO
                               else -(c['ultima'] or c['criada'] or agora).timestamp()))
-    return {'conversas': [_conv_json(c, usuario, agora) for c in lista[:MAX_CONVERSAS]],
+    conversas = [_conv_json(c, usuario, agora) for c in lista[:MAX_CONVERSAS]]
+    claude = _claude('resumo_painel', usuario)           # [CLAUDE] o chip do topo e o selo "🤖 sugestão pronta"
+    prontas = set(claude['prontas']) if claude else set()
+    for c in conversas:
+        c['claude'] = c['id'] in prontas
+    return {'conversas': conversas,
             'esperando': sum(1 for c in lista if c['status'] == ST_ESPERANDO),
             'aguardando': sum(1 for c in lista if c['status'] != ST_ENCERRADA and c['esperando_desde']),
             'minhas': sum(1 for c in lista if c['status'] == ST_ATENDENDO and c['atendente_id'] == usuario['id']),
             'equipe': [e for e in equipe if e['chave'] != f"a{usuario['id']}" or usuario['tipo'] != 'atendente'],
-            'eu': usuario, 'hora': f"{agora:%H:%M}", 'diagnostico': diagnostico(agora) if usuario['gestor'] else None}
+            'eu': usuario, 'hora': f"{agora:%H:%M}", 'diagnostico': diagnostico(agora) if usuario['gestor'] else None,
+            'claude': {'chip': claude['chip'], 'alerta': claude['alerta']} if claude and claude['chip'] else None}
+
+
+_claude_avisado = {}              # [CLAUDE] {função: monotonic}: o mesmo problema vai para o log no máximo a cada 10 min
+
+
+def _claude(funcao, *args):
+    """[CLAUDE] O 🤖 Claude com problema (biblioteca, tabela, banco) nunca derruba a Central: fica sem o cartão."""
+    try:
+        import atendimento_ia
+        return getattr(atendimento_ia, funcao)(*args)
+    except Exception as e:
+        if time.monotonic() - _claude_avisado.get(funcao, -1e9) > 600:
+            _claude_avisado[funcao] = time.monotonic()
+            motivo = re.sub(r'sk-ant-[A-Za-z0-9_\-]+', 'sk-ant-***', str(e))[:120]
+            logger.warning(f"[ATENDIMENTO] 🤖 Claude ({funcao}) indisponível: {type(e).__name__}: {motivo}")
+        return None
 
 
 def _msg_json(r, agora):
@@ -2074,8 +2109,9 @@ def conversa(cid, usuario, abrir=False, agora=None):
         conn.commit()
     finally:
         conn.close()
-    return {'conversa': _conv_json(c, usuario, agora), 'mensagens': mensagens, 'cliente': info,
-            'de_outro': c['status'] == ST_ATENDENDO and c['atendente_id'] != usuario['id']}
+    de_outro = c['status'] == ST_ATENDENDO and c['atendente_id'] != usuario['id']
+    return {'conversa': _conv_json(c, usuario, agora), 'mensagens': mensagens, 'cliente': info, 'de_outro': de_outro,
+            'claude': _claude('cartao', c, mensagens, usuario, de_outro)}      # [CLAUDE] o cartão da sugestão
 
 
 # ------------------------------------------------------------------------------
@@ -2311,6 +2347,12 @@ def enviar(cid, dados, usuario, agora=None):
             envios = [(t, f) for t, f in _envios_botao(b, c['nome'], _produtos(cur)) if t or f]
             if not envios:
                 raise ErroAtendimento("Esse botão está sem texto e sem foto. Arrume em ✏️ Editar botões.", 409)
+            # [CLAUDE] a sugestão com botão: a frase dela vai antes, no mesmo envio (assim sai sempre na ordem)
+            antes = _texto_limpo(dados.get('texto_antes'), MAX_TEXTO + 1)
+            if len(antes) > MAX_TEXTO:
+                raise ErroAtendimento(f"Mensagem grande demais (máximo {MAX_TEXTO} letras).")
+            if antes:
+                envios = [(antes, None)] + envios
             texto = next((t for t, _ in envios if t), '')
         else:
             texto = _texto_limpo(dados.get('texto'), MAX_TEXTO + 1)

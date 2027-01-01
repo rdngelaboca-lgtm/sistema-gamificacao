@@ -152,6 +152,33 @@
     color: var(--roxo); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13.5px; font-weight: 600; }
   #sugestao .x { margin-left: auto; border: 0; background: none; color: var(--roxo); font-size: 18px; line-height: 1; padding: 2px 6px; }
   .qtd-fotos { font-size: 11px; font-weight: 700; background: var(--roxo); color: #fff; border-radius: 9px; padding: 1px 7px; margin-left: auto; flex: none; }
+  /* [CLAUDE] 🤖 o cartão da sugestão (em cima da caixa de mensagem), o selo na lista e o chip no topo */
+  #ia { margin: 6px 12px 0; border-radius: 12px; background: var(--roxo-claro); border: 1px solid var(--roxo-linha); padding: 8px 12px; font-size: 14px; }
+  #ia.fino { padding: 5px 10px; display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--roxo); font-weight: 600; }
+  #ia.erro { background: #FFF4F2; border-color: #F3C9C2; color: #8e1c1c; }
+  #ia .cab { display: flex; gap: 2px 10px; align-items: baseline; flex-wrap: wrap; color: var(--roxo); }
+  #ia .cab b { font-size: 14.5px; }
+  #ia .x { margin-left: auto; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; padding: 2px 6px; align-self: center; }
+  #ia .texto { background: #fff; border: 1px solid var(--roxo-linha); border-radius: 10px; padding: 8px 11px; margin: 6px 0; white-space: pre-wrap;
+    overflow-wrap: anywhere; max-height: 150px; overflow: auto; line-height: 1.45; font-size: 15px; }
+  #ia .pessoa { background: var(--ambar-claro); border: 1px solid var(--ambar-linha); color: var(--ambar); border-radius: 8px; padding: 5px 9px;
+    margin-top: 6px; font-weight: 600; font-size: 13.5px; }
+  #ia .junto { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; color: var(--roxo); font-weight: 600; font-size: 13.5px; }
+  #ia .junto .qtd-fotos { margin-left: 0; }
+  #ia .acoes-ia { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  #ia .acoes-ia .btn { padding: 6px 11px; }
+  #ia .dica { margin-left: auto; font-size: 12px; color: var(--suave); font-weight: 400; }
+  #ia .editando { background: #fff; border: 1px dashed var(--roxo-linha); border-radius: 8px; padding: 6px 9px; margin-top: 6px; color: var(--roxo); font-size: 13.5px; }
+  #ia .link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font-weight: 600; font-size: 13px; }
+  #ia .pensando { display: inline-block; animation: pisca 1.2s ease-in-out infinite; }
+  @keyframes pisca { 50% { opacity: .35; } }
+  .ia-chip { background: #fff; color: var(--verde-esc); border-radius: 999px; padding: 3px 10px 3px 8px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .ia-chip::before { content: '●'; color: #1b9a4a; margin-right: 5px; }
+  .ia-chip.alerta { background: var(--ambar-claro); color: var(--ambar); }
+  .ia-chip.alerta::before { color: var(--aviso); }
+  .conv .selo-ia { flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: var(--roxo-claro); color: var(--roxo);
+    border: 1px solid var(--roxo-linha); margin-right: auto; }
+  .conv .l1.com-selo .nome { flex: 0 1 auto; }
   /* [CARDÁPIO] fotos do botão no editor: na ordem em que vão, com ← → e × */
   .fotos-ed { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .fotos-ed .f { position: relative; width: 86px; border: 1px solid var(--linha); border-radius: 8px; padding: 3px; background: #fff; }
@@ -407,6 +434,7 @@
     </nav>
     <div class="dir">
       <button id="b-instalar" type="button" hidden title="Instalar a central como app neste computador (janela própria, sem a faixa do endereço)">⬇️ Instalar app</button>
+      <span id="ia-chip" class="ia-chip" hidden title="Sugestões do Claude na Central (Gestão › 💬 Clientes › 🤖 Claude)"></span>
       <span id="quem" class="mini"></span>
       <a id="link-gestao" href="/gestao/escala" target="_blank" rel="noopener" hidden>Gestão</a>
       <button id="btn-sair" type="button">Sair</button>
@@ -444,6 +472,7 @@
             <div id="foto-pronta" hidden><img alt="Foto que vai junto"><span>A foto vai junto com a mensagem.</span>
               <button class="btn" type="button" id="b-tirar-foto">Tirar a foto</button></div>
             <div id="sugestao" hidden role="status"></div>
+            <div id="ia" hidden aria-live="polite" aria-label="Sugestão do Claude"></div>
             <form id="form-msg">
               <label class="btn btn-foto" title="Mandar uma foto" aria-label="Mandar uma foto">📷<input id="arquivo-foto" type="file" accept="image/*" hidden></label>
               <textarea id="msg" placeholder="Escreva a mensagem (Enter manda · Shift+Enter pula linha)" aria-label="Mensagem" maxlength="1500"></textarea>
@@ -588,6 +617,8 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const S = {eu: null, aba: 'conversas', filtro: 'todas', busca: '', painel: null, aberta: null, conversa: null, chaveMsgs: '', chaveCli: '',
            cardapio: null, foto: null, enviando: false, ultimoSinal: null, periodo: 'hoje', timer: null, audio: null};
+// [CLAUDE] 🤖 fechada: o × escondeu esta sugestão · semBotao: {id: true} tirou o botão · editando: {cid, sid} o texto está na caixa
+S.ia = {html: null, fechada: null, semBotao: {}, editando: null, ocupado: false};
 const GRUPOS = [['produtos', 'PRODUTOS (FOTO + PREÇOS)'], ['servicos', 'SERVIÇOS (FESTAS E EVENTOS)'], ['entrega', 'ENTREGA E PAGAMENTO'],
   ['andamento', 'ANDAMENTO DO PEDIDO']];
 const NA_LATERAL = ['produtos', 'servicos'];        // [SERVIÇOS] os dois na lateral (cartões); os outros na barra de baixo
@@ -734,6 +765,7 @@ async function atualizar() {
     $('#n-esperando').textContent = p.esperando || ''; $('#n-esperando').hidden = !p.esperando;
     document.title = (p.esperando ? `(${p.esperando}) ` : '') + 'Atendimento · Gela Boca';
     desenharDiag(p.diagnostico);
+    desenharChipIA(p.claude);
     desenharLista();
     if (S.aberta) await carregarConversa(false);
   } catch (e) { if (e.status !== 401) $('#lista').innerHTML = `<div class="vazio n-erro">${esc(e.message)}</div>`; }
@@ -776,7 +808,8 @@ function desenharLista() {
     : f === 'esperando' ? c.status === 'esperando' : f === 'minhas' ? c.minha && c.status === 'atendendo' : c.status === 'encerrada');
   $('#lista').innerHTML = lista.map(c => `
     <button type="button" class="conv${c.id === S.aberta ? ' sel' : ''}" data-id="${c.id}">
-      <div class="l1"><span class="nome">${esc(c.nome)}</span><span class="hora">${esc(c.hora)}</span></div>
+      <div class="l1${c.claude ? ' com-selo' : ''}"><span class="nome">${esc(c.nome)}</span>${c.claude
+        ? '<span class="selo-ia" title="O Claude preparou uma sugestão de resposta">🤖 sugestão pronta</span>' : ''}<span class="hora">${esc(c.hora)}</span></div>
       <div class="l1">${chipConversa(c)}<span class="previa">${esc(c.previa)}</span>${c.nao_lidas && c.id !== S.aberta ? `<span class="badge">${c.nao_lidas}</span>` : ''}</div>
     </button>`).join('') || `<div class="vazio">${f === 'esperando' ? 'Ninguém esperando. 👍' : S.busca ? 'Nada encontrado.' : 'Nenhuma conversa aqui ainda.'}</div>`;
 }
@@ -789,6 +822,8 @@ $('#lista').addEventListener('click', e => {
 async function abrirConversa(id) {
   S.aberta = id; S.chaveMsgs = ''; S.chaveCli = ''; S.foto = null; $('#foto-pronta').hidden = true;
   S.htmlSugestao = ''; $('#sugestao').innerHTML = ''; $('#sugestao').hidden = true;     // o aviso era da outra conversa
+  largarEdicaoIA();
+  S.ia.html = null; $('#ia').innerHTML = ''; $('#ia').hidden = true;                  // [CLAUDE] o cartão era da outra conversa
   $('#chat-vazio').hidden = true; $('#chat').hidden = false;
   $('#mensagens').innerHTML = '<div class="vazio">Carregando…</div>';
   desenharLista();
@@ -876,6 +911,7 @@ function desenharConversa(r) {
   }
   desenharCliente(c, r.cliente);
   desenharBotoes();
+  desenharClaude(r);
 }
 // [FOTO] a foto só ganha altura quando chega, depois do texto: quem estava no fim da conversa continua no fim enquanto as
 // fotos chegam (senão a resposta do cliente ficava escondida embaixo). Se a pessoa rolou nesse meio tempo (a conversa não
@@ -954,6 +990,11 @@ async function enviar(corpo) {
 $('#form-msg').addEventListener('submit', async ev => {
   ev.preventDefault();
   const texto = $('#msg').value.trim();
+  const ed = S.ia.editando;
+  if (ed && ed.cid === S.aberta && !S.foto) {       // [CLAUDE] ✏️ a sugestão editada: vai pelo Claude (e vira lição se mudou)
+    if (await enviarEditada(ed, texto)) { $('#msg').value = ''; ajustarAltura(); }
+    return;
+  }
   if (!texto && !S.foto) return;
   if (await enviar({texto, foto: S.foto})) { $('#msg').value = ''; S.foto = null; $('#foto-pronta').hidden = true; ajustarAltura(); }
 });
@@ -1105,7 +1146,10 @@ function desenharSugestao(r) {
   const el = $('#sugestao'), pedido = r && !r.de_outro ? pedidoDeCardapio(r.mensagens) : null;
   const b = pedido ? botaoCardapio() : null, chave = pedido ? `${r.conversa.id}:${pedido}` : '';
   let html = '';
-  if (pedido && S.sugestaoFechada !== chave && (b || (S.eu && S.eu.editar))) {
+  const ia = r && r.claude;                         // [CLAUDE] o cartão já manda o mesmo botão: um aviso só
+  const iaMesmo = !!(b && ia && ia.status === 'pronta' && ia.botao && ia.botao.id === b.id && S.ia.fechada !== ia.id
+    && !S.ia.semBotao[ia.id]);
+  if (pedido && !iaMesmo && S.sugestaoFechada !== chave && (b || (S.eu && S.eu.editar))) {
     html = (b ? `💡 O cliente pediu o cardápio. <button type="button" class="bt produtos" data-botao="${b.id}" title="${esc(nFotos(b) > 1
         ? dicaFotos(b) : 'Manda o botão')}">📖 Mandar: ${esc(b.nome)}${nFotos(b) > 1 ? ` (${nFotos(b)} fotos)` : ''}</button>`
       : '💡 O cliente pediu o cardápio. Para mandar com um clique, crie o botão "Cardápio" com as fotos das páginas em ✏️ Editar botões.')
@@ -1120,6 +1164,137 @@ $('#sugestao').addEventListener('click', e => {
   const x = e.target.closest('[data-fechar]');
   if (x) { S.sugestaoFechada = x.dataset.fechar; desenharSugestao(S.conversa); return; }
   mandarBotao(e);
+});
+
+// ------------------------------------------------------------------ 🤖 Claude (etapa 1: só sugere)
+// O servidor prepara a sugestão uns segundos depois que o cliente escreve. NADA vai para o cliente sem um clique aqui:
+// ✅ Enviar · ✏️ Editar antes (o texto vai para a caixa de mensagem; o Enviar de baixo manda a sua versão) · 🔄 Outra · Descartar.
+function desenharChipIA(ch) {
+  const el = $('#ia-chip');
+  el.hidden = !ch;
+  if (!ch) return;
+  el.textContent = ch.chip;
+  el.classList.toggle('alerta', !!ch.alerta);
+}
+const primeiroNome = n => { const p = String(n || '').trim().split(/\s+/)[0] || ''; return /[a-zà-ÿ]/i.test(p) ? p : ''; };
+const chaveIA = (c, cid) => c.id || `${c.status}:${cid}`;
+function desenharClaude(r) {
+  const el = $('#ia'), c = r && !r.de_outro ? r.claude : null, cid = r && r.conversa.id;
+  const ed = S.ia.editando;
+  if (ed && (!c || c.id !== ed.sid || c.status !== 'pronta' || cid !== ed.cid)) {
+    largarEdicaoIA(true);                            // a sugestão mudou ou sumiu: o que está na caixa vai como mensagem comum
+  }
+  let html = '', classe = '';
+  if (c && S.ia.fechada !== chaveIA(c, cid)) {
+    const x = '<button type="button" class="x" data-ia="fechar" title="Esconder" aria-label="Esconder a sugestão">×</button>';
+    if (c.status === 'pronta') {
+      const nome = primeiroNome(r.conversa.nome) || 'o cliente';
+      const leu = c.lidas > 1 ? `leu as ${c.lidas} mensagens de ${nome}` : c.lidas === 1 ? `leu a mensagem de ${nome}` : 'leu a conversa';
+      const semBotao = !!S.ia.semBotao[c.id], editando = !!(S.ia.editando && S.ia.editando.sid === c.id);
+      const junto = !c.botao ? '' : semBotao
+        ? `<div class="junto"><span class="suave">Sem o botão ${esc(c.botao.nome)}.</span><button type="button" class="link" data-ia="com-botao">pôr de volta</button></div>`
+        : `<div class="junto">➕ junto vai o botão <b>${esc(c.botao.nome)}</b>${c.botao.fotos ? `<span class="qtd-fotos">${c.botao.fotos} foto${c.botao.fotos > 1 ? 's' : ''}</span>` : ''}
+           <button type="button" class="link" data-ia="sem-botao" title="Mandar só o texto">tirar</button></div>`;
+      html = `<div class="cab"><b>🤖 Sugestão do Claude</b><span class="mini">${esc(leu)}${c.segundos > 0 ? ` · pronta em ${c.segundos} s` : ''}</span>${x}</div>`
+        + (c.precisa_pessoa ? `<div class="pessoa">👤 Melhor uma pessoa resolver${c.motivo ? ': ' + esc(c.motivo) : ''}.</div>` : '')
+        + `<div class="texto">${esc(c.texto)}</div>` + junto
+        + (editando
+          ? `<div class="editando">✏️ O texto está na caixa de mensagem: mude o que quiser e aperte <b>Enviar</b>. O Claude aprende com a sua versão.
+             <button type="button" class="link" data-ia="cancelar">cancelar</button></div>`
+          : `<div class="acoes-ia"><button type="button" class="btn prim" data-ia="enviar">✅ Enviar</button>
+             <button type="button" class="btn" data-ia="editar">✏️ Editar antes</button>
+             <button type="button" class="btn" data-ia="outra" ${c.pode_pedir ? '' : 'disabled'}>🔄 Outra sugestão</button>
+             <button type="button" class="btn perigo" data-ia="descartar">Descartar</button>
+             <span class="dica">Se você mudar o texto, o Claude aprende com a sua versão.</span></div>`);
+    } else if (c.status === 'esperando' || c.status === 'gerando') {
+      classe = 'fino';
+      html = `<span class="pensando">🤖</span> ${c.status === 'gerando' ? 'O Claude está escrevendo uma sugestão…'
+        : 'O Claude espera o cliente terminar de escrever e já sugere uma resposta…'}${x}`;
+    } else if (c.status === 'erro') {
+      classe = 'fino erro';
+      html = `🤖 Sem sugestão agora: ${esc(c.erro || 'o Claude não respondeu')}.`
+        + (c.pode_pedir ? ' <button type="button" class="btn" data-ia="pedir">🔄 Tentar de novo</button>' : '') + x;
+    } else if (c.pode_pedir) {
+      classe = 'fino';
+      html = `🤖 Quer uma sugestão do Claude? <button type="button" class="btn" data-ia="pedir">Pedir sugestão</button>${x}`;
+    }
+  }
+  const chave = classe + '|' + html;
+  if (chave === S.ia.html) return;                  // a página pergunta a cada 3 s: só redesenha quando muda
+  const caixa = $('#mensagens'), noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
+  S.ia.html = chave; el.className = classe; el.innerHTML = html; el.hidden = !html;
+  if (noFim) irProFim(caixa);                        // o cartão não cobre a última mensagem do cliente
+}
+// [CLAUDE] sai do "editando": a caixa fica como está se a atendente mudou o texto (é dela); a sugestão intacta sai da caixa
+function largarEdicaoIA(avisar) {
+  const ed = S.ia.editando;
+  if (!ed) return;
+  S.ia.editando = null;
+  const t = $('#msg');
+  if (t.value.trim() === ed.texto.trim()) { t.value = ''; ajustarAltura(); }
+  else if (avisar && t.value.trim()) status('A sugestão do Claude mudou. O seu texto continua na caixa: confira e aperte Enviar.', 'aviso');
+}
+async function enviarEditada(ed, texto) {
+  const c = S.conversa && S.conversa.claude;
+  const botao = !!(c && c.id === ed.sid && c.botao && !S.ia.semBotao[ed.sid]);
+  if (!texto && !botao) return false;
+  if (S.enviando) return false;
+  S.enviando = true;
+  try {
+    const r = await api('POST', `/api/atendimento/conversas/${ed.cid}/claude/${ed.sid}/enviar`, {texto, botao});
+    S.ia.editando = null;
+    status(r.editada ? '✅ Enviado. O Claude vai aprender com a sua versão (a gestão confere antes).' : '✅ Enviado.');
+    S.ia.html = null;
+    if (ed.cid === S.aberta) await carregarConversa(false);
+    atualizar();
+    return true;
+  } catch (e) {
+    if (e.status === 404 || e.status === 409) {       // o cliente escreveu de novo / alguém já mandou: o texto continua na caixa
+      S.ia.editando = null; S.ia.html = null;
+      const porque = /depois dessa sugestão/.test(e.message || '') ? e.message : 'Essa sugestão não vale mais (a conversa andou).';
+      status(`${porque} O seu texto continua na caixa: confira e aperte Enviar.`, 'aviso');
+      if (ed.cid === S.aberta) await carregarConversa(false);
+    } else falhou(e);
+    return false;
+  } finally { S.enviando = false; }
+}
+$('#ia').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ia]');
+  const r = S.conversa, cid = S.aberta;
+  const c = r && r.conversa.id === cid ? r.claude : null;
+  if (!b || b.disabled || !c || S.ia.ocupado) return;
+  const acao = b.dataset.ia;
+  if (acao === 'fechar') { largarEdicaoIA(); S.ia.fechada = chaveIA(c, cid); desenharClaude(r); desenharSugestao(r); return; }
+  if (acao === 'sem-botao' || acao === 'com-botao') { S.ia.semBotao[c.id] = acao === 'sem-botao'; desenharClaude(r); desenharSugestao(r); return; }
+  if (acao === 'cancelar') { largarEdicaoIA(); S.ia.html = null; desenharClaude(r); $('#msg').focus(); return; }
+  if (acao === 'editar') {
+    const t = $('#msg');
+    if (t.value.trim() && t.value.trim() !== c.texto.trim() && !confirm('Trocar o que está escrito na caixa de mensagem pela sugestão do Claude?')) return;
+    t.value = c.texto; ajustarAltura();
+    S.ia.editando = {cid, sid: c.id, texto: c.texto};
+    S.ia.html = null; desenharClaude(r);
+    t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+    return;
+  }
+  S.ia.ocupado = true; b.disabled = true;
+  try {
+    const base = `/api/atendimento/conversas/${cid}/claude`;
+    if (acao === 'enviar') {
+      const botao = !!c.botao && !S.ia.semBotao[c.id];
+      const res = await api('POST', `${base}/${c.id}/enviar`, {texto: c.texto, botao});
+      status('✅ Sugestão enviada.' + (res.fotos > 1 ? ` O texto e as ${res.fotos} fotos vão saindo, uma depois da outra.` : ''));
+    } else if (acao === 'descartar') {
+      await api('POST', `${base}/${c.id}/descartar`);
+    } else if (acao === 'outra' || acao === 'pedir') {
+      await api('POST', `${base}/pedir`, {sugestao_id: c.id || null});
+    }
+    S.ia.html = null;
+    if (cid === S.aberta) await carregarConversa(false);
+    atualizar();
+  } catch (err) {
+    falhou(err);
+    if (cid === S.aberta) { S.ia.html = null; carregarConversa(false); }
+  } finally { S.ia.ocupado = false; b.disabled = false; }
 });
 
 // ------------------------------------------------------------------ 🍧 botões e preços

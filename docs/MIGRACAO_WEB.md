@@ -1192,6 +1192,74 @@ de atendente); a conversa continua esperando. Fora do horário, o aviso de "clie
 Vem **desligado**: a gestão cola o link e liga. Guardado em `ParametrosAtendimento` (`horario_*`, `delivery_link`); rota
 `/api/atendimento/horario`.
 
+### Novo (só na Web) — 🤖 Claude na Central: sugestões de resposta (01/2027: Gestão › 💬 Clientes › 🤖 Claude)
+
+Pedido do Rodrigo: "a gente ia ajudando a responder até o chat aprender". **Etapa 1 (aprovada em 01/2027): o Claude só
+sugere, as atendentes enviam** — nada vai para o cliente sem o clique de uma pessoa. A etapa 2 (responder sozinho fora do
+horário / o simples) aparece travada ("🔒 libera na etapa 2") e só entra depois de umas 2 semanas de placar bom.
+Módulo novo `atendimento_ia.py`, página nova `templates/gestao_claude.html`; ganchos pequenos no `atendimento.py` (webhook,
+painel, conversa e o `texto_antes` do envio de botão) e rotas no `api_server.py`. Biblioteca `anthropic` (pip); sem ela a
+Central segue igual e a página avisa como instalar. Tabelas: `AtendimentoIAConfig` (chave/valor: ligado, modelo,
+limite_mes, conhecimento, chave e o teste da chave), `AtendimentoIASugestoes` (uma linha por sugestão: o que leu, texto,
+botão, custo, quem decidiu) e `AtendimentoIALicoes`.
+- **Como funciona:** o cliente escreve → o sistema espera **20 s** (se ele escrever de novo, conta de novo) → um pedido ao
+  Claude → o cartão **"🤖 Sugestão do Claude"** aparece em cima da caixa de mensagem ("leu as N mensagens de Fulana ·
+  pronta em X s"), com **✅ Enviar · ✏️ Editar antes · 🔄 Outra sugestão · Descartar** e, se servir, um botão pronto com as
+  fotos ("➕ junto vai o botão Picolés · 2 fotos · tirar"). Na lista, o selo **"🤖 sugestão pronta"**; no alto, o chip
+  **"🤖 Claude: sugerindo"** (ou pausado / sem crédito). Conversa sem sugestão: "Quer uma sugestão do Claude? Pedir
+  sugestão". Enviar vai pela Central, com o nome de quem clicou (primeiro o texto, depois as fotos do botão). A sugestão
+  some quando alguém da loja responde do jeito dela ou o cliente escreve de novo (aí vem outra; a que ainda estava sendo
+  escrita também fica para trás e só o gasto é anotado). Como a tela pergunta a cada 3 s, o ✅ Enviar confere de novo no
+  servidor: se alguém da loja já respondeu ou o cliente escreveu depois da sugestão, nada sai e aparece o aviso (no ✏️
+  Editar antes, o texto da atendente continua na caixa). "Obrigada!" sozinho (o agradecimento da Central) não pede
+  sugestão. Conversa de outra atendente ou encerrada: sem cartão e sem selo. Até 4 sugestões são feitas ao mesmo tempo
+  (as outras esperam a vez na fila, sem repetir conversa); uma "escrevendo" largada no meio (o servidor reiniciou) vira
+  erro em 5 min, para poder pedir outra.
+- **Passar para uma pessoa:** pedido/encomenda sendo fechado, reserva de carrinho ou festa, reclamação, pagamento/Pix/
+  comprovante, desconto, áudio/foto que ele não vê, ou quando não tem certeza: o cartão avisa "👤 Melhor uma pessoa
+  resolver: motivo" e sugere só uma frase curta para ganhar tempo.
+- **O que o Claude lê:** o texto fixo (instruções + tabela de preços e sabores + botões prontos, com quantas fotos e os de
+  dentro + horário + serviços + link do delivery + lições aprovadas, até 40 + o texto escrito pela gestão, até 4.000
+  letras; guardado no cache de 1 h) e, a cada pedido, a conversa (últimas 30 mensagens, até 9.000 letras), o primeiro
+  nome do cliente e a hora (loja aberta/fechada). **Nunca vai o telefone**; números compridos (telefone, CPF, cartão) e
+  e-mails digitados viram `[número]`/`[e-mail]` (datas como 25/12/2026 continuam). 👀 "Ver tudo o que o Claude lê"
+  mostra o texto fixo inteiro.
+- **Aprender:** a atendente mudou a sugestão antes de mandar → vira uma lição pendente ("antes e depois") na página 🤖
+  Claude; o Rodrigo ajusta o texto certo e clica ✅ Virar lição (entra nos pedidos seguintes como exemplo) ou Descartar;
+  as aprovadas podem ser tiradas depois. Como a lição vai junto em **todas** as sugestões, ela é guardada sem os dados
+  daquele cliente: o nome vira `[nome]`, telefones/CPF viram `[número]` e e-mails `[e-mail]` (também no texto que a
+  gestão ajusta ao aprovar). Telefone, Pix e endereço da loja vão no "O que o Claude sabe".
+- **Chave e gasto:** a chave da API (Claude Console, cobrança separada da assinatura do Claude) é colada só na página
+  (campo de senha), fica **só no banco** e nunca volta para a tela nem para o log; 🧪 testar pede a lista de modelos (não
+  gasta). Sem chave não liga; apagar a chave desliga. Modelo: **Opus 5.6** (padrão), Sonnet 5.6 ou Haiku 5.5 — estimativa
+  com ~150 respostas por dia ≈ US$ 85 / 40 / 4 por mês. Gasto de hoje e do mês, média por pedido e um **limite do mês** (padrão
+  US$ 30, de 1 a 2.000): chegou no limite, o Claude **pausa sozinho até o mês virar** (as atendentes seguem normal). O custo
+  de cada pedido vem do uso que a API devolve (entrada, saída, cache lido e gravado; modelo fora da tabela usa preço de
+  reserva). A Anthropic guarda as mensagens por até 30 dias (o Opus 5.6 exige).
+- **Como o pedido vai:** resposta em formato fixo (`output_config` com `json_schema`: resposta, botão, precisa_pessoa,
+  motivo) e esforço baixo; Opus e Sonnet com o **modelo reserva** da própria API (`fallbacks: "default"`, beta
+  `server-side-fallback-2026-07-01`) para o caso de o modelo recusar; Haiku sem. Resposta cortada ou fora do formato:
+  tenta mais 1 vez (o dobro de `max_tokens`) e conta o custo das duas. Tempo limite 60 s e 1 nova tentativa da biblioteca;
+  no máximo 30 pedidos por minuto.
+- **Deu problema:** nada muda para o cliente; o cartão mostra um motivo simples (chave não aceita, sem crédito, modelo
+  não encontrado, muitos pedidos, sobrecarregado, sem conexão, "não quis sugerir") com 🔄 Tentar de novo. O erro de
+  verdade vai para o log só com o tipo (nunca a chave). Se o módulo do Claude quebrar (biblioteca, tabela, banco), a
+  Central abre sem o cartão e sem o selo (`_claude()` no `atendimento.py`; avisa no log no máximo a cada 10 min).
+- **📈 Placar** (4 semanas): sugestões, % enviadas sem mudar (das que alguém decidiu: enviadas, corrigidas, descartadas),
+  corrigidas, descartadas (🔄 Outra sugestão conta a que não serviu como descartada), não usadas (a atendente respondeu
+  do jeito dela, o cliente escreveu de novo, a conversa foi encerrada) e com erro. A sugestão que ainda está na tela só
+  entra quando alguém decide. Colunas de texto com folga para emoji (no SQL Server cada emoji conta 2) e índices por
+  conversa, situação e data (a Central pergunta a cada 3 s).
+- **Biblioteca:** o `pip install anthropic` escolhe a versão pelo Python do servidor: Python 3.10 ou mais novo → 2.x (usa a
+  versão `2026-10-21` da API e manda a chave como `Authorization: Bearer`); Python 3.9 → 0.125.0 (`2023-06-01`, `x-api-key`).
+  O código é o mesmo nas duas; as duas foram testadas "pelo fio" contra um servidor de mentira.
+- Testes (Claude de mentira, sem gastar crédito nem mandar WhatsApp): serviço (192 conferências, com a conversa andando
+  no meio do pedido, a fila com várias ao mesmo tempo, o banco falhando, emoji nas colunas e as lições sem dados do
+  cliente), fio com a biblioteca de verdade nas duas versões, navegador (Gestão › 🤖 Claude e o cartão na Central,
+  computador e celular, 79 conferências) e as suítes antigas da Central. Revisão adversarial em 01/2027 (7 pontos + 3
+  menores, todos corrigidos antes de instalar).
+- 🧪 Pronto para instalar (`.bak140`): falta o Rodrigo criar a conta no Claude Console, pôr crédito e colar a chave.
+
 ### Novo (só na Web) — 🧊 Frente: checklist semanal dos freezers do atendimento (11/2026: Gestão › 🧊 Frente + app › Estoque)
 Para o produto que chega e fica esquecido na câmara fria (o repositor não repõe) e para os campeões nunca faltarem na frente.
 - **Cadastro (gestor, Gestão › 🧊 Frente)** (`exposicao.py`, tabelas `ExpositoresLoja`, `ExpositorProdutos`, `FrenteConfig`):
@@ -1391,7 +1459,7 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
     📨 Comunicados · 🧭 Perfil da equipe · 👔 Liderança;
   - **📦 Estoque**: 📦 Estoque (as abas de sempre: Catálogo, Notas, Vínculos, Fornecedores, Lançar, Contagens, Sugestão,
     Consultas, Franquia, Administração) · 🧊 Frente;
-  - **💬 Clientes**: 📢 Clientes · 🛵 Delivery · 💬 Atendimento (abre a central `/atendimento`, como antes).
+  - **💬 Clientes**: 📢 Clientes · 🛵 Delivery · 💬 Atendimento (abre a central `/atendimento`, como antes) · 🤖 Claude (01/2027).
   - **📣 Avisos** (vale para todas as áreas) fica no canto, junto de 📱 App e Sair; na tela dos Avisos não há a linha de baixo.
   - Clicar numa área abre a 1ª tela dela. No **celular** o alto vira uma barra de 6 botões (ícone em cima do nome: Equipe,
     Estoque, Clientes | Avisos, App, Sair) e a linha das telas rola para o lado (a tela aberta fica à vista).
@@ -1400,9 +1468,9 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
     rota passa em `_pagina_gestao`). O app lê a mesma lista (`AREAS_GESTAO_WEB`, versão 43 / `gb-compras-v56`).
   - Endereços de sempre: `/gestao/escala`, `/gestao/freelancers` (ou `/gestao/equipe`), `/gestao/pagamentos`, `/gestao/folha`,
     `/gestao/comunicados`, `/gestao/perfil`, `/gestao/lideranca`, `/gestao/estoque`, `/gestao/frente`, `/gestao/clientes`,
-    `/gestao/delivery`, `/gestao/avisos`.
-  - Teste: `menu_todas.js` (as 12 telas no computador, no tablet e no celular: área acesa, tela marcada e à vista, sem
-    alargar a página, topo numa linha só, sem erro de JS — 180 conferências).
+    `/gestao/delivery`, `/gestao/claude`, `/gestao/avisos`.
+  - Teste: `menu_todas.js` (as 13 telas no computador, no tablet e no celular: área acesa, tela marcada e à vista, sem
+    alargar a página, topo numa linha só, sem erro de JS — 195 conferências; a 13ª é a 🤖 Claude, de 01/2027).
   - **Instalado (`.bak139`) e conferido pelo Rodrigo em 01/01/2027** ("Instalei e ficou bom").
 - Pela internet (fora da loja): liberado para a Gestão desde 10/2026, a pedido do Rodrigo — só gestor,
   com o login do app (nome + PIN, bloqueio após erros). Para fechar: `GESTAO_PELA_INTERNET = False` no config.py.

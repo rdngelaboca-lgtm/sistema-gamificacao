@@ -1,0 +1,365 @@
+{% extends 'gestao_base.html' %}
+{% block titulo %}Claude{% endblock %}
+{% block estilo %}
+  /* [CLAUDE] Gestão › 💬 Clientes › 🤖 Claude: ligar, chave e gasto, o que ele sabe, o que aprendeu e o placar */
+  .area { padding: 14px 16px 70px; max-width: 1240px; margin: 0 auto; }
+  .titulo-pag { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .titulo-pag h2 { margin: 0; font-size: 22px; }
+  .grade-ia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .caixa { padding: 14px 16px; }
+  .caixa h3 { font-size: 16px; margin-bottom: 10px; }
+  .etq { font-size: 12px; font-weight: 700; border-radius: 10px; padding: 2px 9px; background: #F1E8F5; color: #4A1C5E;
+    border: 1px solid #D7C2E0; white-space: nowrap; }
+  .etq.ok { background: var(--verde-claro); color: var(--verde-esc); border-color: #BFDCD7; }
+  .etq.alerta { background: var(--laranja-claro); color: #7a3a10; border-color: #F1C7A8; }
+  /* ligar */
+  .ligar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ligar b { font-size: 16px; }
+  .chave { position: relative; width: 52px; height: 30px; flex: none; }
+  .chave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .chave input:disabled { cursor: default; }
+  .chave span { position: absolute; inset: 0; border-radius: 15px; background: #B9C3C0; transition: background .15s; pointer-events: none; }
+  .chave span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+  .chave input:checked + span { background: var(--verde); }
+  .chave input:checked + span::after { transform: translateX(22px); }
+  .chave input:focus-visible + span { outline: 2px solid var(--verde-esc); outline-offset: 2px; }
+  .chave input:disabled + span { opacity: .5; }
+  .opcoes { display: grid; gap: 8px; }
+  .opcao { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; background: #fff; }
+  .opcao.sel { border-color: var(--verde); background: var(--verde-claro); }
+  .opcao.travada { color: var(--suave); }
+  .opcao input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+  /* chave e gasto */
+  .linhas { display: grid; }
+  .lin { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 9px 0;
+    border-bottom: 1px solid var(--linha2); }
+  .lin:last-child { border-bottom: 0; }
+  .lin .dir { text-align: right; display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .lin-chave-nova { display: grid; gap: 8px; padding: 4px 0 10px; }
+  .lin-chave-nova .juntos { display: flex; gap: 8px; flex-wrap: wrap; }
+  #chave-nova { flex: 1 1 240px; min-width: 0; font-size: 16px; font-family: ui-monospace, monospace; }
+  #modelo { max-width: 100%; font-size: 15px; }
+  .link { background: none; border: 0; padding: 0; color: var(--verde-esc); text-decoration: underline; font-weight: 600; }
+  .link.perigo { color: var(--erro); }
+  .barra-gasto { height: 12px; background: var(--linha2); border-radius: 6px; overflow: hidden; margin: 8px 0 6px; }
+  .barra-gasto div { height: 100%; background: var(--verde); width: 0; transition: width .3s; }
+  .barra-gasto.cheia div { background: var(--erro); }
+  .barra-gasto.quase div { background: var(--aviso); }
+  .limite-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #limite { width: 110px; font-size: 16px; text-align: right; }
+  .aviso-caixa { border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-top: 8px; }
+  .aviso-caixa.alerta { background: var(--laranja-claro); color: #7a3a10; }
+  .aviso-caixa.erro { background: #fdecea; color: #8e1c1c; }
+  .aviso-caixa.ok { background: var(--verde-claro); color: var(--verde-esc); }
+  .privacidade { margin-top: 10px; font-size: 13px; color: var(--suave); line-height: 1.45; }
+  /* o que sabe */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .chip { border-radius: 14px; padding: 4px 11px; font-size: 14px; font-weight: 600; background: var(--verde-claro); color: var(--verde-esc); }
+  .chip.falta { background: var(--fundo); color: var(--suave); font-weight: 500; }
+  #conhecimento { width: 100%; min-height: 190px; font-size: 15px; line-height: 1.5; resize: vertical; }
+  .conta-letras { font-variant-numeric: tabular-nums; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  /* lições */
+  .licao { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; display: grid; gap: 6px; background: #fff; }
+  .licao + .licao { margin-top: 10px; }
+  .licao .perg { font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+  .licao .sugerida { background: #F6EEF9; border-radius: 8px; padding: 7px 10px; text-decoration: line-through; color: #5b4a63;
+    white-space: pre-line; overflow-wrap: anywhere; }
+  .licao textarea { width: 100%; min-height: 64px; background: var(--verde-claro); border-color: #BFDCD7; font-size: 15px; line-height: 1.45;
+    resize: vertical; }
+  .licao .quem { font-size: 13px; color: var(--suave); }
+  .aprovadas { margin-top: 12px; }
+  .aprovadas summary { cursor: pointer; color: var(--suave); font-weight: 600; }
+  .aprovada { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--linha2);
+    font-size: 14px; align-items: start; }
+  .aprovada .txt { overflow-wrap: anywhere; white-space: pre-line; }
+  /* placar */
+  .numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+  .numero { background: var(--fundo); border-radius: 10px; padding: 10px 6px; text-align: center; }
+  .numero b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .numero span { font-size: 13px; color: var(--suave); }
+  .placar-rolagem { overflow-x: auto; margin-top: 10px; }
+  table.placar { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.placar th { text-align: right; color: var(--suave); font-weight: 600; padding: 5px 6px; border-bottom: 1px solid var(--linha); }
+  table.placar td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--linha2); }
+  table.placar th:first-child, table.placar td:first-child { text-align: left; }
+  .vazio { color: var(--suave); font-size: 14px; padding: 6px 0; }
+  pre.texto-claude { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; background: var(--fundo);
+    border-radius: 8px; padding: 10px; max-height: 62vh; overflow: auto; margin: 0; }
+  @media (max-width: 980px) { .grade-ia { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) {
+    .area { padding: 10px 10px 70px; }
+    .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lin .dir { text-align: left; justify-content: flex-start; }
+    table.placar th, table.placar td { padding: 5px 4px; }
+  }
+{% endblock %}
+{% block conteudo %}
+  <main class="area">
+    <div class="titulo-pag"><h2>🤖 Claude no atendimento</h2>
+      <span class="suave">a inteligência que ajuda a Central a responder o WhatsApp dos clientes</span>
+      <button class="btn ico" id="atualizar" title="Atualizar" style="margin-left:auto">🔄</button></div>
+    <div id="sem-biblioteca" class="aviso-caixa erro" hidden style="margin:0 0 12px">⚠️ A biblioteca do Claude ainda não está instalada no
+      servidor. Rode no servidor: <b>venv_gamificacao/bin/pip install anthropic</b> e reinicie o serviço da API.</div>
+    <div class="grade-ia">
+      <div class="caixa" id="cx-ligar">
+        <h3>⚙️ Ligar e jeito de trabalhar</h3>
+        <div class="ligar">
+          <label class="chave" title="Ligar ou desligar o Claude"><input type="checkbox" id="ligado" aria-label="Claude ligado"><span></span></label>
+          <b id="ligado-txt">Desligado</b>
+          <span class="mini suave" id="ligado-ajuda">(desligado, tudo é só com as atendentes, como sempre)</span>
+        </div>
+        <div class="opcoes">
+          <label class="opcao sel"><input type="radio" name="modo" value="sugerir" checked><span><b>Só sugerir</b> — ele escreve, a atendente
+            envia, muda ou descarta. Nada vai para o cliente sem o clique de uma pessoa.</span></label>
+          <label class="opcao travada" title="Libera na etapa 2"><input type="radio" name="modo" disabled><span><b>Responder sozinho fora do
+            horário</b> — e passar para uma pessoa o que não for simples. <span class="mini">🔒 libera na etapa 2</span></span></label>
+          <label class="opcao travada" title="Libera na etapa 2"><input type="radio" name="modo" disabled><span><b>Responder sozinho o simples,
+            sempre</b> — horário, preços, sabores, serviços. <span class="mini">🔒 libera na etapa 2</span></span></label>
+        </div>
+        <div class="mini suave" style="margin-top:8px">A etapa 2 só depois de umas 2 semanas de placar bom (muitas sugestões enviadas sem mudar).</div>
+      </div>
+
+      <div class="caixa" id="cx-chave">
+        <h3>💰 Chave e gasto</h3>
+        <div class="linhas">
+          <div class="lin"><span>Chave da API do Claude</span><span class="dir" id="chave-estado">…</span></div>
+          <div class="lin-chave-nova" id="chave-nova-bloco" hidden>
+            <div class="juntos">
+              <input type="password" id="chave-nova" placeholder="cole aqui a chave (sk-ant-…)" autocomplete="off" spellcheck="false"
+                     aria-label="Chave da API do Claude">
+              <button class="btn prim" id="btn-guardar-chave" type="button">💾 Guardar</button>
+              <button class="btn" id="btn-cancelar-chave" type="button" hidden>Cancelar</button>
+            </div>
+            <div class="mini suave">Onde pegar: <b>platform.claude.com</b> › API Keys › <b>Create Key</b>. Copie e cole aqui. Ela fica guardada só
+              no banco da loja e não aparece mais na tela. Nunca mande a chave por WhatsApp, e-mail ou chat.</div>
+          </div>
+          <div class="lin"><span>Modelo</span><span class="dir"><select id="modelo" aria-label="Modelo do Claude"></select></span></div>
+          <div class="mini suave" id="modelo-ajuda" style="margin:-2px 0 4px"></div>
+          <div class="lin"><span>Gasto hoje</span><b class="dir" id="gasto-hoje">…</b></div>
+          <div style="padding-top:9px">
+            <div>Gasto em <span id="mes-nome">este mês</span>: <b id="gasto-mes">…</b> de <b id="limite-txt">…</b> (seu limite)</div>
+            <div class="barra-gasto" id="barra-gasto"><div></div></div>
+            <div class="limite-linha mini">
+              <label for="limite" class="suave">Limite do mês (US$):</label>
+              <input id="limite" inputmode="decimal" autocomplete="off">
+              <button class="btn" id="btn-limite" type="button">Salvar limite</button>
+            </div>
+            <div class="mini suave" style="margin-top:6px" id="media"></div>
+            <div class="mini suave" style="margin-top:4px">Chegou no limite? O Claude pausa sozinho até o mês virar (as atendentes seguem normal).</div>
+            <div id="pausado" class="aviso-caixa alerta" hidden>⏸️ O Claude chegou no limite deste mês e está pausado. Para voltar agora, aumente o
+              limite acima.</div>
+          </div>
+        </div>
+        <div class="privacidade">🔒 Para o Claude vai só o texto da conversa e o <b>primeiro nome</b> do cliente. O telefone nunca vai; números
+          compridos (telefone, CPF, cartão) e e-mails viram [número] / [e-mail] antes de sair. A Anthropic (empresa do Claude) guarda as
+          mensagens por até 30 dias. Com o Opus e o Sonnet, se o modelo recusar uma conversa, o próprio Claude passa para um modelo
+          reserva.</div>
+      </div>
+
+      <div class="caixa" id="cx-sabe">
+        <h3>📚 O que o Claude sabe</h3>
+        <div class="mini suave">Já pega sozinho da Central (você não precisa digitar):</div>
+        <div class="chips" id="chips"></div>
+        <label for="conhecimento" class="mini suave" style="display:block;margin-bottom:4px">Escrito por você (o que não está nos botões:
+          pagamento, entrega, regras da loja…):</label>
+        <textarea id="conhecimento" placeholder="Exemplo:
+Pagamento: Pix, cartão e dinheiro.
+Entrega: só pelo delivery (mandar o link).
+Encomenda para festa ou mais de 30 picolés: passar para uma atendente.
+Não damos desconto; se pedirem, passar para a gerência."></textarea>
+        <div class="acoes">
+          <button class="btn prim" id="btn-conhecimento" type="button">💾 Salvar o texto</button>
+          <button class="btn" id="btn-ver-tudo" type="button">👀 Ver tudo o que o Claude lê</button>
+          <span class="mini suave conta-letras" id="conta-letras" style="margin-left:auto"></span>
+        </div>
+      </div>
+
+      <div class="caixa" id="cx-aprendeu">
+        <h3>🎓 O que ele aprendeu <span class="etq" id="n-pendentes" hidden></span></h3>
+        <div class="mini suave" style="margin-bottom:8px">Quando a atendente muda a sugestão antes de mandar, o "antes e depois" aparece aqui.
+          ✅ Virar lição: o Claude passa a responder daquele jeito. Pode ajustar o texto certo antes.
+          A lição vai junto em todas as sugestões, então o nome do cliente, telefones e e-mails viram [nome], [número] e [e-mail].
+          Telefone, Pix e endereço da loja vão no "O que o Claude sabe".</div>
+        <div id="pendentes"></div>
+        <details class="aprovadas" id="aprovadas-bloco" hidden><summary id="aprovadas-titulo"></summary><div id="aprovadas"></div></details>
+        <h3 style="margin-top:16px">📈 Placar</h3>
+        <div class="numeros" id="numeros"></div>
+        <div class="placar-rolagem"><table class="placar" id="placar" aria-label="Placar das últimas 4 semanas"></table></div>
+        <div class="mini suave" style="margin-top:6px">Enviadas sem mudar = a atendente mandou do jeito que o Claude escreveu. Não usadas = a
+          atendente respondeu do jeito dela ou o cliente escreveu de novo antes. 🔄 Outra sugestão conta a que não serviu
+          como descartada. A sugestão que ainda está na tela entra no placar quando alguém decide.</div>
+      </div>
+    </div>
+  </main>
+{% endblock %}
+{% block script %}
+// [CLAUDE] a chave nunca volta do servidor: a tela só sabe se ela existe (e quando foi testada)
+const ESTIMATIVA = {'claude-opus-5-6': 'US$ 85', 'claude-sonnet-5-6': 'US$ 40', 'claude-haiku-5-5': 'US$ 4'};
+const IA = {d: null, ocupado: false, trocandoChave: false, textoSalvo: ''};
+function aoEntrar() { carregar(); }
+async function carregar() {
+  try { desenhar(await api('GET', '/api/gestao/claude')); }
+  catch (e) { if (e.status !== 401 && e.status !== 403) falhou(e); }
+}
+$('#atualizar').onclick = () => carregar();
+function desenhar(d) {
+  IA.d = d;
+  $('#sem-biblioteca').hidden = !!(d.biblioteca && d.biblioteca.ok);
+  // ligar
+  $('#ligado').checked = !!d.ligado;
+  $('#ligado-txt').textContent = d.ligado ? (d.pausado ? 'Ligado (pausado: limite do mês)' : 'Ligado') : 'Desligado';
+  $('#ligado-ajuda').textContent = d.ligado ? '(desligou, tudo volta a ser só com as atendentes)'
+    : (d.chave ? '(desligado, tudo é só com as atendentes, como sempre)' : '(guarde a chave ao lado para poder ligar)');
+  // chave
+  const t = d.testada;
+  const teste = !t ? '' : t.ok ? `<span class="etq ok" title="Testada em ${esc(t.em)}">✅ ${esc(t.txt)}</span>`
+    : `<span class="etq alerta" title="Testada em ${esc(t.em)}">⚠️ ${esc(t.txt)}</span>`;
+  $('#chave-estado').innerHTML = d.chave
+    ? `<span>✅ guardada no banco${d.chave_em ? ' <span class="mini suave">(' + esc(d.chave_em) + ')</span>' : ''}</span>${teste}
+       <button class="link" id="btn-testar" type="button">testar</button> ·
+       <button class="link" id="btn-trocar" type="button">trocar</button> ·
+       <button class="link perigo" id="btn-apagar" type="button">apagar</button>`
+    : '<span class="etq alerta">falta guardar</span>';
+  $('#chave-nova-bloco').hidden = !!d.chave && !IA.trocandoChave;
+  $('#btn-cancelar-chave').hidden = !d.chave;
+  if (d.chave) {
+    $('#btn-testar').onclick = testarChave;
+    $('#btn-trocar').onclick = () => { IA.trocandoChave = true; desenhar(IA.d); $('#chave-nova').focus(); };
+    $('#btn-apagar').onclick = apagarChave;
+  }
+  // modelo e gasto
+  $('#modelo').innerHTML = d.modelos.map(m => `<option value="${esc(m.id)}" ${m.id === d.modelo ? 'selected' : ''}>${esc(m.nome)}</option>`).join('');
+  $('#modelo-ajuda').textContent = `Estimativa com umas 150 respostas por dia: ≈ ${ESTIMATIVA[d.modelo] || '?'} por mês`
+    + ' (Opus ≈ US$ 85 · Sonnet ≈ US$ 40 · Haiku ≈ US$ 4).';
+  $('#gasto-hoje').textContent = d.gasto_hoje;
+  $('#mes-nome').textContent = d.mes_nome || 'este mês';
+  $('#gasto-mes').textContent = d.gasto_mes;
+  $('#limite-txt').textContent = d.limite_txt;
+  if (document.activeElement !== $('#limite')) $('#limite').value = d.limite;
+  const barra = $('#barra-gasto');
+  barra.firstElementChild.style.width = Math.max(d.gasto_pct, d.gasto_pct > 0 ? 2 : 0) + '%';
+  barra.classList.toggle('cheia', d.gasto_pct >= 100);
+  barra.classList.toggle('quase', d.gasto_pct >= 80 && d.gasto_pct < 100);
+  $('#media').textContent = d.pedidos_mes ? `${d.pedidos_mes} pedido${d.pedidos_mes === 1 ? '' : 's'} ao Claude neste mês · média de ${d.media} cada.` : '';
+  $('#pausado').hidden = !(d.ligado && d.pausado);
+  // o que sabe
+  const s = d.sabe || {};
+  const chips = [
+    [s.itens > 0, `🧾 preços e sabores (${s.itens || 0})`, '🧾 preços e sabores: nada cadastrado'],
+    [!!s.horario, `🕐 horário: ${s.horario || ''}`, '🕐 horário'],
+    [s.servicos > 0, `🎉 serviços (${s.servicos || 0})`, '🎉 serviços: nenhum botão'],
+    [!!s.link, '🛵 link do delivery', '🛵 link do delivery: falta em Botões e preços › Horário'],
+    [s.botoes > 0, `🔘 botões prontos (${s.botoes || 0})`, '🔘 botões: nenhum'],
+    [s.licoes > 0, `🎓 lições (${s.licoes || 0})`, '🎓 nenhuma lição ainda'],
+  ];
+  $('#chips').innerHTML = chips.map(([tem, sim, nao]) => `<span class="chip ${tem ? '' : 'falta'}">${esc(tem ? sim : nao)}</span>`).join('');
+  const ta = $('#conhecimento');
+  if (ta.value === IA.textoSalvo || !ta.value) ta.value = d.conhecimento || '';
+  IA.textoSalvo = d.conhecimento || '';
+  ta.maxLength = d.max_conhecimento;
+  contarLetras();
+  // lições
+  const pend = d.licoes_pendentes || [];
+  $('#n-pendentes').hidden = !pend.length;
+  $('#n-pendentes').textContent = pend.length === 1 ? '1 para você revisar' : `${pend.length} para você revisar`;
+  $('#pendentes').innerHTML = pend.length ? pend.map(l => `<div class="licao" data-licao="${l.id}">
+      <div class="mini suave">Cliente perguntou:</div><div class="perg">"${esc(l.pergunta)}"</div>
+      <div class="mini suave">🤖 Claude sugeriu:</div><div class="sugerida">${esc(l.sugerida) || '(vazio)'}</div>
+      <div class="mini suave">✏️ ${esc(l.por || 'A atendente')} mandou (o certo) · ${esc(l.quando)}:</div>
+      <textarea aria-label="Resposta certa" maxlength="1500">${esc(l.certa)}</textarea>
+      <div class="acoes"><button class="btn prim" data-acao="aprovar" type="button">✅ Virar lição</button>
+        <button class="btn perigo" data-acao="descartar" type="button">Descartar</button></div></div>`).join('')
+    : '<div class="vazio">Nada para revisar agora. 👍</div>';
+  const apr = d.licoes_aprovadas || [];
+  $('#aprovadas-bloco').hidden = !apr.length;
+  $('#aprovadas-titulo').textContent = `✅ Lições que o Claude segue (${apr.length})`;
+  $('#aprovadas').innerHTML = apr.map(l => `<div class="aprovada" data-licao="${l.id}">
+      <div class="txt"><span class="suave">Cliente:</span> ${esc(l.pergunta)}<br><span class="suave">Certo:</span> ${esc(l.certa)}</div>
+      <button class="btn mini" data-acao="tirar" type="button" title="O Claude deixa de usar esta lição">Tirar</button></div>`).join('');
+  // placar
+  const p = d.placar || [];
+  const sem = p[0] || {};
+  $('#numeros').innerHTML = [[sem.geradas || 0, 'sugestões na semana'], [sem.pct == null ? '–' : sem.pct + '%', 'enviadas sem mudar'],
+                             [sem.editadas || 0, 'corrigidas'], [sem.descartadas || 0, 'descartadas']]
+    .map(([n, t]) => `<div class="numero"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
+  $('#placar').innerHTML = '<tr><th>Semana</th><th>Sugestões</th><th>Sem mudar</th><th>Corrigidas</th><th>Descartadas</th><th>Não usadas</th><th>Com erro</th></tr>'
+    + p.map(w => `<tr><td>${esc(w.nome)}</td><td>${w.geradas}</td><td>${w.enviadas}${w.pct == null ? '' : ' (' + w.pct + '%)'}</td>
+      <td>${w.editadas}</td><td>${w.descartadas}</td><td>${w.nao_usadas}</td><td>${w.erros}</td></tr>`).join('');
+}
+function contarLetras() {
+  const n = $('#conhecimento').value.length, max = (IA.d && IA.d.max_conhecimento) || 4000;
+  $('#conta-letras').textContent = `${n} de ${max} letras` + ($('#conhecimento').value !== IA.textoSalvo ? ' · não salvo' : '');
+}
+$('#conhecimento').addEventListener('input', contarLetras);
+async function enviar(url, corpo, msg, botao) {
+  if (IA.ocupado) return null;
+  IA.ocupado = true;
+  if (botao) botao.disabled = true;
+  try {
+    const d = await api('POST', url, corpo);
+    desenhar(d);
+    if (msg) status(typeof msg === 'function' ? msg(d) : msg);
+    return d;
+  } catch (e) { falhou(e); return null; }
+  finally { IA.ocupado = false; if (botao) botao.disabled = false; }
+}
+$('#ligado').addEventListener('change', async ev => {
+  const ligar = ev.target.checked;
+  if (ligar && IA.d && !IA.d.chave) { ev.target.checked = false; status('Guarde a chave do Claude antes de ligar.', 'aviso'); $('#chave-nova').focus(); return; }
+  const r = await enviar('/api/gestao/claude/ajustes', {ligado: ligar}, ligar ? '🤖 Claude ligado: as sugestões aparecem na Central.'
+    : 'Claude desligado: tudo volta a ser só com as atendentes.', ev.target);
+  if (!r && IA.d) desenhar(IA.d);
+});
+$('#modelo').addEventListener('change', ev => enviar('/api/gestao/claude/ajustes', {modelo: ev.target.value},
+  d => 'Modelo: ' + ((d.modelos.find(m => m.id === d.modelo) || {}).nome || d.modelo), ev.target));
+$('#btn-limite').onclick = ev => enviar('/api/gestao/claude/ajustes', {limite: $('#limite').value}, d => 'Limite do mês: ' + d.limite_txt, ev.target);
+$('#limite').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#btn-limite').click(); });
+$('#btn-conhecimento').onclick = ev => enviar('/api/gestao/claude/ajustes', {conhecimento: $('#conhecimento').value},
+  '💾 Texto salvo: vale na próxima sugestão.', ev.target);
+$('#btn-guardar-chave').onclick = async ev => {
+  const campo = $('#chave-nova');
+  const chave = campo.value.trim();
+  if (!chave) { status('Cole a chave do Claude.', 'aviso'); campo.focus(); return; }
+  const d = await enviar('/api/gestao/claude/chave', {chave}, null, ev.target);
+  if (!d) return;
+  campo.value = '';                       // nunca fica na tela
+  IA.trocandoChave = false;
+  desenhar(d);
+  const t = d.testada;
+  status(t && t.ok ? '✅ Chave guardada e funcionando.' : '⚠️ Chave guardada, mas o teste falhou: ' + ((t && t.txt) || 'veja ao lado'), t && t.ok ? '' : 'aviso');
+};
+$('#chave-nova').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#btn-guardar-chave').click(); });
+$('#btn-cancelar-chave').onclick = () => { $('#chave-nova').value = ''; IA.trocandoChave = false; desenhar(IA.d); };
+async function testarChave(ev) {
+  const d = await enviar('/api/gestao/claude/testar', {}, null, ev && ev.target);
+  if (d && d.testada) status(d.testada.ok ? '✅ A chave funciona.' : '⚠️ ' + d.testada.txt, d.testada.ok ? '' : 'aviso');
+}
+async function apagarChave(ev) {
+  if (!confirm('Apagar a chave do Claude?\n\nO Claude fica desligado até você guardar outra chave.')) return;
+  await enviar('/api/gestao/claude/chave', {apagar: true}, 'Chave apagada e Claude desligado.', ev && ev.target);
+}
+$('#btn-ver-tudo').onclick = async ev => {
+  ev.target.disabled = true;
+  try {
+    const r = await api('GET', '/api/gestao/claude/texto');
+    abrirModal(`<h3>👀 O que o Claude lê antes de cada sugestão</h3>
+      <div class="mini suave" style="margin-bottom:8px">Esta parte é igual para todas as conversas (${r.texto.length} letras). Depois dela vai
+        a conversa do cliente (as últimas mensagens, com o primeiro nome e sem o telefone).</div>
+      <pre class="texto-claude">${esc(r.texto)}</pre>`);
+  } catch (e) { if (e.status !== 401 && e.status !== 403) falhou(e); }
+  ev.target.disabled = false;
+};
+document.querySelector('.grade-ia').addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-acao]');
+  if (!b) return;
+  const caixa = b.closest('[data-licao]');
+  const acao = b.dataset.acao;
+  if (acao === 'tirar' && !confirm('Tirar esta lição? O Claude deixa de usar este exemplo.')) return;
+  const corpo = {acao};
+  if (acao === 'aprovar') corpo.certa = caixa.querySelector('textarea').value;
+  await enviar('/api/gestao/claude/licoes/' + caixa.dataset.licao, corpo,
+               {aprovar: '✅ Virou lição: vale nas próximas sugestões.', descartar: 'Descartada.', tirar: 'Lição tirada.'}[acao], b);
+});
+{% endblock %}
