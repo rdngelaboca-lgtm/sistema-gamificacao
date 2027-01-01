@@ -251,7 +251,8 @@ perguntas e a mesma gravação (uma contagem nova, como o botão Salvar do PC). 
   antes grava o backup (cabeçalho, itens e a lista das contagens) em `backups_contagens/` e no fim confere que itens,
   quantidades e as outras contagens ficaram iguais; `--voltar backups_contagens/<arquivo>.json` devolve a data exata.
   O 💰 Valor do estoque aberto passa a usar os custos até a data nova; o FECHADO continua com o valor gravado (🔓 Reabrir
-  e fechar de novo para recalcular). Teste: `teste_ajuste_contagem.py`.
+  e fechar de novo para recalcular). Teste: `teste_ajuste_contagem.py`. ✅ Rodada no servidor pelo Rodrigo em 01/2027
+  (contagem 94 → 30/09/2026; o backup ficou em `backups_contagens/`).
 - Código: `gestao_contagens.py` (parte "Lançar contagem") + `templates/gestao_estoque.html`. Rotas (só gestor):
   `GET /api/gestao/estoque/contagens/nova/dados?data=`, `GET .../nova/codigos`, `POST .../nova/lista`,
   `POST .../nova/conferir`, `POST .../nova/salvar`.
