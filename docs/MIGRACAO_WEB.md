@@ -84,7 +84,7 @@ No computador, tabela; no celular (menos de 900 px), cartões.
 | Vínculos e auditoria de cadastros (filtros de problema, editar produto/Qtd/Cx/EAN/NCM) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
 | ✏️ Corrigir quantidade / preço das compras (com XML e sugestão) | Gestão › 📦 Estoque › 🔗 Vínculos | 🧪 |
 | Juntar vínculos duplicados | Gestão › 📦 Estoque › 🔗 Vínculos › 🧹 Juntar duplicados | 🧪 |
-| Histórico e correção de compras do produto / corrigir NF (janela da Sugestão de compra) | As compras já se corrigem pelo vínculo (🔗 Vínculos › ✏️ Corrigir quantidade / preço); a janela do produto vem com a Sugestão (etapa 5) | 🟡 |
+| Histórico e correção de compras do produto / corrigir NF (janela da Sugestão de compra) | 🔗 Vínculos › ✏️ Corrigir quantidade / preço, e a janela do produto na 🛒 Sugestão de compra (📜 duplo clique no produto › ✏️ Corrigir; etapa 5) | 🧪 |
 
 **Como ficou na Web (etapa 3A, 12/2026: Gestão › 📦 Estoque › 🔗 Vínculos, só gestor).** A janela de vínculos do
 programa do PC, com as mesmas regras e as mesmas gravações (as funções do `database.py` são as mesmas). No computador,
@@ -1339,12 +1339,14 @@ Cada etapa: construir → testar → usar em paralelo com o PC → marcar ✅ aq
 
 | Programa | Funções | ✅ | 🧪 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Gestão de Estoque | 48 | 8 | 38 | 1 | 1 |
+| Gestão de Estoque | 48 | 8 | 39 | 0 | 1 |
 | Painel do Gestor | 18 | 0 | 5 | 5 | 8 |
 | Escala da Loja | 44 | 0 | 37 | 0 | 7 |
 | Gestão de Pessoas | 8 | 0 | 0 | 1 | 7 |
 | Agendamentos | 5 | 3 | 0 | 1 | 1 |
-| **Total** | **123** | **11** | **80** | **8** | **24** |
+| **Total** | **123** | **11** | **81** | **7** | **24** |
 
-Estoque (01/2027): o ⬜ que sobrou é Solicitações dos líderes (desligadas); o ☢️ Apagar tudo fica só no programa do PC
-(decidido) e não entra na conta.
+Estoque (01/2027): o ⬜ que sobrou é Solicitações dos líderes (desligadas no PC desde 10/2026); o ☢️ Apagar tudo fica
+só no programa do PC (decidido) e não entra na conta. Conferido botão por botão em 01/2027 (as 9 abas, 27 janelas e ~120
+botões do `gestao_estoque_main.py`): tudo o mais está na Web. "Selecionar pasta / Reprocessar pasta" virou 📤 Enviar XML
+(os XML da SEFAZ já estão no servidor).
