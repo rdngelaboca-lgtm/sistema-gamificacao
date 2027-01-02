@@ -221,6 +221,21 @@ def calcular_item(produto, estoque, consumo_dia, minimo, dias, prazo, preco):
     return {'QtdSugerida': sugestao, 'QtdPedido': qtd, 'Caixas': caixas, 'Fator': fator}
 
 
+def _ajuste_manual(marca, sugerida, pedido, unidade, fator):
+    """
+    [DIAS DA LISTA] O item está com a quantidade "mudada à mão"?
+      marca 0 = ninguém mexeu desde que a lista foi feita (ou refeita);
+      marca 1 = alguém mudou a quantidade;  NULL = item de antes desta marca existir.
+    Com 1 ou NULL só conta se a quantidade ainda for diferente da sugestão arredondada
+    (mexeu e voltou para o mesmo número = não mudou). O app do celular usa a mesma regra.
+    """
+    if marca is not None and not marca:
+        return False
+    f = _dec(fator) if fator is not None and _dec(fator) > 1 else Decimal('1')
+    auto, _ = arredondar_pedido(_dec(sugerida), unidade, f)
+    return abs(_dec(pedido) - auto) > Decimal('0.0005')
+
+
 # ==============================================================================
 # == Criação das tabelas ========================================================
 # ==============================================================================
@@ -323,6 +338,8 @@ def garantir_tabelas():
         cur.execute("IF COL_LENGTH('CompraRotinas', 'Automatica') IS NULL ALTER TABLE CompraRotinas ADD Automatica BIT NULL")
         # [PULAR HOJE] "hoje não vai dar para contar": a rotina sai do destaque do Início só neste dia
         cur.execute("IF COL_LENGTH('CompraRotinas', 'PuladaEm') IS NULL ALTER TABLE CompraRotinas ADD PuladaEm DATE NULL")
+        # [DIAS DA LISTA] 1 = alguém mudou a quantidade do item à mão (ao trocar os dias da lista, dá para manter o que mudou)
+        cur.execute("IF COL_LENGTH('CompraListaItens', 'QtdManual') IS NULL ALTER TABLE CompraListaItens ADD QtdManual BIT NULL")
         # [VÁRIOS LOCAIS] o mesmo produto em mais de um local ("Freezer 1|Estoque seco") e a contagem de cada local
         cur.execute("""
             IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CompraContagemLocais')
@@ -1507,8 +1524,8 @@ def registrar_lista(codigo, rotina_id, usuario, dias, contagens, hoje=None, cate
         for i in itens:
             cur.execute("""INSERT INTO CompraListaItens (ListaID, ProdutoID, Ordem, Secao, NomeProduto, Unidade, QtdContada,
                                EstoqueUsado, ConsumoDia, EstoqueMinimo, QtdSugerida, QtdPedido, Fator, FornecedorID,
-                               FornecedorNome, CustoUnid, DataPreco, Situacao, Alerta)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)""",
+                               FornecedorNome, CustoUnid, DataPreco, Situacao, Alerta, QtdManual)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0)""",
                         (lista_id, i['ProdutoID'], i['Ordem'], i['Secao'] or None, i['NomeProduto'], i['Unidade'],
                          i['QtdContada'], i['EstoqueUsado'], i['ConsumoDia'], i['EstoqueMinimo'], i['QtdSugerida'],
                          i['QtdPedido'], i['Fator'], i['FornecedorID'], i['FornecedorNome'], i['CustoUnid'],
@@ -1554,7 +1571,7 @@ def obter_lista(codigo):
         cur = conn.cursor()
         cur.execute("""SELECT ProdutoID, Ordem, Secao, NomeProduto, Unidade, QtdContada, EstoqueUsado, ConsumoDia,
                               EstoqueMinimo, QtdSugerida, QtdPedido, Fator, FornecedorID, FornecedorNome, CustoUnid,
-                              DataPreco, Situacao, Alerta
+                              DataPreco, Situacao, Alerta, QtdManual
                        FROM CompraListaItens WHERE ListaID = ? ORDER BY Ordem, ProdutoID""", (cab['lista_id'],))
         itens = []
         for r in cur.fetchall():
@@ -1565,7 +1582,9 @@ def obter_lista(codigo):
                           'estoque_minimo': _num(r[8]), 'qtd_sugerida': _num(r[9]), 'qtd_pedido': _num(qtd),
                           'fator': _num(fator), 'caixas': _num(qtd / fator) if fator > 1 else None,
                           'fornecedor_id': r[12], 'fornecedor': r[13], 'custo': _num(r[14], 4),
-                          'data_preco': _iso(_como_data(r[15])), 'situacao': r[16] or '', 'alerta': r[17]})
+                          'data_preco': _iso(_como_data(r[15])), 'situacao': r[16] or '', 'alerta': r[17],
+                          # [DIAS DA LISTA] quantidade mudada à mão (incluído na mão não conta: o sistema nem calculou)
+                          'ajuste_manual': r[6] is not None and _ajuste_manual(r[18], r[9], r[10], r[4], r[11])})
     finally:
         conn.close()
     cab.pop('lista_id', None)
@@ -1634,7 +1653,7 @@ def atualizar_itens(codigo, mudancas, usuario):
                 if cab['status'] == ST_AGUARDANDO and not usuario.get('gestor'):
                     raise ErroCompras("Só o gestor muda quantidades antes de aprovar a lista.")
                 q = _qtd_valida(m.get('qtd_pedido'), "Quantidade a comprar")
-                cur.execute("UPDATE CompraListaItens SET QtdPedido = ? WHERE ListaID = ? AND ProdutoID = ?",
+                cur.execute("UPDATE CompraListaItens SET QtdPedido = ?, QtdManual = 1 WHERE ListaID = ? AND ProdutoID = ?",
                             (q if q is not None else Decimal('0'), cab['lista_id'], pid))
             if 'situacao' in m:
                 sit = str(m.get('situacao') or '')
@@ -1707,6 +1726,96 @@ def cancelar_lista(codigo, usuario):
     if cab and not usuario.get('gestor') and cab['funcionario_id'] != usuario.get('id'):
         raise ErroCompras("Só o gestor ou quem fez a contagem pode cancelar a lista.")
     return _mudar_status(codigo, (ST_AGUARDANDO, ST_APROVADA), ST_CANCELADA)
+
+
+def mudar_dias_lista(codigo, dias, usuario, manter_ajustes=True):
+    """
+    [DIAS DA LISTA] Troca os "dias a cobrir" de uma lista JÁ CONTADA (ex.: 7 -> 30) e refaz as quantidades,
+    sem contar de novo: usa o estoque, o consumo por dia, o mínimo e a caixa que ficaram gravados em cada item
+    (a mesma conta de calcular_item; o app do celular faz esta mesma conta na prévia e quando está sem internet).
+      - item incluído na mão (o sistema não calculou) e item já marcado no carrinho: a quantidade fica como está;
+      - item com a quantidade mudada à mão: fica como está (manter_ajustes=True) ou volta para a conta.
+    Só o gestor; só lista aguardando aprovação ou aprovada.
+    """
+    if not usuario.get('gestor'):
+        raise ErroCompras("Só o gestor troca os dias da lista.")
+    if isinstance(dias, str) and re.fullmatch(r'[0-9]{1,3}', dias.strip()):
+        dias = int(dias.strip())                     # "30" (texto) vale; "٣", "1e1", "7.5" não
+    if isinstance(dias, bool) or not isinstance(dias, int) or not 1 <= dias <= DIAS_COBERTURA_MAX:
+        raise ErroCompras(f"Dias a cobrir: de 1 a {DIAS_COBERTURA_MAX}.")
+    cab = _buscar_lista_cabecalho(codigo)
+    if not cab or cab['status'] == ST_PROCESSANDO:
+        raise ErroCompras("Lista não encontrada.")
+    if cab['status'] == ST_CONTAGEM:
+        raise ErroCompras("Esta contagem não gera lista de compra.")
+    if cab['status'] not in (ST_AGUARDANDO, ST_APROVADA):
+        raise ErroCompras(f"Esta lista já está {cab['status']} e não pode mais mudar.")
+    prazo = int(cab['prazo_dias'] or 0)
+    resumo = {'dias_antes': cab['dias_cobertura'], 'dias': dias, 'recalculados': 0, 'mantidos': 0, 'carrinho': 0, 'na_mao': 0}
+    conn = _conectar()
+    try:
+        cur = conn.cursor()
+        # primeiro a lista: se outro celular finalizou ou cancelou agora mesmo, não mexe em nada
+        cur.execute("UPDATE CompraListas SET DiasCobertura = ? WHERE ListaID = ? AND Status = ?",
+                    (dias, cab['lista_id'], cab['status']))
+        if cur.rowcount == 0:
+            raise ErroCompras("A lista mudou em outro celular. Atualize a tela.")
+        cur.execute("""SELECT ProdutoID, Unidade, EstoqueUsado, ConsumoDia, EstoqueMinimo, QtdSugerida, QtdPedido,
+                              Fator, Situacao, QtdManual
+                       FROM CompraListaItens WHERE ListaID = ?""", (cab['lista_id'],))
+        for pid, un, est, cons, minimo, sug, ped, fator, sit, marca in cur.fetchall():
+            if est is None:                              # incluído na mão: não tem conta para refazer
+                resumo['na_mao'] += 1
+                continue
+            conta = calcular_item({'Unidade': un}, est, cons or 0, minimo or 0, dias, prazo, {'Fator': fator})
+            if sit or (manter_ajustes and _ajuste_manual(marca, sug, ped, un, fator)):
+                resumo['carrinho' if sit else 'mantidos'] += 1   # a quantidade fica; só a sugestão (a conta) muda
+                cur.execute("UPDATE CompraListaItens SET QtdSugerida = ? WHERE ListaID = ? AND ProdutoID = ?",
+                            (conta['QtdSugerida'], cab['lista_id'], pid))
+            else:
+                resumo['recalculados'] += 1
+                cur.execute("""UPDATE CompraListaItens SET QtdSugerida = ?, QtdPedido = ?, QtdManual = 0
+                               WHERE ListaID = ? AND ProdutoID = ?""",
+                            (conta['QtdSugerida'], conta['QtdPedido'], cab['lista_id'], pid))
+        cur.execute("SELECT QtdPedido, CustoUnid FROM CompraListaItens WHERE ListaID = ?", (cab['lista_id'],))
+        valor = sum((_dec(q) * _dec(c) for q, c in cur.fetchall() if c is not None), Decimal('0'))
+        cur.execute("UPDATE CompraListas SET ValorEstimado = ? WHERE ListaID = ?", (valor.quantize(Decimal('0.01')), cab['lista_id']))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+    logger.info(f"Lista {codigo}: dias a cobrir {resumo['dias_antes']} -> {dias} por {usuario.get('nome')} "
+                f"(refeitos {resumo['recalculados']}, mantidos {resumo['mantidos']}, no carrinho {resumo['carrinho']}, "
+                f"incluídos na mão {resumo['na_mao']}).")
+    lista = obter_lista(codigo)
+    lista['resumo_dias'] = resumo
+    orcs = _orcamentos_da_lista(codigo)
+    if orcs:
+        varios = len(orcs) > 1
+        lista['aviso_orcamentos'] = (f"Esta lista já gerou {'os orçamentos' if varios else 'o orçamento'} nº "
+                                     f"{', '.join(str(x) for x in orcs)}: {'eles continuam' if varios else 'ele continua'} "
+                                     "com as quantidades antigas. Se precisar, cancele e gere de novo.")
+    return lista
+
+
+def _orcamentos_da_lista(codigo):
+    """[DIAS DA LISTA] nº dos orçamentos (não cancelados) gerados desta lista; [] se não há (ou se ainda não existe a tabela)."""
+    try:
+        conn = _conectar()
+    except Exception:
+        return []
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT OrcamentoID FROM CompraOrcamentos WHERE ListaCodigo = ? AND Status <> ? ORDER BY OrcamentoID",
+                    (str(codigo), 'cancelado'))               # 'cancelado' = orcamentos.ST_CANCELADO
+        return [r[0] for r in cur.fetchall()]
+    except Exception as e:
+        logger.debug(f"Lista {codigo}: não deu para ver os orçamentos ({type(e).__name__}).")
+        return []
+    finally:
+        conn.close()
 
 
 # ==============================================================================
@@ -1840,7 +1949,7 @@ def adicionar_item(codigo, produto_id, qtd, usuario):
         cur = conn.cursor()
         cur.execute("SELECT 1 FROM CompraListaItens WHERE ListaID = ? AND ProdutoID = ?", (cab['lista_id'], produto_id))
         if cur.fetchone():
-            cur.execute("UPDATE CompraListaItens SET QtdPedido = ? WHERE ListaID = ? AND ProdutoID = ?",
+            cur.execute("UPDATE CompraListaItens SET QtdPedido = ?, QtdManual = 1 WHERE ListaID = ? AND ProdutoID = ?",
                         (q, cab['lista_id'], produto_id))
         else:
             cur.execute("SELECT NomeProduto, UnidadeMedida, EstoqueMinimo FROM ProdutosEstoque WHERE ProdutoID = ?", (produto_id,))
@@ -1859,8 +1968,8 @@ def adicionar_item(codigo, produto_id, qtd, usuario):
             ordem = int(cur.fetchone()[0] or 0) + 1
             cur.execute("""INSERT INTO CompraListaItens (ListaID, ProdutoID, Ordem, Secao, NomeProduto, Unidade, QtdContada,
                                EstoqueUsado, ConsumoDia, EstoqueMinimo, QtdSugerida, QtdPedido, Fator, FornecedorID,
-                               FornecedorNome, CustoUnid, DataPreco, Situacao, Alerta)
-                           VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, 0, ?, ?, ?, ?, ?, ?, '', ?)""",
+                               FornecedorNome, CustoUnid, DataPreco, Situacao, Alerta, QtdManual)
+                           VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, 0, ?, ?, ?, ?, ?, ?, '', ?, 1)""",
                         (cab['lista_id'], produto_id, ordem, 'Incluídos na mão', (p[0] or f'Produto {produto_id}')[:255],
                          ((p[1] or 'UN').strip() or 'UN')[:20], _dec(p[2]), q, fator,
                          preco['FornecedorID'] if preco else None, preco['Fornecedor'] if preco else None,

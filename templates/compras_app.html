@@ -405,6 +405,18 @@
     .add-corpo, .add-corpo > .add-lista { flex: none; }
     .add-corpo > .add-lista { overflow: visible; }
   }
+  /* [DIAS DA LISTA] trocar os dias a cobrir depois da contagem (botão no cartão da estimativa + janela) */
+  .dias-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 104px; min-height: 58px;
+              padding: 6px 12px; border-radius: 14px; border: 1px solid var(--verde-borda); background: #EEF7F5; color: var(--verde-esc); flex-shrink: 0; }
+  .dias-btn b { display: flex; align-items: center; gap: 5px; font-size: 17px; line-height: 1.1; }
+  .dias-btn span { font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+  .dias-btn:active { background: var(--verde-claro); }
+  .chips .chip small { display: block; font-size: 11px; font-weight: 600; line-height: 1; margin-top: 1px; opacity: .85; }
+  .modal.modal-dias > * { flex-shrink: 0; }   /* janela comprida: rola, sem espremer os botões */
+  .dias-comp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .dias-comp > div { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 10px 12px; }
+  .dias-comp > div.novo { border: 2px solid var(--verde); padding: 9px 11px; }
+  .dias-comp .num { font-size: 20px; font-weight: 800; line-height: 1.25; }
 </style>
 </head>
 <body>
@@ -420,7 +432,7 @@
 
 // ---------------------------------------------------------------- utilidades
 const CHAVE = 'gb_compras_v1';
-const VERSAO_APP = '45';   // aparece no rodapé do início: confira se o celular pegou a versão nova
+const VERSAO_APP = '46';   // aparece no rodapé do início: confira se o celular pegou a versão nova
 const $app = document.getElementById('app');
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];            // 1=Dom ... 7=Sáb (padrão do sistema)
 const FRACIONADAS = ['KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'];
@@ -436,6 +448,14 @@ function fmtQtd(n) {
 }
 function fmtReais(n) { return (n == null) ? '—' : Number(n).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
 function hojeISO() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+// dia (no fuso do celular) de uma data com hora; a lista feita sem internet guarda a hora em UTC ("…T23:30:00Z" = 19:30 aqui)
+function diaLocal(iso) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return iso;          // só o dia: já é o dia
+  const d = iso ? new Date(iso) : new Date();
+  if (isNaN(d)) return hojeISO();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
 function dataBR(iso) { if (!iso) return ''; const [a, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}`; }
 function diasDesde(iso) {
   if (!iso) return null;
@@ -461,6 +481,7 @@ function textoQtd(qtd, item) {
 }
 
 const ICONES = {
+  calendario: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
   orcamento: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M9 10h6"/><path d="M9 14h6"/><path d="M9 18h3"/></svg>',
   voltar: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
   fechar: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
@@ -559,6 +580,7 @@ async function sincronizar() {
         const resp = await api(t.metodo, t.url, t.corpo);
         E.fila.shift(); mudou = true;
         if (resp && resp.codigo && resp.itens) guardarLista(resp, true);
+        if (t.tipo === 'dias' && resp && resp.aviso_orcamentos) toast(resp.aviso_orcamentos);   // [DIAS DA LISTA]
         if (resp && resp.chave && resp.itens && 'emitente' in resp) { guardarCupom(resp); if (!resp.ja_existia) toast('Cupom enviado: ' + (resp.emitente || 'cupom fiscal')); }
         frenteDaFila(t, resp);                    // [FRENTE] checklist / lista do que repor
         if (t.tipo === 'recebimento' && E.receb[t.chave]) {
@@ -591,13 +613,16 @@ async function sincronizar() {
 function guardarLista(lista, doServidor) {
   if (lista.status === 'contagem') return;          // [CONTAGEM GERAL] não é lista de compra
   const antiga = E.listas[lista.codigo];
-  // se ainda há marcações do carrinho esperando envio, mantém o que a pessoa marcou
-  const pend = E.fila.filter(t => t.tipo === 'itens' && t.codigo === lista.codigo);
-  pend.forEach(t => t.corpo.itens.forEach(m => {
-    const it = lista.itens.find(i => i.produto_id === m.produto_id);
-    if (it && 'situacao' in m) it.situacao = m.situacao;
-    if (it && 'qtd_pedido' in m) it.qtd_pedido = num(m.qtd_pedido) || 0;
-  }));
+  // se ainda há marcações do carrinho (ou troca de dias) esperando envio, mantém o que a pessoa fez, na mesma ordem da fila
+  const pend = lista.itens ? E.fila.filter(t => (t.tipo === 'itens' || t.tipo === 'dias') && t.codigo === lista.codigo) : [];
+  pend.forEach(t => {
+    if (t.tipo === 'dias') { recalcularDias(lista, t.corpo.dias, t.corpo.manter !== false, true); return; }
+    t.corpo.itens.forEach(m => {
+      const it = lista.itens.find(i => i.produto_id === m.produto_id);
+      if (it && 'situacao' in m) it.situacao = m.situacao;
+      if (it && 'qtd_pedido' in m) { it.qtd_pedido = num(m.qtd_pedido) || 0; marcarAjuste(it); }
+    });
+  });
   if (antiga && antiga.local_status && E.fila.some(t => t.codigo === lista.codigo && t.tipo === 'status')) lista.status = antiga.local_status;
   lista.local = !doServidor;
   lista.atualizado = new Date().toISOString();
@@ -704,7 +729,7 @@ function abrirModal(html) {
   fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
   fundo.addEventListener('click', e => { if (e.target === fundo) fecharModal(); });
   document.body.appendChild(fundo);
-  const foco = fundo.querySelector('input'); if (foco) setTimeout(() => foco.focus(), 50);
+  const foco = fundo.querySelector('input:not([data-sem-foco])'); if (foco) setTimeout(() => foco.focus(), 50);
 }
 function fecharModal() {
   const m = document.getElementById('modal');
@@ -1609,8 +1634,10 @@ TELAS.lista = p => {
       ${l.local ? '<div class="aviso">Calculada no celular, sem internet. Os números podem mudar um pouco quando a lista for enviada.</div>' : ''}
       ${st}
       ${aprendendo && l.status !== 'finalizada' ? `<div class="info"><b>${aprendendo === 1 ? '1 item ainda' : aprendendo + ' itens ainda'} em aprendizado</b> (o sistema só tem 1 contagem ${aprendendo === 1 ? 'dele' : 'deles'}). Confira as quantidades: toque no nome do item para ver a conta.</div>` : ''}
+      ${l.aviso_orcamentos && ['aguardando', 'aprovada'].includes(l.status) ? `<div class="aviso">${esc(l.aviso_orcamentos)}</div>` : ''}
       <div class="cartao" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div><div class="mini suave" style="font-weight:600">Estimativa pelos últimos preços</div><div style="font-size:24px;font-weight:800">≈ ${fmtReais(l.valor_estimado)}</div></div>
+        ${botaoDias(l)}
       </div>
       ${pode ? `<button class="btn claro medio" data-acao="incluir-item" data-codigo="${esc(l.codigo)}">+ Incluir item na compra (buscar ou bipar)</button>` : ''}
       ${corpoGrupos || '<div class="vazio">Nada para comprar nesta lista.</div>'}
@@ -1713,7 +1740,7 @@ function mudarItensLista(codigo, mudancas, descricao) {
     const it = l.itens.find(i => i.produto_id === m.produto_id);
     if (!it) return;
     if ('situacao' in m) it.situacao = m.situacao;
-    if ('qtd_pedido' in m) it.qtd_pedido = m.qtd_pedido;
+    if ('qtd_pedido' in m) { it.qtd_pedido = m.qtd_pedido; marcarAjuste(it); }
   });
   l.valor_estimado = Math.round(l.itens.reduce((s, i) => s + (i.custo && i.qtd_pedido ? i.custo * i.qtd_pedido : 0), 0) * 100) / 100;
   enfileirar({tipo: 'itens', codigo, metodo: 'PATCH', url: `/api/compras/listas/${encodeURIComponent(codigo)}/itens`, corpo: {itens: mudancas}, descricao});
@@ -1722,6 +1749,128 @@ function mudarStatusLista(codigo, acao, novo, descricao) {
   const l = E.listas[codigo];
   l.status = novo; l.local_status = novo;
   enfileirar({tipo: 'status', codigo, metodo: 'POST', url: `/api/compras/listas/${encodeURIComponent(codigo)}/${acao}`, corpo: {}, descricao});
+}
+
+// ---------------------------------------------------------------- [DIAS DA LISTA] trocar os dias a cobrir sem contar de novo
+const DIAS_LISTA = [3, 5, 7, 10, 15, 30], DIAS_LISTA_MAX = 90;
+function podeTrocarDias(l) {
+  return !!(E.usuario && E.usuario.gestor && l && l.itens && ['aguardando', 'aprovada'].includes(l.status) && l.itens.some(i => !ehNaMao(i)));
+}
+function ehNaMao(i) { return i.estoque == null; }          // incluído na mão: o sistema não calculou sugestão para ele
+// quantidade diferente da sugestão = mudada à mão (o servidor usa a mesma regra)
+function marcarAjuste(i) {
+  if (ehNaMao(i)) return;
+  i.ajuste_manual = Math.abs((i.qtd_pedido || 0) - arredondar(i.qtd_sugerida || 0, i.unidade, passoDe(i))) > 1e-6;
+}
+// A MESMA conta do servidor (compras_database.mudar_dias_lista). gravar=false só simula (prévia da janela).
+function recalcularDias(l, dias, manter, gravar) {
+  const r = {itens: 0, valor: 0, mantidos: [], carrinho: 0, naMao: 0, recalculados: 0};
+  for (const i of l.itens) {
+    let qtd = i.qtd_pedido || 0;
+    if (ehNaMao(i)) r.naMao++;
+    else {
+      const sug = Math.max((i.consumo_dia || 0) * ((l.prazo_dias || 0) + dias) + (i.estoque_minimo || 0) - (i.estoque || 0), 0);
+      if (i.situacao) r.carrinho++;                                  // já marcado no carrinho: não muda
+      else if (manter && i.ajuste_manual) r.mantidos.push(i.nome);  // mudado à mão: fica como está
+      else { qtd = arredondar(sug, i.unidade, passoDe(i)); r.recalculados++; if (gravar) i.ajuste_manual = false; }
+      if (gravar) {
+        i.qtd_sugerida = sug; i.qtd_pedido = qtd; i.caixas = passoDe(i) > 1 ? qtd / passoDe(i) : null;
+        if (i.ajuste_manual) marcarAjuste(i);   // ficou como estava: só continua "mudado à mão" se ainda for diferente da conta nova
+      }
+    }
+    if (qtd > 0) { r.itens++; if (i.custo) r.valor += i.custo * qtd; }
+  }
+  r.valor = Math.round(r.valor * 100) / 100;
+  if (gravar) { l.dias_cobertura = dias; l.valor_estimado = r.valor; l.qtd_comprar = r.itens; }
+  return r;
+}
+function juntarNomes(nomes, max) {
+  const n = nomes.slice(0, max || 4), resto = nomes.length - n.length;
+  if (resto > 0) return n.join(', ') + ` e mais ${resto}`;
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : (n[0] || '');
+}
+function botaoDias(l) {
+  if (!podeTrocarDias(l)) return '';
+  return `<button class="dias-btn" data-acao="lista-dias" data-codigo="${esc(l.codigo)}" aria-label="Trocar os dias da lista (agora ${l.dias_cobertura} dias)">
+      <b>${ICONES.calendario}${l.dias_cobertura} dias</b><span>Trocar</span></button>`;
+}
+function modalDiasLista(codigo) {
+  const l = E.listas[codigo];
+  if (!podeTrocarDias(l)) return;
+  T.p.dias = {codigo, n: l.dias_cobertura, chip: l.dias_cobertura, manter: true};
+  abrirModal(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div><div class="titulo-sec">Comprar para quantos dias?</div>
+        <div class="mini suave">A contagem continua a mesma: o app só refaz as quantidades.</div></div>
+      <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar">${ICONES.fechar}</button></div>
+    <div class="chips" id="dias-chips"></div>
+    <div class="campo"><label for="dias-lista">Outro número de dias</label>
+      <input id="dias-lista" data-sem-foco inputmode="numeric" autocomplete="off" maxlength="2" placeholder="Ex.: 20"></div>
+    <div id="dias-previa" class="lista-cartoes" aria-live="polite"></div>
+    <button class="btn" id="dias-ok" data-acao="lista-dias-ok">Usar</button>
+    <button class="btn claro medio" data-acao="fechar-modal">Cancelar</button>`);
+  document.querySelector('#modal .modal').classList.add('modal-dias');
+  const inp = document.getElementById('dias-lista'), st = T.p.dias;
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/\D/g, '').slice(0, 2);
+    st.n = inp.value ? parseInt(inp.value, 10) : st.chip;
+    desenharDias();
+  });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarDiasLista(); } });
+  desenharDias();
+  setTimeout(() => { const b = document.querySelector('#dias-chips .chip.sel') || document.getElementById('dias-ok'); if (b) b.focus({preventScroll: true}); }, 60);
+}
+function desenharDias() {
+  const st = T.p.dias, l = st && E.listas[st.codigo];
+  const box = document.getElementById('dias-previa'), ok = document.getElementById('dias-ok'), chips = document.getElementById('dias-chips');
+  if (!l || !box || !ok || !chips) return;
+  // redesenhar troca os botões: quem estava com o foco (teclado) continua nele
+  const ativo = document.activeElement, focoChip = chips.contains(ativo), focoOpcao = box.contains(ativo) && ativo.dataset.acao === 'lista-dias-manter' ? ativo.dataset.v : null;
+  chips.innerHTML = DIAS_LISTA.map(n => `<button class="chip ${st.n === n ? 'sel' : ''}" data-acao="lista-dias-n" data-n="${n}" aria-pressed="${st.n === n}">${n} dias${n === l.dias_cobertura ? '<small>agora</small>' : ''}</button>`).join('');
+  if (!(st.n >= 1 && st.n <= DIAS_LISTA_MAX)) {
+    box.innerHTML = `<div class="aviso">Digite de 1 a ${DIAS_LISTA_MAX} dias.</div>`;
+    ok.disabled = true; ok.textContent = 'Usar'; return;
+  }
+  const agora = {itens: l.itens.filter(i => i.qtd_pedido > 0).length, valor: l.valor_estimado};
+  const r = recalcularDias(l, st.n, st.manter, false);
+  const manuais = l.itens.filter(i => !ehNaMao(i) && !i.situacao && i.ajuste_manual);
+  const base = l.data_contagem ? String(l.data_contagem).slice(0, 10) : diaLocal(l.criada_em);   // dia da contagem
+  const ate = new Date(base + 'T12:00:00'); ate.setDate(ate.getDate() + st.n);
+  const prazo = l.prazo_dias ? ` (mais ${l.prazo_dias} dia${l.prazo_dias > 1 ? 's' : ''} de prazo de entrega)` : '';
+  const qtdItens = n => `${n} ${n === 1 ? 'item' : 'itens'}`;
+  box.innerHTML = `
+    <div class="dias-comp">
+      <div><div class="mini suave" style="font-weight:700">Agora · ${l.dias_cobertura} dias</div>
+        <div class="num">${qtdItens(agora.itens)}</div><div class="pequeno suave">≈ ${fmtReais(agora.valor)}</div></div>
+      <div class="novo"><div class="mini" style="font-weight:700;color:var(--verde-esc)">Com ${st.n} dias</div>
+        <div class="num">${qtdItens(r.itens)}</div><div class="pequeno" style="font-weight:700">≈ ${fmtReais(r.valor)}</div></div>
+    </div>
+    <div class="info">A lista vai cobrir até <strong>${esc(ate.toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: '2-digit'}))}</strong>${esc(prazo)}.</div>
+    ${manuais.length ? `<div class="pequeno"><b>Você mudou ${manuais.length === 1 ? '1 item' : manuais.length + ' itens'} à mão:</b> ${esc(juntarNomes(manuais.map(i => i.nome)))}.</div>
+      <button class="opcao ${st.manter ? 'sel' : ''}" data-acao="lista-dias-manter" data-v="1" aria-pressed="${st.manter}"><div class="radio"></div>
+        <div><div class="nome">Manter o que eu mudei</div><div class="mini suave">Só os outros itens são refeitos</div></div></button>
+      <button class="opcao ${st.manter ? '' : 'sel'}" data-acao="lista-dias-manter" data-v="0" aria-pressed="${!st.manter}"><div class="radio"></div>
+        <div><div class="nome">Refazer tudo pela conta</div><div class="mini suave">${manuais.length === 1 ? 'Este item volta' : 'Estes itens voltam'} para a sugestão do app</div></div></button>` : ''}
+    ${r.carrinho ? `<div class="mini suave">${r.carrinho === 1 ? '1 item já marcado no carrinho não muda' : r.carrinho + ' itens já marcados no carrinho não mudam'}.</div>` : ''}
+    ${r.naMao ? `<div class="mini suave">${r.naMao === 1 ? '1 item incluído na mão fica como está' : r.naMao + ' itens incluídos na mão ficam como estão'}.</div>` : ''}`;
+  const mesmo = st.n === l.dias_cobertura;
+  ok.disabled = mesmo && !(manuais.length && !st.manter);
+  ok.textContent = mesmo ? (ok.disabled ? `A lista já é para ${st.n} dias` : 'Refazer a lista') : `Usar ${st.n} dias`;
+  const voltar = focoChip ? chips.querySelector('.chip.sel') : focoOpcao ? box.querySelector(`[data-acao="lista-dias-manter"][data-v="${focoOpcao}"]`) : null;
+  if (voltar) voltar.focus({preventScroll: true});
+}
+function aplicarDiasLista() {
+  const st = T.p.dias, l = st && E.listas[st.codigo];
+  const ok = document.getElementById('dias-ok');
+  if (!l || !podeTrocarDias(l) || !(st.n >= 1 && st.n <= DIAS_LISTA_MAX) || (ok && ok.disabled)) return;
+  const antes = l.dias_cobertura;
+  const r = recalcularDias(l, st.n, st.manter, true);
+  enfileirar({tipo: 'dias', codigo: st.codigo, metodo: 'POST', url: `/api/compras/listas/${encodeURIComponent(st.codigo)}/dias`,
+              corpo: {dias: st.n, manter: st.manter}, descricao: `Lista para ${st.n} dias`});
+  T.p.dias = null; T.p.vistos = null;                // a lista se reorganiza: o que zerou vai para "Não precisa comprar"
+  fecharModal(); desenhar(); window.scrollTo(0, 0);
+  const m = r.mantidos.length;
+  toast((antes === l.dias_cobertura ? 'Lista refeita pela conta' : `Lista recalculada para ${l.dias_cobertura} dias`)
+        + (m ? ` · ${m === 1 ? '1 item mudado à mão ficou' : m + ' itens mudados à mão ficaram'} como estava${m === 1 ? '' : 'm'}` : ''));
 }
 
 // ---------------------------------------------------------------- modo carrinho
@@ -3752,6 +3901,15 @@ const acoes = {
   'qtd-mais': d => mudarQtdLista(d.codigo, +d.pid, 1),
   'qtd-menos': d => mudarQtdLista(d.codigo, +d.pid, -1),
   'item-conta': d => modalComoCalculei(d.codigo, +d.pid),
+  'lista-dias': d => modalDiasLista(d.codigo),                  // [DIAS DA LISTA]
+  'lista-dias-n': d => {
+    if (!T.p.dias) return;
+    T.p.dias.n = T.p.dias.chip = +d.n;
+    const inp = document.getElementById('dias-lista'); if (inp) inp.value = '';
+    desenharDias();
+  },
+  'lista-dias-manter': d => { if (T.p.dias) { T.p.dias.manter = d.v === '1'; desenharDias(); } },
+  'lista-dias-ok': () => aplicarDiasLista(),
   'incluir-item': d => modalIncluirItem(d.codigo),
   'incluir-escolher': d => { fecharModal(); incluirNaLista(T.p.incluirEm, {produto_id: +d.pid, nome: d.nome, unidade: d.un}, null); },
   'np-comprar': d => {

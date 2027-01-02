@@ -1452,6 +1452,32 @@ Adicionar produto do estoque**), a janela agora se chama **Adicionar produtos** 
   app ganhou `produtos` (se essa contagem falhar, a lista vem sem ela e o app mostra as notas, como antes).
 - Versão **45** no rodapé do Início; cache do app `gb-compras-v58`.
 
+### App de compras — Trocar os dias da lista depois da contagem (01/2027, versão 46)
+Aprovado pelo Rodrigo a partir das prévias (celular e computador). Na lista já contada, o cartão da estimativa tem o botão
+**📅 N dias · Trocar** (só o **gestor**, só em lista **aguardando aprovação** ou **aprovada**). Ele abre **Comprar para
+quantos dias?**:
+- Botões **3, 5, 7, 10, 15 e 30 dias** (o atual vem marcado "agora") ou **Outro número de dias** (de 1 a 90, só números).
+- Prévia na hora: **Agora · N dias** × **Com N dias** (quantos itens e ≈ R$) e até que dia a lista cobre (a partir do dia
+  da contagem, mais o prazo de entrega da rotina).
+- **A contagem não muda**: o app refaz a conta com o que ficou gravado em cada item (estoque usado, consumo por dia,
+  mínimo e caixa) — a **mesma conta** de quando a lista foi feita: consumo/dia × (prazo + dias) + mínimo − estoque.
+- **Itens mudados à mão** (alguém mexeu na quantidade): a janela diz quais são e pergunta **Manter o que eu mudei**
+  (padrão: só os outros são refeitos) ou **Refazer tudo pela conta**. Mexeu e voltou para o mesmo número = não conta como
+  mudado. Na mesma quantidade de dias, com itens mudados, o botão vira **Refazer a lista** (volta tudo para a conta).
+- Não mudam: itens **incluídos na mão** (o sistema não calculou) e itens **já marcados no carrinho** (comprado/faltou).
+- O que zerou vai para "Não precisa comprar"; o que passou a precisar sai de lá. "Como calculei" mostra os dias novos.
+- **Sem internet** funciona: a lista muda na hora no celular e a troca vai para a fila (é enviada na ordem, junto com as
+  outras mudanças). Se o servidor recusar (ex.: a lista foi finalizada em outro celular), aparece "Não foi enviado: …" e
+  a lista volta como está no servidor.
+- **Orçamentos já gerados** desta lista **não mudam**: o app avisa ("o orçamento nº X continua com as quantidades
+  antigas; se precisar, cancele e gere de novo").
+- Itens **em aprendizado** (só 1 contagem): confira com mais cuidado, como já acontecia.
+- Servidor: `POST /api/compras/listas/<codigo>/dias` (só o gestor; corpo `{dias, manter}`), que refaz as quantidades
+  numa transação só (se outro celular finalizou/cancelou a lista no mesmo instante, nada muda). Coluna nova
+  `CompraListaItens.QtdManual` (1 = quantidade mudada à mão), **criada sozinha** no primeiro uso; as linhas antigas ficam
+  vazias e valem pela regra "diferente da conta". No log: quem trocou, de quantos para quantos dias e quantos itens mudaram.
+- Versão **46** no rodapé do Início; cache do app `gb-compras-v59`.
+
 ## 4. Gestão de Pessoas — RH (`gestao_pessoas_main.py` — 1.800 linhas)
 
 Dados sensíveis: fica **por último**, com a segurança já testada.

@@ -1838,6 +1838,15 @@ def api_compras_adicionar_item(usuario, codigo):
     return _resposta_compras(compras_database.adicionar_item, codigo, dados.get('produto_id'), dados.get('qtd'), usuario)
 
 
+@app.route('/api/compras/listas/<codigo>/dias', methods=['POST'])
+@compras_login(somente_gestor=True)
+def api_compras_dias_lista(usuario, codigo):
+    """[DIAS DA LISTA] troca os dias a cobrir de uma lista já contada e refaz as quantidades (sem contar de novo)."""
+    dados = ler_json() or {}
+    return _resposta_compras(compras_database.mudar_dias_lista, codigo, dados.get('dias'), usuario,
+                             dados.get('manter') is not False)
+
+
 @app.route('/api/compras/listas/<codigo>/aprovar', methods=['POST'])
 @compras_login(somente_gestor=True)
 def api_compras_aprovar(usuario, codigo):
