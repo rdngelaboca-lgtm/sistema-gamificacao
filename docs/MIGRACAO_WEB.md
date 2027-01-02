@@ -1429,6 +1429,29 @@ Nas seções acima, a **aba Estoque** do app agora se chama **Contar** e a **aba
   "aba Contar".
 - Versão **44** no rodapé do Início; cache do app `gb-compras-v57`.
 
+### App de compras — Adicionar produtos por fornecedor (01/2027, versão 45)
+Aprovado pelo Rodrigo a partir das prévias (celular e computador). Na rotina (Painel › Rotinas › abrir uma rotina › **+
+Adicionar produto do estoque**), a janela agora se chama **Adicionar produtos** e tem dois jeitos de procurar:
+- **🔎 Por nome**: igual a antes (um por vez, botão "Incluir").
+- **🏭 Por fornecedor**: busca o fornecedor (sem acento também acha); os marcados em **"Onde comprar"** da rotina vêm
+  primeiro, com quantos produtos cada um tem. Tocando num fornecedor aparecem **todos os produtos do estoque ligados a ele
+  nas notas** (🔗 Vínculos), por categoria, com a **última compra**. A pessoa marca quais entram (filtro pelo nome ou pela
+  categoria, **Marcar todos** = os que estão à vista, **Limpar**), escolhe a seção (ou o **Local**, na contagem por local)
+  e toca em **Incluir N produtos na rotina**: eles vão para o fim da lista, na ordem da janela. Os que já estão na rotina
+  aparecem marcados em cinza, com "na rotina". A seta volta para a lista de fornecedores.
+- **Nada é gravado na janela**: os itens só ficam quando a pessoa toca em **Salvar rotina** (como antes). Fechar com o X,
+  com Esc ou tocando fora não inclui o que estava marcado; o que já foi incluído aparece na rotina na hora.
+- Fica de fora: vínculo sem produto, produto apagado e produto 💤 inativo (o mesmo produto em vários vínculos aparece uma
+  vez). Fornecedor sem nenhum produto ligado mostra "nenhum produto ligado ainda" e explica que falta ligar os itens das
+  notas em Gestão › 📦 Estoque › 🔗 Vínculos. A PRODUÇÃO INTERNA não aparece (como no "Onde comprar").
+- Bipar um produto com o leitor com a janela aberta: ele entra na rotina e a janela já mostra "na rotina".
+- Celular: a janela ocupa quase a tela toda, só a lista rola (o topo, o filtro e o botão ficam à vista); o teclado só abre
+  sozinho no "Por nome". Computador: janela no meio, com o filtro pronto para digitar. Tela baixa (celular deitado): a
+  janela inteira rola, para o botão não ficar cortado. Sem internet ou com erro: aviso claro e **Tentar de novo**.
+- Servidor: `GET /api/compras/fornecedores/<id>/produtos` (só o gestor; **só lê** o banco) e a lista de fornecedores do
+  app ganhou `produtos` (se essa contagem falhar, a lista vem sem ela e o app mostra as notas, como antes).
+- Versão **45** no rodapé do Início; cache do app `gb-compras-v58`.
+
 ## 4. Gestão de Pessoas — RH (`gestao_pessoas_main.py` — 1.800 linhas)
 
 Dados sensíveis: fica **por último**, com a segurança já testada.

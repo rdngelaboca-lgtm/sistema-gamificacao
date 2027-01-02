@@ -1783,6 +1783,13 @@ def api_compras_fornecedores(usuario):
     return _resposta_compras(compras_database.listar_fornecedores_com_compras)
 
 
+@app.route('/api/compras/fornecedores/<int:fornecedor_id>/produtos', methods=['GET'])
+@compras_login(somente_gestor=True)
+def api_compras_produtos_fornecedor(usuario, fornecedor_id):
+    """[POR FORNECEDOR] produtos do estoque ligados ao fornecedor (janela "Adicionar produtos" da rotina). Só lê."""
+    return _resposta_compras(compras_database.produtos_do_fornecedor, fornecedor_id)
+
+
 # ---------------------------- listas de compra ----------------------------
 
 @app.route('/api/compras/listas', methods=['GET'])

@@ -870,7 +870,11 @@ def database_normalizar(texto):
 
 
 def listar_fornecedores_com_compras():
-    """Fornecedores que já venderam algo (para marcar os mercados da rotina)."""
+    """
+    Fornecedores que já venderam algo (para marcar os mercados da rotina). [POR FORNECEDOR] 'produtos' = quantos
+    produtos ativos do estoque estão ligados a ele nos vínculos (o "Adicionar produtos › Por fornecedor" do app);
+    se essa contagem falhar, a lista vem sem ela (o app mostra as notas).
+    """
     conn = _conectar()
     try:
         cur = conn.cursor()
@@ -881,8 +885,74 @@ def listar_fornecedores_com_compras():
             GROUP BY F.FornecedorID, F.NomeFantasia, F.CNPJ
             ORDER BY F.NomeFantasia
         """)
-        return [{'id': r[0], 'nome': r[1] or f'Fornecedor {r[0]}', 'notas': int(r[3] or 0)}
-                for r in cur.fetchall() if (r[2] or '').strip() != database.CNPJ_FORNECEDOR_INTERNO]
+        fornecedores = [{'id': r[0], 'nome': r[1] or f'Fornecedor {r[0]}', 'notas': int(r[3] or 0)}
+                        for r in cur.fetchall() if (r[2] or '').strip() != database.CNPJ_FORNECEDOR_INTERNO]
+        try:
+            cur.execute("""
+                SELECT DISTINCT PF.FornecedorID, PF.ProdutoID
+                FROM ProdutosFornecedor PF
+                JOIN ProdutosEstoque P ON P.ProdutoID = PF.ProdutoID
+            """)
+            ligados = cur.fetchall()
+            inativos = database.ids_produtos_inativos(cur)
+            qtd = {}
+            for fid, pid in ligados:
+                if pid not in inativos:
+                    qtd[fid] = qtd.get(fid, 0) + 1
+            for f in fornecedores:
+                f['produtos'] = qtd.get(f['id'], 0)
+        except Exception as e:
+            logger.warning(f"Contagem de produtos por fornecedor indisponível: {e}")
+        return fornecedores
+    finally:
+        conn.close()
+
+
+def produtos_do_fornecedor(fornecedor_id):
+    """
+    [POR FORNECEDOR] Os produtos ATIVOS do estoque ligados ao fornecedor nos 🔗 vínculos das notas (janela "Adicionar
+    produtos › Por fornecedor" da rotina no app). Só lê o banco.
+    [{produto_id, nome, unidade, categoria, ultima_compra ('AAAA-MM-DD' ou None)}] por categoria e nome.
+    Vínculo sem produto, de produto apagado ou inativo fica de fora; o produto ligado em vários vínculos do mesmo
+    fornecedor aparece uma vez, com a compra mais recente entre eles.
+    """
+    try:
+        fornecedor_id = int(fornecedor_id)
+    except (TypeError, ValueError):
+        raise ErroCompras("Fornecedor inválido.")
+    conn = _conectar()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT CNPJ FROM Fornecedores WHERE FornecedorID = ?", [fornecedor_id])
+        linha = cur.fetchone()
+        if not linha or (linha[0] or '').strip() == database.CNPJ_FORNECEDOR_INTERNO:
+            raise ErroCompras("Fornecedor não encontrado. Feche a janela e abra de novo.")
+        # agrupa só pelo ProdutoID (os nomes vêm depois, numa consulta própria)
+        cur.execute("""
+            SELECT PF.ProdutoID, MAX(NF.DataEmissao)
+            FROM ProdutosFornecedor PF
+            LEFT JOIN ItensNotaFiscalEntrada INI ON INI.ProdutoFornecedorID = PF.ProdutoFornecedorID
+            LEFT JOIN NotasFiscaisEntrada NF ON NF.NotaID = INI.NotaID
+            WHERE PF.FornecedorID = ? AND PF.ProdutoID IS NOT NULL
+            GROUP BY PF.ProdutoID
+        """, [fornecedor_id])
+        ultima = {r[0]: _como_data(r[1]) for r in cur.fetchall()}
+        if not ultima:
+            return []
+        filtro, params = _em('ProdutoID', ultima)
+        cur.execute(f"SELECT ProdutoID, NomeProduto, UnidadeMedida, Categoria FROM ProdutosEstoque WHERE {filtro}", params)
+        cadastro = {r[0]: r for r in cur.fetchall() if r[0] in ultima}   # produto apagado (vínculo órfão) fica de fora
+        inativos = database.ids_produtos_inativos(cur)                  # [PRODUTO INATIVO] não aparece
+        produtos = []
+        for pid, nome, un, cat in cadastro.values():
+            if pid in inativos:
+                continue
+            data = ultima.get(pid)
+            produtos.append({'produto_id': pid, 'nome': nome or f'Produto {pid}', 'unidade': (un or 'UN').strip() or 'UN',
+                             'categoria': (cat or '').strip(), 'ultima_compra': data.isoformat() if data else None})
+        produtos.sort(key=lambda p: (0 if p['categoria'] else 1, database_normalizar(p['categoria']),
+                                     database_normalizar(p['nome']), p['produto_id']))
+        return produtos
     finally:
         conn.close()
 

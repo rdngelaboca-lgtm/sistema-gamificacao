@@ -156,6 +156,22 @@
   .campo input:focus { outline: 2px solid var(--verde); border-color: var(--verde); }
   .marcador { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 15px; }
   .marcador input { width: 22px; height: 22px; accent-color: var(--verde); }
+  /* [ADICIONAR PRODUTOS] janela da rotina, quase da altura da tela: só a lista rola (o topo, os campos e o botão "Incluir"
+     ficam sempre à vista) */
+  .modal.modal-add { overflow: hidden; height: calc(100vh - 24px); height: calc(100dvh - 24px); max-height: none; }
+  .add-corpo { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; }
+  .add-corpo > * { flex-shrink: 0; }
+  .add-corpo > .add-lista { flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: 16px; overscroll-behavior: contain; }
+  .add-topo { display: flex; align-items: center; gap: 4px; margin: -4px 0 -2px; }
+  .add-topo > .icone-btn:first-child { margin-left: -10px; }
+  .forn-nome { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .add-marcar { display: flex; align-items: center; gap: 18px; min-height: 24px; }
+  .modal-add .linhas > button.lin { width: 100%; border: 0; border-top: 1px solid var(--linha2); background: #fff; text-align: left; }
+  .modal-add .linhas > button.lin:first-child { border-top: 0; }
+  .modal-add .linhas > label.lin { cursor: pointer; }
+  .add-item input { width: 22px; height: 22px; accent-color: var(--verde); flex-shrink: 0; margin: 0; }
+  .add-nome { display: block; font-weight: 700; }
+  .add-item.ja .add-nome { color: var(--suave); }
   .sec-titulo { padding: 10px 14px 6px; font-size: 12px; font-weight: 800; color: var(--suave); text-transform: uppercase;
     letter-spacing: .06em; background: #F7F9F8; }
   .vazio { text-align: center; color: var(--suave); padding: 30px 10px; line-height: 1.5; }
@@ -348,6 +364,8 @@
     .modal-fundo { align-items: center; }
     .modal { border-radius: 22px; padding: 22px; }
     .tile:hover, button.cartao:hover, .opcao:hover { border-color: var(--verde-borda); }
+    .modal-add .linhas > button.lin:hover, .modal-add .linhas > label.lin:not(.ja):hover { background: #F4F8F7; }
+    .modal.modal-add { height: min(86vh, 760px); }
     .tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }   /* 4 lado a lado (3 para quem não é gestor) */
     .tile { min-height: 104px; padding: 14px 16px; }
     /* Início: o cartão de hoje ao lado do checklist e dos atalhos; os números numa linha só; as rotinas em 2 colunas */
@@ -380,6 +398,13 @@
     body.com-menu .corpo, body.com-menu .rodape { padding-left: 24px; padding-right: 24px; }
     .corpo.inicio > .ini-lado .ini-btns { grid-template-columns: minmax(0, 1fr); }
   }
+  /* [ADICIONAR PRODUTOS] tela baixa (celular deitado, janela pequena no computador): a janela inteira rola, como as
+     outras, para o botão "Incluir" nunca ficar cortado */
+  @media (max-height: 560px) {
+    .modal.modal-add { height: auto; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; }
+    .add-corpo, .add-corpo > .add-lista { flex: none; }
+    .add-corpo > .add-lista { overflow: visible; }
+  }
 </style>
 </head>
 <body>
@@ -395,7 +420,7 @@
 
 // ---------------------------------------------------------------- utilidades
 const CHAVE = 'gb_compras_v1';
-const VERSAO_APP = '44';   // aparece no rodapé do início: confira se o celular pegou a versão nova
+const VERSAO_APP = '45';   // aparece no rodapé do início: confira se o celular pegou a versão nova
 const $app = document.getElementById('app');
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];            // 1=Dom ... 7=Sáb (padrão do sistema)
 const FRACIONADAS = ['KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'];
@@ -683,7 +708,7 @@ function abrirModal(html) {
 }
 function fecharModal() {
   const m = document.getElementById('modal');
-  if (m) m.remove();
+  if (m) { m.remove(); if (m.aoFechar) m.aoFechar(); }
 }
 
 // ---------------------------------------------------------------- cálculo da lista (igual ao servidor)
@@ -2841,12 +2866,59 @@ TELAS.rotina = p => {
     </div>
     <div class="rodape"><button class="btn" data-acao="rot-salvar" ${p.salvando ? 'disabled' : ''}>${p.salvando ? 'Salvando…' : 'Salvar rotina'}</button></div>`;
 };
+// [ADICIONAR PRODUTOS] janela da rotina com dois jeitos de procurar: "Por nome" (um por vez, como sempre foi) e "Por fornecedor"
+// (os produtos do estoque ligados a ele nas notas, marcando quais entram). Enquanto a rotina está aberta, a janela lembra o jeito
+// usado e o fornecedor. Nada é gravado aqui: os itens entram na tela e só ficam quando a pessoa toca em "Salvar rotina".
 function modalBuscaProduto() {
-  abrirModal(`<div style="display:flex;justify-content:space-between;align-items:center"><div class="titulo-sec">Adicionar produto</div>
-      <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar">${ICONES.fechar}</button></div>
-    <div class="campo"><input id="busca-prod" placeholder="Digite parte do nome (ex.: leite cond)" autocomplete="off" aria-label="Buscar produto"></div>
-    <div class="campo"><input id="busca-secao" placeholder="Seção para os itens adicionados (opcional)" value="${esc(T.p.ultimaSecao || '')}" aria-label="Seção"></div>
-    <div id="busca-res" class="linhas"><div class="vazio">Digite para buscar.</div></div>`);
+  T.p.add = Object.assign({modo: 'nome', forn: null, buscaForn: ''}, T.p.add || {}, {marcados: [], filtro: '', livres: []});
+  abrirModal('<div id="add-corpo" class="add-corpo"></div>');
+  const fundo = document.getElementById('modal');
+  fundo.aoFechar = () => { if (T.nome === 'rotina') desenhar(); };   // o que entrou aparece na rotina (também fechando por fora ou com Esc)
+  fundo.querySelector('.modal').classList.add('modal-add');
+  desenharAdd();
+}
+function focarAdd(id, sempre) {   // no celular só o "Por nome" abre o teclado sozinho (nos outros, a lista fica à vista)
+  const el = document.getElementById(id);
+  if (el && (sempre || matchMedia('(min-width: 1000px)').matches)) setTimeout(() => el.focus(), 50);
+}
+function desenharAdd() {
+  const a = T.p.add, corpo = document.getElementById('add-corpo');
+  if (!a || !corpo || !T.p.r) return;
+  const fechar = `<button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar">${ICONES.fechar}</button>`;
+  const onde = T.p.r.so_contagem ? 'Local' : 'Seção';     // na contagem por local, o campo é o local (como na rotina)
+  const secao = quais => `<div class="campo"><input id="busca-secao" placeholder="${onde} para ${quais} (opcional)" value="${esc(T.p.ultimaSecao || '')}" aria-label="${onde}" autocomplete="off"></div>`;
+  const topoAdd = `<div class="add-topo"><div class="titulo-sec grow">Adicionar produtos</div>${fechar}</div>
+    <div class="segmento" role="group" aria-label="Como procurar o produto">${[['nome', '🔎 Por nome'], ['forn', '🏭 Por fornecedor']].map(([m, t]) =>
+      `<button data-acao="add-modo" data-m="${m}" class="${a.modo === m ? 'sel' : ''}" aria-pressed="${a.modo === m}">${t}</button>`).join('')}</div>`;
+  if (a.modo === 'nome') {
+    corpo.innerHTML = `${topoAdd}<div class="campo"><input id="busca-prod" placeholder="Digite parte do nome (ex.: leite cond)" autocomplete="off" aria-label="Buscar produto"></div>
+      ${secao('os itens adicionados')}<div class="add-lista"><div id="busca-res" class="linhas"><div class="vazio">Digite para buscar.</div></div></div>`;
+    ligarBuscaPorNome();
+    focarAdd('busca-prod', true);
+  } else if (!a.forn) {
+    corpo.innerHTML = `${topoAdd}<div class="campo"><input id="busca-forn" placeholder="Buscar fornecedor (ex.: atacadão)" autocomplete="off" aria-label="Buscar fornecedor" value="${esc(a.buscaForn)}"></div>
+      <div class="add-lista"><div id="forn-res" class="linhas"></div></div>`;
+    document.getElementById('busca-forn').addEventListener('input', e => { a.buscaForn = e.target.value; listarFornecedoresAdd(); });
+    if (T.p.fornecedores) listarFornecedoresAdd(); else carregarFornecedoresAdd();
+    focarAdd('busca-forn');
+  } else {   // os produtos de um fornecedor: o nome dele fica no lugar do título (a seta volta para a lista de fornecedores)
+    corpo.innerHTML = `<div class="add-topo"><button class="icone-btn" data-acao="add-forn-trocar" aria-label="Voltar para os fornecedores">${ICONES.voltar}</button>
+        <div class="grow"><div class="forn-nome">${esc(a.forn.nome)}</div><div class="mini suave" id="forn-resumo">&nbsp;</div></div>${fechar}</div>
+      <div class="campo"><input id="filtro-forn" placeholder="Filtrar os produtos (ex.: leite)" autocomplete="off" aria-label="Filtrar os produtos deste fornecedor" value="${esc(a.filtro)}"></div>
+      <div class="add-marcar" id="add-marcar"></div>
+      <div class="add-lista" id="forn-prods"></div>
+      ${secao('os marcados')}
+      <button class="btn" data-acao="add-incluir" id="add-incluir" disabled>Marque os produtos</button>`;
+    document.getElementById('filtro-forn').addEventListener('input', e => { a.filtro = e.target.value; listarProdutosForn(); });
+    const v = (T.p.prodForn || {})[a.forn.id];
+    if (!Array.isArray(v) && v !== 'carregando') carregarProdutosForn(a.forn.id);   // também tenta de novo depois de um erro
+    listarProdutosForn();
+    focarAdd('filtro-forn');
+  }
+  const s = document.getElementById('busca-secao');   // a seção digitada vale para os próximos (também ao trocar de jeito)
+  if (s) s.addEventListener('input', () => { T.p.ultimaSecao = s.value.trim(); });
+}
+function ligarBuscaPorNome() {
   let espera;
   document.getElementById('busca-prod').addEventListener('input', e => {
     clearTimeout(espera);
@@ -2865,6 +2937,83 @@ function modalBuscaProduto() {
     }, 300);
   });
 }
+function carregarFornecedoresAdd() {
+  const a = T.p.add;
+  if (!a) return;
+  a.fornErro = false; listarFornecedoresAdd();
+  carregarFornecedores().then(() => {                       // não dá erro: se falhar, a lista continua vazia
+    if (T.p.add !== a) return;                               // a pessoa saiu da rotina no meio
+    if (!T.p.fornecedores) a.fornErro = true;
+    listarFornecedoresAdd();
+  });
+}
+function listarFornecedoresAdd() {
+  const res = document.getElementById('forn-res'), a = T.p.add;
+  if (!res || !a) return;
+  const todos = T.p.fornecedores;
+  if (!todos) {
+    res.innerHTML = a.fornErro ? `<div class="vazio">${online ? 'Não deu para carregar os fornecedores.' : 'Sem internet: conecte para ver os fornecedores.'}<br>
+        <button class="link-btn" style="margin-top:10px" data-acao="add-forn-recarregar">Tentar de novo</button></div>`
+      : '<div class="vazio">Carregando os fornecedores…</div>';
+    return;
+  }
+  const palavras = normalizarTexto(a.buscaForn).split(/\s+/).filter(Boolean);
+  const daRotina = new Set(T.p.r.fornecedores || []);      // os marcados em "Onde comprar" vêm primeiro
+  const lista = todos.filter(f => palavras.every(p => normalizarTexto(f.nome).includes(p)))
+    .sort((x, y) => (daRotina.has(y.id) - daRotina.has(x.id)) || x.nome.localeCompare(y.nome, 'pt-BR'));
+  const qtd = f => f.produtos == null ? `${f.notas} ${f.notas === 1 ? 'nota' : 'notas'}`
+    : f.produtos ? `${f.produtos} ${f.produtos === 1 ? 'produto' : 'produtos'}` : 'nenhum produto ligado ainda';
+  res.innerHTML = lista.map(f => `<button class="lin" data-acao="add-forn" data-id="${f.id}">
+      <div class="grow"><div style="font-weight:700">${esc(f.nome)}</div><div class="mini suave">${qtd(f)}${daRotina.has(f.id) ? ' · marcado em "Onde comprar"' : ''}</div></div>${ICONES.seta}</button>`).join('')
+    || `<div class="vazio">${todos.length ? 'Nenhum fornecedor com esse nome.' : 'Nenhum fornecedor com nota ainda.'}</div>`;
+}
+async function carregarProdutosForn(id) {
+  const guarda = T.p.prodForn = T.p.prodForn || {};          // se a pessoa sair da rotina no meio, a resposta não vai para outra tela
+  guarda[id] = 'carregando';
+  try { guarda[id] = await api('GET', `/api/compras/fornecedores/${id}/produtos`); }
+  catch (e) { guarda[id] = {erro: e.extra && e.extra.offline ? 'Sem internet: conecte para ver os produtos deste fornecedor.' : e.message}; }
+  if (T.p.prodForn === guarda) listarProdutosForn();
+}
+function listarProdutosForn() {
+  const a = T.p.add, box = document.getElementById('forn-prods');
+  if (!a || !a.forn || !box) return;
+  const prods = (T.p.prodForn || {})[a.forn.id], resumo = document.getElementById('forn-resumo');
+  if (!Array.isArray(prods)) {
+    box.innerHTML = `<div class="linhas"><div class="vazio">${prods && prods.erro ? `${esc(prods.erro)}<br>
+      <button class="link-btn" style="margin-top:10px" data-acao="add-forn-tentar">Tentar de novo</button>` : 'Carregando os produtos…'}</div></div>`;
+    a.livres = []; atualizarIncluirAdd(); return;
+  }
+  const ja = new Set(T.p.r.itens.map(i => i.produto_id));
+  a.marcados = a.marcados.filter(id => !ja.has(id));        // entrou por outro caminho (ex.: bipado) com a janela aberta
+  const nJa = prods.filter(p => ja.has(p.produto_id)).length;
+  if (resumo) resumo.textContent = `${prods.length} ${prods.length === 1 ? 'produto' : 'produtos'}${nJa ? ` · ${nJa} já ${nJa === 1 ? 'está' : 'estão'} na rotina` : ''}`;
+  const palavras = normalizarTexto(a.filtro).split(/\s+/).filter(Boolean);
+  const vis = prods.filter(p => palavras.every(w => normalizarTexto(`${p.nome} ${p.categoria}`).includes(w)));
+  const data = iso => { const [ano, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${ano.slice(2)}`; };
+  let cat = null;
+  const linhas = vis.map(p => {
+    const cab = p.categoria !== cat ? `<div class="sec-titulo">${esc(p.categoria || 'Sem categoria')}</div>` : '';
+    cat = p.categoria;
+    const naRotina = ja.has(p.produto_id);
+    return `${cab}<label class="lin add-item${naRotina ? ' ja' : ''}"><input type="checkbox" data-acao-change="add-marcar" data-pid="${p.produto_id}"${naRotina || a.marcados.includes(p.produto_id) ? ' checked' : ''}${naRotina ? ' disabled' : ''}>
+      <span class="grow"><span class="add-nome">${esc(p.nome)}</span><span class="mini suave">${esc(p.unidade)}${p.ultima_compra ? ` · última compra ${data(p.ultima_compra)}` : ''}</span></span>
+      ${naRotina ? '<span class="pilula p-cinza">na rotina</span>' : ''}</label>`;
+  }).join('');
+  box.innerHTML = `<div class="linhas">${linhas || `<div class="vazio">${prods.length ? 'Nenhum produto com esse nome.' : 'Nenhum produto do estoque ligado a este fornecedor ainda.<br><span class="mini">Os itens das notas dele ainda não foram ligados a produtos do estoque (Painel › Estoque › 🔗 Vínculos).</span>'}</div>`}</div>`;
+  a.livres = vis.filter(p => !ja.has(p.produto_id)).map(p => p.produto_id);
+  atualizarIncluirAdd();
+}
+function atualizarIncluirAdd() {
+  const a = T.p.add;
+  if (!a) return;
+  const n = a.marcados.length, faltam = (a.livres || []).filter(id => !a.marcados.includes(id)).length;
+  const b = document.getElementById('add-incluir'), marcar = document.getElementById('add-marcar');
+  if (b) { b.disabled = !n; b.textContent = n ? `Incluir ${n} ${n === 1 ? 'produto' : 'produtos'} na rotina` : 'Marque os produtos'; }
+  if (marcar) marcar.innerHTML = `<span class="mini suave grow">${n ? `${n} ${n === 1 ? 'marcado' : 'marcados'}` : 'Toque nos produtos para marcar'}</span>
+    ${faltam ? '<button class="link-btn" data-acao="add-marcar-todos">Marcar todos</button>' : ''}
+    ${n ? '<button class="link-btn" data-acao="add-limpar">Limpar</button>' : ''}`;
+}
+
 
 
 // ---------------------------------------------------------------- cupom fiscal (QR Code)
@@ -3370,6 +3519,7 @@ async function bipRotina(cod) {
   const lista = document.getElementById('bip-incluidos');
   if (lista) lista.insertAdjacentHTML('afterbegin', `<div class="pequeno" style="font-weight:700;color:var(--verde-esc)">✓ ${esc(a.nome)}</div>`);
   else { desenhar(); toast('✓ ' + a.nome + ' incluído na rotina'); }   // bip por foto: não há janela aberta
+  if (T.p.add && document.getElementById('forn-prods')) listarProdutosForn();   // [POR FORNECEDOR] janela aberta: mostra "na rotina"
 }
 
 
@@ -3933,6 +4083,31 @@ const acoes = {
     T.p.r.itens.push({produto_id: +d.pid, nome: d.nome, unidade: d.un, secao: T.p.ultimaSecao});
     el.outerHTML = '<span class="pilula p-verde">incluído</span>';
   },
+  // [ADICIONAR PRODUTOS] por nome / por fornecedor (ver modalBuscaProduto)
+  'add-modo': d => { const a = T.p.add; if (!a) return; a.modo = d.m === 'forn' ? 'forn' : 'nome'; a.marcados = []; a.filtro = ''; desenharAdd(); },
+  'add-forn': d => {
+    const a = T.p.add, f = (T.p.fornecedores || []).find(x => x.id === +d.id);
+    if (!a || !f) return;
+    a.forn = f; a.marcados = []; a.filtro = ''; desenharAdd();
+  },
+  'add-forn-trocar': () => { const a = T.p.add; if (!a) return; a.forn = null; a.marcados = []; a.filtro = ''; desenharAdd(); },
+  'add-forn-recarregar': () => carregarFornecedoresAdd(),
+  'add-forn-tentar': () => { const a = T.p.add; if (!a || !a.forn) return; carregarProdutosForn(a.forn.id); listarProdutosForn(); },
+  'add-marcar-todos': () => { const a = T.p.add; if (!a) return; a.marcados = [...new Set([...a.marcados, ...(a.livres || [])])]; listarProdutosForn(); },
+  'add-limpar': () => { const a = T.p.add; if (!a) return; a.marcados = []; listarProdutosForn(); },
+  'add-incluir': () => {
+    const a = T.p.add, prods = a && a.forn && (T.p.prodForn || {})[a.forn.id];
+    if (!Array.isArray(prods) || !a.marcados.length) return;
+    const secao = ((document.getElementById('busca-secao') || {}).value || '').trim();
+    T.p.ultimaSecao = secao;
+    const ja = new Set(T.p.r.itens.map(i => i.produto_id));
+    const novos = prods.filter(p => a.marcados.includes(p.produto_id) && !ja.has(p.produto_id));   // na ordem da janela
+    novos.forEach(p => T.p.r.itens.push({produto_id: p.produto_id, nome: p.nome, unidade: p.unidade, secao}));
+    a.marcados = [];
+    fecharModal();                                       // a rotina se redesenha com os novos itens no fim
+    toast(novos.length ? `${novos.length} ${novos.length === 1 ? 'produto incluído' : 'produtos incluídos'}. Toque em Salvar rotina.`
+                       : 'Esses produtos já estão na rotina.');
+  },
   'rot-salvar': async () => {
     const r = T.p.r;
     T.p.salvando = true; desenhar();
@@ -4036,6 +4211,12 @@ const acoes = {
   'fechar-modal': () => { fecharModal(); if (T.nome === 'rotina') desenhar(); },
 };
 const acoesChange = {
+  'add-marcar': (d, el) => {   // [ADICIONAR PRODUTOS] marcar/desmarcar um produto do fornecedor (só muda o contador e o botão)
+    const a = T.p.add, id = +d.pid;
+    if (!a) return;
+    a.marcados = el.checked ? [...new Set([...a.marcados, id])] : a.marcados.filter(x => x !== id);
+    atualizarIncluirAdd();
+  },
   'cupom-foto': async (d, el) => {
     const arq = el.files && el.files[0];
     if (!arq) return;
