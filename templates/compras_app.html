@@ -68,6 +68,11 @@
   .navbar button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 3px;
     font-size: 11px; font-weight: 600; color: var(--suave); padding: 6px 0; min-height: 52px; min-width: 0; white-space: nowrap; }
   .navbar button.ativo { color: var(--verde); font-weight: 800; }
+  /* [BOLINHAS] quantas coisas esperam em cada aba: no celular em cima do ícone; no computador no fim da linha do menu */
+  .navbar button { position: relative; }
+  .nav-n { position: absolute; top: 1px; left: calc(50% + 4px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+    background: var(--laranja); color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center;
+    box-shadow: 0 0 0 2px #fff; box-sizing: border-box; }
   .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .chips-livre { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips-livre .chip { height: 44px; padding: 0 14px; font-size: 15px; }
@@ -139,6 +144,12 @@
   .filtro { height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--linha); background: #fff;
     font-size: 15px; font-weight: 600; white-space: nowrap; }
   .filtro.sel { background: var(--texto); border-color: var(--texto); color: #fff; font-weight: 700; }
+  /* [LISTAS] os 3 filtros numa linha só, do mesmo tamanho (no computador cada um do tamanho do nome) */
+  .filtros.iguais { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .filtros.iguais .filtro { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+  .pilula { white-space: nowrap; }   /* o selo não quebra em duas linhas (quem quebra é o nome), como já é no computador */
+  @media (max-width: 374px) { .filtros.iguais { gap: 6px; } .filtros.iguais .filtro { padding: 0 4px; font-size: 13px; } }   /* celular estreito (320-360 px) */
+  @media (min-width: 1000px) { .filtros.iguais { display: flex; } .filtros.iguais .filtro { padding: 0 16px; } }
   .campo { display: flex; flex-direction: column; gap: 6px; }
   .campo label { font-size: 15px; font-weight: 700; }
   .campo input, .campo select { height: 48px; border-radius: 12px; border: 1px solid var(--linha); padding: 0 14px; background: #fff; font-size: 16px; }
@@ -241,6 +252,12 @@
   .qr-topo { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #fff; font-weight: 700; font-size: 17px; }
   .qr-rodape { position: absolute; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
   .link-btn { border: 0; background: none; padding: 0; color: var(--verde); font-weight: 700; text-decoration: underline; text-align: left; }
+  /* [ACOMPANHAR] o gestor acompanha cada contagem dentro do cartão dela */
+  .acomp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .acomp .btn { width: auto; min-height: 36px; height: 36px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 99px; }
+  .cartao .acomp { border-top: 1px solid var(--linha2); padding-top: 10px; }
+  .cartao-acomp { display: flex; flex-direction: column; gap: 12px; }
+  .cartao-acomp > .item-rotina { border: 0; background: none; padding: 0; }
   .stp button { width: 40px; height: 44px; border-radius: 12px; border: 1px solid var(--verde-borda); background: #EEF7F5; color: var(--verde-esc);
     font-size: 22px; font-weight: 700; line-height: 1; touch-action: manipulation; }
   .stp .stp-v, .stp .estatico { width: auto; min-width: 64px; padding: 0 8px; font-size: 16px; font-weight: 800; display: flex; flex-direction: column;
@@ -303,6 +320,8 @@
       border-radius: 12px; font-size: 15px; flex-shrink: 0; }
     body.com-menu #app > .navbar > button:hover, .menu-link:hover { background: var(--linha2); }
     body.com-menu #app > .navbar > button.ativo { background: var(--verde-claro); color: var(--verde-esc); }
+    body.com-menu #app > .navbar > button .nav-n { position: static; margin-left: auto; box-shadow: none; font-size: 12px; min-width: 24px; }
+    .cartao-acomp:has(> .item-rotina:hover) { border-color: var(--verde-borda); }
     .menu-marca { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
     .menu-marca img { width: 40px; height: 40px; border-radius: 11px; }
     .menu-marca b { display: block; font-size: 16px; font-weight: 800; }
@@ -376,7 +395,7 @@
 
 // ---------------------------------------------------------------- utilidades
 const CHAVE = 'gb_compras_v1';
-const VERSAO_APP = '43';   // aparece no rodapé do início: confira se o celular pegou a versão nova
+const VERSAO_APP = '44';   // aparece no rodapé do início: confira se o celular pegou a versão nova
 const $app = document.getElementById('app');
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];            // 1=Dom ... 7=Sáb (padrão do sistema)
 const FRACIONADAS = ['KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'];
@@ -599,7 +618,7 @@ const ABA_DA_TELA = {lista: 'listas', carrinho: 'listas', finalizar: 'listas', c
                      balanco: 'estoque', diferencas: 'estoque', contagemSalva: 'estoque', frenteFreezer: 'estoque',
                      novaIda: 'inicio', rotinas: 'inicio', rotina: 'inicio', cupom: 'inicio', leitor: 'inicio'};
 function abaDaTela(nome, p) {
-  if (nome === 'novaIda') {                                       // contagem de estoque começa pela aba Estoque
+  if (nome === 'novaIda') {                                       // contagem de estoque começa pela aba Contar (tela 'estoque')
     const r = p && E.rotinas.find(x => x.id === p.rotina_id);
     return (p && p.selCats) || (r && r.so_contagem) ? 'estoque' : 'inicio';
   }
@@ -625,11 +644,24 @@ function topo(titulo, sub, voltar, extra) {
     ${voltar ? `<button class="icone-btn" data-acao="${voltar}" aria-label="Voltar">${ICONES.voltar}</button>` : ''}
     <div class="grow"><h1>${esc(titulo)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>${extra || ''}</div>`;
 }
+// [BOLINHAS] quantas coisas esperam em cada aba do menu (os mesmos números do "Para fazer agora" do Início)
+function pendenciasMenu() {
+  try {   // o menu aparece em todas as telas: um dado estranho salvo no celular nunca pode travar o app (no pior caso, fica sem bolinha)
+    const gestor = E.usuario && E.usuario.gestor, listas = Object.values(E.listas || {});
+    const qtd = st => listas.filter(l => l && l.status === st).length;
+    const pend = E.recebimentos && Array.isArray(E.recebimentos.pendentes) ? E.recebimentos.pendentes : [];
+    const orc = gestor && Array.isArray(E.orcamentos) ? E.orcamentos : [];
+    return {listas: qtd('aprovada') + (gestor ? qtd('aguardando') : 0), receber: pend.length,
+            orcamentos: orc.filter(o => o && o.status === 'recebido' && !o.tudo_certo).length};
+  } catch (e) { return {}; }
+}
 function navbar(ativa, soComputador) {
-  const b = (id, ic, txt) => `<button class="${ativa === id ? 'ativo' : ''}" data-acao="nav" data-tela="${id}" ${ativa === id ? 'aria-current="page"' : ''}>${ic}${txt}</button>`;
+  const pend = pendenciasMenu();
+  const b = (id, ic, txt) => { const n = pend[id] || 0;
+    return `<button class="${ativa === id ? 'ativo' : ''}" data-acao="nav" data-tela="${id}" ${ativa === id ? 'aria-current="page"' : ''}${n ? ` aria-label="${txt} (${n} esperando)"` : ''}>${ic}${txt}${n ? `<span class="nav-n" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''}</button>`; };
   // [PAINEL DO GESTOR] relatórios só para o gestor: o operacional vê Início e Listas
   const gestor = E.usuario && E.usuario.gestor;
-  const gestao = gestor ? b('orcamentos', ICONES.orcamento, 'Orçar') + b('gestao', ICONES.grafico, 'Gestão') : '';
+  const gestao = gestor ? b('orcamentos', ICONES.orcamento, 'Orçar') + b('gestao', ICONES.grafico, 'Painel') : '';
   // [COMPUTADOR] marca, atalhos da Gestão e Sair: só aparecem no menu da lateral (tela larga); no celular ficam escondidos
   const marca = '<div class="menu-marca"><img src="/compras/arquivos/icone-192.png" alt=""><div><b>Gela Boca</b><span>Compras</span></div></div>';
   // [MENU POR ÁREAS] na lateral, só as 3 áreas da Gestão Web (cada uma abre na 1ª tela; lá em cima ficam as outras da área)
@@ -638,7 +670,7 @@ function navbar(ativa, soComputador) {
         <span class="grow"><b>${esc(a.nome)}</b><span class="telas">${esc(a.resumo)}</span></span></a>`).join('')}` : '';
   const pe = E.usuario ? `<div class="menu-pe"><div class="quadrado">${esc(E.usuario.nome.slice(0, 1))}</div>
       <div class="grow nome">${esc(E.usuario.nome)}</div><button class="icone-btn" data-acao="sair" aria-label="Sair (trocar de usuário)">${ICONES.sair}</button></div>` : '';
-  return `<nav class="navbar${soComputador ? ' so-pc' : ''}">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Estoque')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
+  return `<nav class="navbar${soComputador ? ' so-pc' : ''}">${marca}${b('inicio', ICONES.casa, 'Início')}${b('estoque', ICONES.prancheta, 'Contar')}${b('listas', ICONES.listas, 'Listas')}${b('receber', ICONES.caixa, 'Receber')}${gestao}${atalhos}${pe}</nav>`;
 }
 function abrirModal(html) {
   fecharModal();
@@ -731,7 +763,7 @@ async function carregarUsuarios() {
 // ---------------------------------------------------------------- início
 TELAS.inicio = () => {
   const u = E.usuario;
-  // [SEPARAÇÃO] o Início é da contagem para LISTA DE COMPRAS; a contagem de estoque (balanço) fica na aba Estoque
+  // [SEPARAÇÃO] o Início é da contagem para LISTA DE COMPRAS; a contagem de estoque (balanço) fica na aba Contar (tela 'estoque')
   const compra = E.rotinas.filter(r => !r.so_contagem);
   const hoje = compra.filter(r => r.hoje);
   const ida = idaDoTipo('compra'), idaEst = idaDoTipo('estoque');
@@ -1469,23 +1501,23 @@ TELAS.estoque = p => {
       <div class="info">${sel.length ? `Vai contar os <strong>${nSel} produtos</strong> de ${esc(sel.join(', '))} (todos do cadastro, mesmo os que não estão em nenhuma rotina).` : `Marque uma ou mais categorias. Nenhuma marcada = <strong>todos os ${est.total} produtos</strong>.`}</div>
       <button class="btn" data-acao="est-comecar">${sel.length ? `Contar ${esc(sel.join(', '))}` : 'Contar todos os produtos'} ${ICONES.seta}</button>`;
   const gerais = E.rotinas.filter(r => r.so_contagem && !r.automatica);
-  const cartao = r => `<button class="cartao item-rotina" data-acao="nova-ida" data-id="${r.id}">
-      <div class="quadrado">${ICONES.prancheta}</div>
-      <div class="grow"><div class="nome">${esc(r.nome)}</div><div class="pequeno suave">${r.qtd_itens} itens · por local</div></div>${ICONES.seta}</button>`;
-  const gestorBal = u.gestor ? `<div class="lista-cartoes"><div class="rotulo">Acompanhar (só o gestor)</div>
-      ${E.rotinas.filter(r => r.so_contagem).map(r => `<div class="cartao"><div class="nome" style="margin-bottom:8px">${esc(r.nome)}</div>
-        <div class="linha-btns"><button class="btn claro medio" data-acao="balanco-abrir" data-id="${r.id}">Ao vivo</button>
-        <button class="btn claro medio" data-acao="dif-abrir" data-id="${r.id}">Diferenças R$</button></div></div>`).join('')
-        || '<div class="mini suave">Nenhuma contagem ainda.</div>'}</div>` : '';
-  return `${faixaRede()}${topo('Contagem de estoque', 'Balanço · os números entram no estoque (não gera lista de compra)')}
+  const dentro = r => `<div class="quadrado">${ICONES.prancheta}</div>
+      <div class="grow"><div class="nome">${esc(r.nome)}</div><div class="pequeno suave">${r.qtd_itens} itens · por local</div></div>${ICONES.seta}`;
+  const cartao = r => u.gestor ? `<div class="cartao cartao-acomp"><button class="item-rotina" data-acao="nova-ida" data-id="${r.id}">${dentro(r)}</button>${acomp(r)}</div>`
+    : `<button class="cartao item-rotina" data-acao="nova-ida" data-id="${r.id}">${dentro(r)}</button>`;
+  // [ACOMPANHAR] só o gestor: "Ao vivo" e "Diferenças R$" ficam dentro do cartão de cada contagem (antes era uma seção que repetia os nomes)
+  const acomp = r => u.gestor ? `<div class="acomp"><span class="mini suave" style="font-weight:700">Acompanhar:</span>
+      <button class="btn claro" data-acao="balanco-abrir" data-id="${r.id}">Ao vivo</button>
+      <button class="btn claro" data-acao="dif-abrir" data-id="${r.id}">Diferenças R$</button></div>` : '';
+  const automaticas = E.rotinas.filter(r => r.so_contagem && r.automatica);
+  return `${faixaRede()}${topo('Contar o estoque', 'Balanço: o que você contar aqui vira o estoque (não gera lista de compra)')}
     <div class="corpo">
       ${andamento}
       ${frenteCartaoEstoque()}
-      <div class="cartao lista-cartoes"><div class="titulo-sec">Contar por categoria</div>${porCategoria}</div>
+      <div class="cartao lista-cartoes"><div class="titulo-sec">Contar por categoria</div>${porCategoria}${automaticas.map(acomp).join('')}</div>
       <div class="lista-cartoes"><div class="rotulo">Balanço por local</div>
         ${gerais.map(cartao).join('') || `<div class="vazio">${u.gestor ? 'Nenhuma contagem por local ainda.<br>Crie uma com os locais (freezer, estoque seco…) para várias pessoas contarem juntas.' : 'Nenhuma contagem por local ainda (o gestor cria).'}</div>`}
         ${u.gestor ? '<div class="linha-btns"><button class="btn claro medio" data-acao="rotina-nova" data-contagem="1">Nova contagem por local</button><button class="btn claro medio" data-acao="nav-rotinas">Gerenciar</button></div>' : ''}</div>
-      ${gestorBal}
     </div>${navbar('estoque')}`;
 };
 
@@ -1520,8 +1552,8 @@ TELAS.contagemSalva = p => `${faixaRede()}<div class="corpo" style="padding-top:
       <div class="cartao"><div class="numero-grande">${p.contados}</div><div class="pequeno suave" style="font-weight:600">itens contados</div></div>
       <div class="cartao"><div class="numero-grande" style="color:var(--suave)">${p.pulados}</div><div class="pequeno suave" style="font-weight:600">sem número</div></div></div>
     ${p.offline ? '<div class="aviso">Sem internet: será enviada sozinha quando o celular conectar. Não apague o app.</div>'
-                : '<div class="info">Já aparece no Gestão de Estoque. Se outra pessoa contar outro local hoje, as duas partes ficam juntas na mesma contagem.</div>'}
-  </div><div class="rodape"><button class="btn" data-acao="nav-estoque">Voltar para Estoque</button></div>`;
+                : '<div class="info">Já aparece na Gestão › 📦 Estoque. Se outra pessoa contar outro local hoje, as duas partes ficam juntas na mesma contagem.</div>'}
+  </div><div class="rodape"><button class="btn" data-acao="nav-estoque">Voltar para Contar</button></div>`;
 
 // ---------------------------------------------------------------- lista sugerida
 TELAS.lista = p => {
@@ -1551,7 +1583,7 @@ TELAS.lista = p => {
     <div class="corpo">
       ${l.local ? '<div class="aviso">Calculada no celular, sem internet. Os números podem mudar um pouco quando a lista for enviada.</div>' : ''}
       ${st}
-      ${aprendendo && l.status !== 'finalizada' ? `<div class="info"><b>${aprendendo} itens ainda em aprendizado</b> (o sistema só tem 1 contagem deles). Confira as quantidades: toque no nome do item para ver a conta.</div>` : ''}
+      ${aprendendo && l.status !== 'finalizada' ? `<div class="info"><b>${aprendendo === 1 ? '1 item ainda' : aprendendo + ' itens ainda'} em aprendizado</b> (o sistema só tem 1 contagem ${aprendendo === 1 ? 'dele' : 'deles'}). Confira as quantidades: toque no nome do item para ver a conta.</div>` : ''}
       <div class="cartao" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div><div class="mini suave" style="font-weight:600">Estimativa pelos últimos preços</div><div style="font-size:24px;font-weight:800">≈ ${fmtReais(l.valor_estimado)}</div></div>
       </div>
@@ -1834,7 +1866,7 @@ TELAS.finalizar = p => {
       ${faltaram.length ? `<div class="cartao"><div style="font-weight:700">Voltam na próxima contagem:</div><div class="pequeno suave">${esc(faltaram.map(i => i.nome).join(', '))}</div></div>` : ''}
       <div class="escuro"><div class="rotulo" style="color:#A9C9C3">Falta um passo</div>
         <div style="font-size:17px;font-weight:700;line-height:1.35">Preços e estoque entram quando a nota for lançada</div>
-        <div class="pequeno suave" style="line-height:1.45">Leia o QR Code do cupom: o app pega itens e preços na SEFAZ e o gestor lança no estoque. Se a nota tiver XML, pode importar no Gestão de Estoque.</div>
+        <div class="pequeno suave" style="line-height:1.45">Leia o QR Code do cupom: o app pega itens e preços na SEFAZ e o gestor lança no estoque. Se a nota tiver XML, pode importar na Gestão › 📦 Estoque › 🧾 Notas.</div>
         <button class="btn" style="background:#fff;color:var(--texto);margin-top:4px" data-acao="cupom-ler" data-lista="${esc(l.codigo)}">${ICONES.qr} Ler QR Code do cupom</button></div>
       <div class="pequeno suave" style="text-align:center">${online ? 'Resumo enviado ao gestor no Telegram.' : 'O resumo vai para o gestor quando a internet voltar.'}</div>
     </div>
@@ -1852,34 +1884,40 @@ function abrirPdf(blob, nome) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+// [LISTAS] 3 filtros numa linha só: "Abertas" já mostra separado o que é para aprovar e o que é para comprar
 const FILTROS_LISTAS = [['abertas', 'Abertas', l => ['aguardando', 'aprovada'].includes(l.status)],
-                        ['aguardando', 'Para aprovar', l => l.status === 'aguardando'], ['aprovada', 'Para comprar', l => l.status === 'aprovada'],
                         ['finalizada', 'Finalizadas', l => l.status === 'finalizada'], ['cancelada', 'Canceladas', l => l.status === 'cancelada']];
 TELAS.listas = p => {
   const filtro = FILTROS_LISTAS.find(f => f[0] === p.filtro) || FILTROS_LISTAS[0];
   const todas = Object.values(E.listas);
   const lista = todas.filter(filtro[2]).sort((a, b) => (b.criada_em || '').localeCompare(a.criada_em || ''));
-  // agrupa por quando foi criada
+  // agrupa: nas abertas, pelo que falta fazer; nas outras, por quando foi criada
   const hoje = hojeISO(), semana = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-  const grupos = [['Hoje', l => (l.criada_em || '').slice(0, 10) === hoje], ['Últimos 7 dias', l => (l.criada_em || '').slice(0, 10) >= semana],
-                  ['Mais antigas', () => true]];
+  // nas abertas, primeiro o que é da pessoa fazer: o gestor aprova, quem compra vai às compras. Vindo do Início
+  // ("Listas para aprovar" / "Listas para comprar", que mandam filtro aguardando/aprovada) abre em Abertas com esse grupo primeiro.
+  const situacoes = {aguardando: [E.usuario.gestor ? 'Para aprovar' : 'Esperando aprovação', l => l.status === 'aguardando'],
+                     aprovada: ['Para comprar', l => l.status === 'aprovada']};
+  const ordem = p.filtro === 'aprovada' || (p.filtro !== 'aguardando' && !E.usuario.gestor) ? ['aprovada', 'aguardando'] : ['aguardando', 'aprovada'];
+  const grupos = filtro[0] === 'abertas' ? ordem.map(s => situacoes[s])
+    : [['Hoje', l => (l.criada_em || '').slice(0, 10) === hoje], ['Últimos 7 dias', l => (l.criada_em || '').slice(0, 10) >= semana],
+       ['Mais antigas', () => true]];
   const usados = new Set();
   const corpo = grupos.map(([nome, f]) => {
     const itens = lista.filter(l => !usados.has(l.codigo) && f(l));
     itens.forEach(l => usados.add(l.codigo));
-    return itens.length ? `<div class="lista-cartoes"><div class="rotulo">${nome}</div>${itens.map(cartaoLista).join('')}</div>` : '';
+    return itens.length ? `<div class="lista-cartoes"><div class="rotulo">${nome}${filtro[0] === 'abertas' ? ` (${itens.length})` : ''}</div>${itens.map(cartaoLista).join('')}</div>` : '';
   }).join('');
   const erros = E.erros.slice(-3).reverse();
-  return `${faixaRede()}${topo('Listas de compra', '', null, `<button class="btn claro" style="height:40px;width:auto;padding:0 12px;font-size:14px" data-acao="cupom-ler">${ICONES.qr} Cupom</button>`)}
+  return `${faixaRede()}${topo('Listas de compra', '', null, `<button class="btn claro" style="height:40px;width:auto;padding:0 12px;font-size:14px" data-acao="cupom-ler">${ICONES.qr} Ler cupom</button>`)}
     <div class="corpo">
       ${erros.length ? `<div class="aviso"><div>Envios recusados pelo servidor:</div>${erros.map(e => `<div class="mini">• ${esc(e.msg)}</div>`).join('')}
         <button class="btn claro medio" style="margin-top:8px" data-acao="limpar-erros">Entendi</button></div>` : ''}
-      <div class="filtros">${FILTROS_LISTAS.map(([id, nome, f]) => {
+      <div class="filtros iguais">${FILTROS_LISTAS.map(([id, nome, f]) => {
         const n = todas.filter(f).length;
         return `<button class="filtro ${id === filtro[0] ? 'sel' : ''}" data-acao="listas-filtro" data-f="${id}">${nome}${id !== 'finalizada' && id !== 'cancelada' ? ` (${n})` : ''}</button>`;
       }).join('')}</div>
       ${corpo || `<div class="vazio">${filtro[0] === 'abertas' ? 'Nenhuma lista aberta.<br><span class="mini">As listas aparecem aqui depois da contagem.</span>' : 'Nenhuma lista aqui.'}</div>`}
-      ${E.usuario.gestor ? '<button class="link-btn" style="align-self:center" data-acao="nav" data-tela="gestao" data-secao="cupons">Ver os cupons fiscais lidos (Gestão)</button>' : ''}
+      ${E.usuario.gestor ? '<button class="link-btn" style="align-self:center" data-acao="nav" data-tela="gestao" data-secao="cupons">Ver os cupons fiscais lidos (Painel)</button>' : ''}
     </div>${navbar('listas')}`;
 };
 
@@ -1905,7 +1943,7 @@ function conteudoConsumo(p) {
   return `<div class="mini suave">Quanto tempo cada item ainda dura</div>${chips}${corpo}`;
 }
 
-// ---------------------------------------------------------------- [PAINEL DO GESTOR] aba Gestão
+// ---------------------------------------------------------------- [PAINEL DO GESTOR] aba Painel (tela 'gestao')
 // [GESTÃO EM 3 ÁREAS] Loja (folha, faturamento e a Gestão Web) · Compras (resumo e relatórios) · Estoque
 const AREAS_GESTAO = [['loja', '🏪', 'Loja'], ['compras', '🛒', 'Compras'], ['estoque', '📦', 'Estoque']];
 const SECOES_GESTAO = {
@@ -1950,7 +1988,7 @@ TELAS.gestao = p => {
   } else {
     corpo = conteudoLoja(E.folha);
   }
-  return `${faixaRede()}${topo('Gestão', 'Loja, compras e estoque (só o gestor vê)')}
+  return `${faixaRede()}${topo('Painel', 'Números da loja, das compras e do estoque (só o gestor vê)')}
     <div class="corpo" data-secao="${esc(secao)}"><div class="segmento tres" role="group" aria-label="Área da gestão">${areas}</div>${subs}${corpo}</div>${navbar('gestao')}`;
 };
 function carregarSecaoGestao(s) {
@@ -2106,19 +2144,22 @@ const ST_RECEB = {aguardando: ['p-laranja', 'Aguardando conferência'], conferid
                   divergencia: ['p-laranja', 'Com divergência'], dispensada: ['p-cinza', 'Dispensada']};
 function cartaoRecebimento(r) {
   const loc = E.receb[r.chave];
-  const st = loc && !loc.enviado && loc.finalizada ? ['p-cinza', 'Enviando…'] : loc && !loc.finalizada && Object.keys(loc.qtd || {}).length && r.status === 'aguardando'
+  let st = loc && !loc.enviado && loc.finalizada ? ['p-cinza', 'Enviando…'] : loc && !loc.finalizada && Object.keys(loc.qtd || {}).length && r.status === 'aguardando'
     ? ['p-laranja', 'Em conferência'] : (ST_RECEB[r.status] || ['p-cinza', r.status]);
+  // [MAIS LIMPO] "Aguardando conferência" não se repete em todo cartão (a seção já diz "Para conferir"); a já lançada mostra "No estoque"
+  const soNoEstoque = st === ST_RECEB.aguardando && r.lancada === true;
+  if (st === ST_RECEB.aguardando) st = soNoEstoque ? ['p-verde', '✓ No estoque'] : null;
   return `<button class="cartao" style="text-align:left;display:flex;flex-direction:column;gap:6px;width:100%" data-acao="receb-abrir" data-chave="${esc(r.chave)}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%">
-      <div class="nome">${esc(r.fornecedor)}</div><span class="pilula ${st[0]}">${st[1]}</span></div>
+      <div class="nome">${esc(r.fornecedor)}</div>${st ? `<span class="pilula ${st[0]}">${st[1]}</span>` : ''}</div>
     <div class="pequeno suave">NF ${esc(r.numero)} · ${dataBR(r.emissao)} · ${r.qtd_itens} ${r.qtd_itens === 1 ? 'item' : 'itens'} · ${fmtReais(r.valor)}${r.conferido_por ? ' · ' + esc(r.conferido_por) : ''}</div>
-    ${r.lancada === true ? '<div class="mini" style="font-weight:700;color:var(--verde-esc)">✓ No estoque</div>'
+    ${r.lancada === true ? (soNoEstoque ? '' : '<div class="mini" style="font-weight:700;color:var(--verde-esc)">✓ No estoque</div>')
       : r.lancada === false && ['conferida', 'divergencia'].includes(r.status) ? '<div class="mini" style="font-weight:700;color:var(--laranja)">Ainda não entrou no estoque</div>' : ''}</button>`;
 }
 function cartaoAguardandoXml(r) {
   return `<div class="cartao" style="display:flex;flex-direction:column;gap:6px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%">
-      <div class="nome">${esc(r.fornecedor || 'Fornecedor')}</div><span class="pilula p-cinza">Esperando XML</span></div>
+      <div class="nome">${esc(r.fornecedor || 'Fornecedor')}</div><span class="pilula p-cinza">Esperando a SEFAZ</span></div>
     <div class="pequeno suave">NF ${esc(r.numero)} · ${dataBR(r.emissao)}${r.valor != null ? ' · ' + fmtReais(r.valor) : ''}${r.ciencia ? '' : ' · ciência ainda não aceita'}</div>
     ${E.usuario.gestor ? `<button class="btn claro" style="min-height:36px;padding:4px 12px;font-size:13px;width:auto;align-self:flex-start" data-acao="receb-buscar-sefaz" data-chave="${esc(r.chave)}">Buscar agora na SEFAZ</button>` : ''}</div>`;
 }
@@ -2127,10 +2168,10 @@ TELAS.receber = p => {
   const corpo = !d ? `<div class="vazio">${online ? 'Carregando…' : 'Sem internet: a lista ainda não foi baixada neste celular.'}</div>`
     : `<div class="lista-cartoes"><div class="rotulo">Para conferir (${d.pendentes.length})</div>
         ${d.pendentes.map(cartaoRecebimento).join('') || `<div class="vazio">Nenhuma nota esperando conferência.<br><span class="mini">Aparecem aqui as notas emitidas nos últimos ${d.dias} dias.</span></div>`}</div>
-      ${(d.aguardando_xml || []).length ? `<div class="lista-cartoes"><div class="rotulo">Esperando o XML da SEFAZ (${d.aguardando_xml.length})</div>
-        <div class="mini suave">O fornecedor já emitiu, mas a SEFAZ ainda não liberou a nota completa. Ela aparece em "Para conferir" quando chegar.</div>
+      ${(d.aguardando_xml || []).length ? `<div class="lista-cartoes"><div class="rotulo">Ainda não liberadas pela SEFAZ (${d.aguardando_xml.length})</div>
+        <div class="mini suave">O fornecedor já emitiu a nota, mas a SEFAZ ainda não mandou os itens. Quando mandar, ela passa sozinha para "Para conferir".</div>
         ${d.aguardando_xml.map(cartaoAguardandoXml).join('')}</div>` : ''}
-      ${(d.no_estoque || []).length ? `<details class="cartao" ${p.estoqueFechado ? '' : 'open'} data-acao-toggle="no-estoque"><summary style="font-weight:700;cursor:pointer;min-height:28px">Já no estoque, lançadas no computador (${d.no_estoque.length})</summary>
+      ${(d.no_estoque || []).length ? `<details class="cartao" ${p.estoqueFechado ? '' : 'open'} data-acao-toggle="no-estoque"><summary style="font-weight:700;cursor:pointer;min-height:28px">Já lançadas no estoque (${d.no_estoque.length})</summary>
         <div class="mini suave" style="margin:6px 0">Não precisam de conferência para entrar no estoque (já entraram). Se quiser conferir a entrega, abra a nota.</div>
         <div class="lista-cartoes">${d.no_estoque.map(cartaoRecebimento).join('')}</div></details>` : ''}
       ${d.conferidas.length ? `<details class="cartao" ${p.conferidasAbertas ? 'open' : ''} data-acao-toggle="conferidas"><summary style="font-weight:700;cursor:pointer;min-height:28px">Conferidas nos últimos dias (${d.conferidas.length})</summary>
@@ -2139,8 +2180,8 @@ TELAS.receber = p => {
         <div class="mini suave" style="margin:6px 0">Marcados como "não é mercadoria do estoque" (uniforme, gráfica, manutenção…). As notas deles não aparecem para conferir.</div>
         <div class="linhas">${d.ignorados.map(f => `<div class="lin"><div class="grow" style="font-weight:700">${esc(f.fornecedor)}</div>
           <button class="link-btn" data-acao="receb-mostrar-forn" data-cnpj="${esc(f.cnpj)}" data-nome="${esc(f.fornecedor)}">Voltar a mostrar</button></div>`).join('')}</div></details>` : ''}`;
-  return `${faixaRede()}${topo('Receber mercadoria', 'Notas que os fornecedores emitiram para a loja')}
-    <div class="corpo"><div class="info pequeno">Quando a entrega chegar, abra a nota e bipe os produtos com o leitor de código de barras.</div>${corpo}</div>${navbar('receber')}`;
+  return `${faixaRede()}${topo('Receber mercadoria', 'Chegou entrega? Abra a nota e bipe os produtos com o leitor')}
+    <div class="corpo">${corpo}</div>${navbar('receber')}`;
 };
 // [RECEBER] "Já no estoque" abre expandida e "Conferidas" fechada; o que a pessoa abrir/fechar fica até sair da aba
 TELAS_DEPOIS.receber = p => {
@@ -2318,7 +2359,7 @@ function modalVincularReceb(nItem) {
       <input id="fator" inputmode="decimal" value="${fmtQtd(fatorSugeridoReceb(i)).replace(/\./g, '')}">
       <div class="mini suave">Ex.: caixa com 25 copos e estoque em UN = 25. Se a nota já vem na mesma unidade do estoque = 1.</div></div>
     <button class="btn" data-acao="receb-vincular-salvar" data-n="${i.n}">Salvar vínculo</button>
-    <div class="mini suave">O vínculo vale também para o Gestão de Estoque e para as próximas notas deste fornecedor.</div>`);
+    <div class="mini suave">O vínculo vale também para a Gestão › 📦 Estoque e para as próximas notas deste fornecedor.</div>`);
   ligarBuscaProduto('cupom-escolher');
 }
 async function salvarVinculoReceb(corpo, el) {
@@ -2406,13 +2447,12 @@ TELAS.orcamentos = () => {
     return itens.length ? `<div class="lista-cartoes"><div class="rotulo">${titulo} (${itens.length})</div>${itens.map(cartaoOrcamento).join('')}</div>` : (vazio || '');
   };
   const corpo = !l ? `<div class="vazio">${online ? 'Carregando…' : 'Sem internet: conecte para ver os orçamentos.'}</div>`
-    : (l.length ? secao('Rascunhos (ainda não enviados)', ['rascunho']) + secao('Enviados · esperando a nota', ['enviado'])
-                  + secao('A nota chegou', ['recebido']) + secao('Concluídos', ['concluido']) + secao('Cancelados', ['cancelado'])
+    : (l.length ? secao('A nota chegou: confira', ['recebido']) + secao('Rascunhos (ainda não enviados)', ['rascunho'])
+                  + secao('Enviados · esperando a nota', ['enviado']) + secao('Concluídos', ['concluido']) + secao('Cancelados', ['cancelado'])
                 : '<div class="vazio">Nenhum orçamento ainda.<br><span class="mini">Toque em <b>Novo orçamento</b>, ou abra uma lista aprovada e toque em <b>Gerar orçamentos</b>.</span></div>');
-  return `${faixaRede()}${topo('Orçamentos', 'Pedidos aos fornecedores')}
+  return `${faixaRede()}${topo('Orçamentos', 'Pedidos aos fornecedores · quando a nota chega, o app mostra o que veio diferente')}
     <div class="corpo">
       <button class="btn" data-acao="orc-novo">+ Novo orçamento</button>
-      <div class="info pequeno">Quando a nota do fornecedor chegar, o sistema liga a nota ao orçamento e mostra o que veio diferente: quantidade e preço.</div>
       ${corpo}</div>${navbar('orcamentos')}`;
 };
 async function carregarOrcamentos() {
@@ -2755,7 +2795,7 @@ TELAS.rotinas = p => {
   const compra = todas.filter(r => !r.so_contagem).map(item).join(''), estoque = todas.filter(r => r.so_contagem).map(item).join('');
   return `${topo('Rotinas', 'Só o gestor vê esta tela', 'nav-inicio')}
     <div class="corpo"><div class="lista-cartoes"><div class="rotulo">Contagem para lista de compras</div>${compra || '<div class="vazio">Nenhuma rotina de compra ainda.</div>'}</div>
-      <div class="lista-cartoes"><div class="rotulo">Contagem de estoque (aba Estoque)</div>${estoque || '<div class="vazio">Nenhuma contagem de estoque ainda.</div>'}</div></div>
+      <div class="lista-cartoes"><div class="rotulo">Contagem de estoque (aba Contar)</div>${estoque || '<div class="vazio">Nenhuma contagem de estoque ainda.</div>'}</div></div>
     <div class="rodape"><div class="linha-btns"><button class="btn claro" data-acao="rotina-nova" data-contagem="1">Nova contagem geral</button>
       <button class="btn" data-acao="rotina-nova">Nova rotina de compra</button></div></div>`;
 };
@@ -3534,7 +3574,7 @@ const acoes = {
   },
   'cont-sair': () => {
     const estoque = E.ida && E.preparos[E.ida.rotina_id] && E.preparos[E.ida.rotina_id].so_contagem;
-    toast(`A contagem ficou salva. Continue pela aba ${estoque ? 'Estoque' : 'Início'}.`); acoes.nav({tela: estoque ? 'estoque' : 'inicio'});
+    toast(`A contagem ficou salva. Continue pela aba ${estoque ? 'Contar' : 'Início'}.`); acoes.nav({tela: estoque ? 'estoque' : 'inicio'});
   },
   'cont-modo': () => { const it = itemAtual(); E.ida.modo[it.produto_id] = fatorAtual(it) > 1 ? 'un' : 'cx'; T.p.buf = ''; salvar(); redesenharContagem(); },
   'cont-terminar': () => { if (T.p.buf) confirmarDigitadoSemPular(); fecharModal(); terminarContagem(); },
@@ -4108,7 +4148,7 @@ function frenteCartaoInicio() {
   }
   return '';
 }
-// cartão na aba Estoque: sempre aparece
+// cartão na aba Contar (tela 'estoque'): sempre aparece
 function frenteCartaoEstoque() {
   const s = E.frenteSit, chk = E.frenteChk;
   let sub;

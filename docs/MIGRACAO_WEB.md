@@ -1403,6 +1403,32 @@ pixel por pixel, nas 30 telas, no tamanho de celular e numa janela de 900 px) e,
 - Feito só no `templates/compras_app.html` (CSS em `@media (min-width: 1000px)`; o corpo marca a tela em
   `body[data-tela-atual]`; telas de dentro ganham `<nav class="navbar so-pc">`, escondido no celular).
 
+### App de compras — menu mais claro e telas mais limpas (01/2027, versão 44)
+Aprovado pelo Rodrigo a partir das fotos "antes × depois". Muda só a tela do app (servidor e dados iguais; nada apagado).
+Nas seções acima, a **aba Estoque** do app agora se chama **Contar** e a **aba Gestão** agora se chama **Painel** (assim
+"Estoque" e "Gestão" não aparecem duas vezes no menu do computador, que também tem a Gestão Web). A ordem das abas não mudou.
+- **Bolinhas no menu**: quantas coisas esperam em cada aba, com os mesmos números do "Para fazer agora" do Início. **Listas**:
+  para comprar (o gestor vê também as para aprovar); **Receber**: notas para conferir; **Orçar** (só gestor): nota chegou com
+  diferença. No celular a bolinha fica em cima do ícone; no computador, no fim da linha do menu. O leitor de tela fala
+  "Listas (3 esperando)". Um dado estranho guardado no celular não trava o menu (no pior caso fica sem bolinha).
+- **Contar**: título "Contar o estoque". O gestor acompanha cada contagem **dentro do cartão dela** ("Acompanhar: Ao vivo ·
+  Diferenças R$"); a contagem de todos os produtos é acompanhada dentro de "Contar por categoria". Saiu a seção "Acompanhar
+  (só o gestor)", que repetia os nomes. A funcionária vê como antes.
+- **Listas**: 3 filtros numa linha (**Abertas · Finalizadas · Canceladas**; em celular estreito a letra diminui um pouco). Em
+  Abertas, as listas vêm separadas: o gestor vê **Para aprovar** e depois **Para comprar**; a funcionária, **Para comprar**
+  e depois **Esperando aprovação**. Os atalhos do Início ("Listas para aprovar", "Listas para comprar") abrem em Abertas com
+  esse grupo primeiro. Finalizadas e Canceladas continuam por data. O botão do topo virou "Ler cupom".
+- **Receber**: saiu o selo "Aguardando conferência", que aparecia em todas as notas (a seção já diz "Para conferir"). As já
+  lançadas mostram o selo verde **✓ No estoque** (uma vez só). "Esperando o XML da SEFAZ" virou **"Ainda não liberadas pela
+  SEFAZ"**, e "Já no estoque, lançadas no computador" virou **"Já lançadas no estoque"** (continua aberta; Conferidas,
+  fechada). A instrução "abra a nota e bipe os produtos" foi para o subtítulo.
+- **Orçar**: **"A nota chegou: confira"** aparece primeiro (antes de Rascunhos e Enviados); a explicação foi para o subtítulo.
+- **Textos**: avisos que falavam do "Gestão de Estoque" (o programa do PC, aposentado) agora apontam para **Gestão › 📦
+  Estoque** (e › 🧾 Notas); "1 itens ainda em aprendizado" virou "1 item". Fora do app: o aviso do estoque no Telegram/WhatsApp
+  diz "veja no app › Painel › Estoque", o `procurar_nota.py` fala "Já lançadas no estoque" e a página 📦 Estoque › Lançar fala
+  "aba Contar".
+- Versão **44** no rodapé do Início; cache do app `gb-compras-v57`.
+
 ## 4. Gestão de Pessoas — RH (`gestao_pessoas_main.py` — 1.800 linhas)
 
 Dados sensíveis: fica **por último**, com a segurança já testada.

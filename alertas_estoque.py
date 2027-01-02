@@ -231,7 +231,7 @@ def montar_avisos_do_dia(ja_avisados=None, hoje=None, agora=None):
     partes += bloco(f"🛒 <b>Listas aprovadas há mais de {DIAS_LISTA_ABERTA} dias</b> (finalize ou cancele no app)", [
         f"• {esc(l['rotina'])} de {esc(l['funcionario'] or '?')} · {l['dias']} dias" for l in lista_aviso])
     if continuam:
-        partes += ['', f"➕ {continuam} que já estavam na lista (acabados ou abaixo do mínimo): veja no app › Gestão › Estoque."]
+        partes += ['', f"➕ {continuam} que já estavam na lista (acabados ou abaixo do mínimo): veja no app › Painel › Estoque."]
     return "\n".join(partes), avisados
 
 
