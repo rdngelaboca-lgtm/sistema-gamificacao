@@ -432,7 +432,7 @@
 
 // ---------------------------------------------------------------- utilidades
 const CHAVE = 'gb_compras_v1';
-const VERSAO_APP = '46';   // aparece no rodapé do início: confira se o celular pegou a versão nova
+const VERSAO_APP = '47';   // aparece no rodapé do início: confira se o celular pegou a versão nova
 const $app = document.getElementById('app');
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];            // 1=Dom ... 7=Sáb (padrão do sistema)
 const FRACIONADAS = ['KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'];
@@ -4448,6 +4448,7 @@ function confirmarDigitadoSemPular() {
 const FR_FAZER = ['buscar', 'trocar'];
 function agoraLocal() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 19); }
 function frChave(eid, pid) { return eid + ':' + pid; }
+function frHa(d) { return d == null ? '' : d <= 0 ? 'hoje' : `há ${d} dia${d === 1 ? '' : 's'}`; }   // [DEPURAÇÃO] antes: "há 1 dias"
 function frProgresso(ex) {
   const m = (E.frenteChk && E.frenteChk.marcas) || {};
   let marcados = 0, caixas = 0;
@@ -4503,17 +4504,20 @@ function frenteCartaoInicio() {
   const cartao = (acao, titulo, sub, alerta) => `<button class="cartao item-rotina ${alerta ? 'tile-alerta' : ''}" ${acao}>
       <div class="quadrado" style="font-size:22px">🧊</div>
       <div class="grow"><div class="nome">${titulo}</div><div class="pequeno suave">${sub}</div></div>${ICONES.seta}</button>`;
-  if (chk && !chk.enviando) {
+  // [DEPURAÇÃO] terminado sem internet: não pede "hora do checklist" (ele já foi feito, só falta enviar)
+  if (chk && chk.enviando) return cartao('data-acao="frente-abrir"', 'Checklist da frente terminado', 'Sem internet: vai sozinho quando ela voltar', false);
+  if (chk) {
     const t = frTotais();
     return cartao('data-acao="frente-abrir"', 'Continuar o checklist da frente', `${t.marcados} de ${t.total} produtos marcados · começado ${dataBR(chk.dia)}`, false);
+  }
+  // [DEPURAÇÃO] passou do prazo: pede o checklist novo, mesmo com a lista velha sem marcar (antes ela escondia o aviso para sempre)
+  if (s && s.atrasado) {
+    return cartao('data-acao="frente-abrir"', 'Hora do checklist da frente',
+                  s.ultimo ? `Último: ${esc(s.ultimo.data)} (${frHa(s.ultimo.dias)})` : 'Ainda não foi feito nenhum', true);
   }
   if (s && s.ultimo && s.ultimo.pendentes) {
     return cartao(`data-acao="frente-res" data-id="${s.ultimo.id}"`, `Repor na frente: ${s.ultimo.pendentes} coisa${s.ultimo.pendentes > 1 ? 's' : ''}`,
                   `Da lista do checklist de ${esc(s.ultimo.data)}`, true);
-  }
-  if (s && s.atrasado) {
-    return cartao('data-acao="frente-abrir"', 'Hora do checklist da frente',
-                  s.ultimo ? `Último: ${esc(s.ultimo.data)} (há ${s.ultimo.dias} dias)` : 'Ainda não foi feito nenhum', true);
   }
   return '';
 }
@@ -4523,7 +4527,8 @@ function frenteCartaoEstoque() {
   let sub;
   if (chk) { const t = frTotais(); sub = chk.enviando ? 'Terminado sem internet · enviando quando ela voltar' : `Em andamento · ${t.marcados} de ${t.total} produtos marcados`; }
   else if (!s) sub = 'Freezers do atendimento · o que buscar na câmara fria';
-  else if (!s.configurado) sub = 'O gestor ainda não cadastrou os freezers (Gestão › 🧊 Frente, no computador)';
+  else if (!s.configurado) sub = s.expositores ? 'Os freezers ainda não têm produtos (o gestor põe em Gestão › 🧊 Frente, no computador)'
+                                                : 'O gestor ainda não cadastrou os freezers (Gestão › 🧊 Frente, no computador)';
   else if (s.ultimo) sub = `Último: ${esc(s.ultimo.data)} por ${esc(s.ultimo.nome)}${s.ultimo.pendentes ? ` · <b>${s.ultimo.pendentes} para repor</b>` : ''}`;
   else sub = 'Ainda não foi feito nenhum';
   const alerta = s && (s.atrasado || (s.ultimo && s.ultimo.pendentes)) && !chk;
@@ -4539,7 +4544,7 @@ TELAS.frente = p => {
       : online ? 'Carregando os freezers…' : 'Sem internet: conecte uma vez para baixar os freezers.'}</div></div>${navbar('estoque')}`;
   }
   const t = frTotais();
-  const ult = s && s.ultimo ? `Último checklist: <b>${esc(s.ultimo.data)}</b> por ${esc(s.ultimo.nome)}${s.ultimo.dias != null ? ` (há ${s.ultimo.dias} dia${s.ultimo.dias === 1 ? '' : 's'})` : ''}.`
+  const ult = s && s.ultimo ? `Último checklist: <b>${esc(s.ultimo.data)}</b> por ${esc(s.ultimo.nome)}${s.ultimo.dias != null ? ` (${frHa(s.ultimo.dias)})` : ''}.`
     : f.ultimo ? `Último checklist: <b>${esc(f.ultimo.data)}</b> por ${esc(f.ultimo.nome)}.` : 'Ainda não foi feito nenhum checklist.';
   // o servidor sabe se outra pessoa já fez (s.ultimo); sem internet vale o que está no celular (r)
   const rep = s && s.ultimo ? {n: s.ultimo.pendentes, id: s.ultimo.id, data: s.ultimo.data} : r ? {n: r.pendentes, id: r.id, data: r.data} : null;
@@ -4568,6 +4573,10 @@ TELAS.frente = p => {
         <div class="barra" style="background:#0B564F"><div style="width:${t.total ? Math.round(100 * t.marcados / t.total) : 0}%;background:#fff"></div></div>
         <button class="btn" data-acao="frente-terminar">Terminar e ver o que repor ${ICONES.seta}</button>
         <button class="link-btn" style="color:#E3F4F1;align-self:center" data-acao="frente-descartar">Descartar este checklist</button></div>`;
+  } else if (!t.total) {
+    // [DEPURAÇÃO] freezers sem produto: não há o que marcar (antes o botão Começar levava a um checklist que não terminava)
+    topoChk = `<div class="aviso">Os freezers ainda não têm produtos, então ainda não dá para fazer o checklist.
+        O gestor põe os produtos de cada freezer em <b>Gestão › 🧊 Frente</b> (no computador), na ordem em que ficam lá dentro.</div>`;
   } else {
     topoChk = `<div class="info">Vá freezer por freezer e marque <b>quantas caixas</b> de cada produto estão <b>na frente</b>.
         O que não está lá fica <b>0</b>. No fim o app diz o que buscar na câmara fria e o que trocar.<br>
@@ -4680,11 +4689,17 @@ function frenteRecusada(t) {
 Object.assign(acoes, {
   'frente-abrir': () => { ir('frente', {}); carregarFrente(); },
   'frente-voltar': () => ir('frente', {}),
-  'frente-comecar': () => { if (!E.frente) return toast('Conecte à internet para baixar os freezers.'); if (!E.frenteChk) frComecar(); ir('frenteFreezer', {i: 0}); },
+  'frente-comecar': () => {
+    if (!E.frente) return toast('Conecte à internet para baixar os freezers.');
+    if (!E.frenteChk && !frTotais().total) return toast('Os freezers ainda não têm produtos (o gestor põe em Gestão › 🧊 Frente).');
+    if (!E.frenteChk) frComecar();
+    ir('frenteFreezer', {i: 0});
+  },
   'fr-freezer': d => {
     const i = +d.i;
     if (!E.frente || !E.frente.expositores[i]) return;
     if (E.frenteChk && E.frenteChk.enviando) return toast('Este checklist já foi terminado e está esperando a internet.');
+    if (!E.frenteChk && !frTotais().total) return toast('Os freezers ainda não têm produtos (o gestor põe em Gestão › 🧊 Frente).');
     if (!E.frenteChk) frComecar();
     ir('frenteFreezer', {i});
   },

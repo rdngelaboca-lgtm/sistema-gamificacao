@@ -1309,6 +1309,25 @@ Para o produto que chega e fica esquecido na câmara fria (o repositor não rep�
 - Rotas: app `GET /api/compras/frente/situacao`, `GET /api/compras/frente`, `POST /api/compras/frente/concluir`,
   `GET /api/compras/frente/checklist/<id>`, `POST /api/compras/frente/acao/<id>`; gestão (só gestor) `GET /api/gestao/frente`,
   `POST /api/gestao/frente/expositores[/<id>[/excluir|/produtos]|/ordem]`, `POST /api/gestao/frente/config`.
+- **Depuração (01/2027, app versão 47, cache `gb-compras-v60`)** — o Início mostrava "Hora do checklist da frente · Ainda não
+  foi feito nenhum" num caso em que não dava para fazer o checklist:
+  - **Freezer sem produto não conta**: a situação só fica "configurada" (e "atrasada") com pelo menos 1 freezer ativo com 1
+    produto ativo (`com_produtos`; `expositores` continua contando todos). Antes bastava um freezer cadastrado: com os
+    freezers vazios o Início pedia o checklist e o "Terminar" dizia só "Marque pelo menos um produto". Agora: o app não pede,
+    a tela do checklist avisa "Os freezers ainda não têm produtos" (sem o botão Começar; tocar no freezer não cria checklist
+    vazio), a aba Contar diz o mesmo, o servidor recusa o terminar com esse motivo e a Gestão diz "Agora ponha os produtos em
+    cada freezer" (o freezer vazio aparece com "sem produtos").
+  - **Datas para o SQL como `date`**, nunca como texto `'AAAA-MM-DD'`: comparado com `DATETIME`, o texto depende do idioma do
+    SQL Server (em português vira ano-DIA-mês: do dia 13 em diante dá erro e até o dia 12 pega a data errada). Era o único
+    módulo que mandava assim (vendas dos ⭐ e o que 🆕 chegou).
+  - **Fim do checklist e hora do ✅ pelo relógio do sistema** (`datetime.now()`, o mesmo do "hoje" das contas), não pelo
+    `GETDATE()` do banco: com o banco em outro fuso o "há N dias" e o tempo do checklist erravam. "Há N dias" nunca negativo.
+  - **⚠️ "Chegou e não está em nenhum freezer" só das categorias que estão nos freezers** (ex.: Sorvetes; maiúscula e espaço
+    não importam; "Geral" e sem categoria não contam). Antes avisava tudo o que veio em nota (açúcar, creme de leite, água…)
+    e a lista do que repor ficava cheia de aviso.
+  - **Início**: passou do prazo → "Hora do checklist da frente" mesmo com a lista anterior ainda sem marcar (antes a lista
+    velha escondia o aviso para sempre; ela continua na tela do checklist); terminado sem internet → "Checklist da frente
+    terminado · vai quando a internet voltar" (sem pedir outro); "há 1 dia" / "hoje" (antes "há 1 dias" / "há 0 dias").
 
 ### Novo (só na Web) — 📊 Linha do tempo da escala e 2ª pausa (12/2026: Gestão › 🗓️ Escala › 📊 Linha do tempo)
 A escala continua por posição (mapa, fixos, regras e envios iguais); a linha do tempo é outro jeito de VER e ajustar o dia.

@@ -104,10 +104,12 @@ function desenhar() { desenharSituacao(); desenharLista(); desenharEditor(); des
 function desenharSituacao() {
   const s = F.dados.situacao, cfg = F.dados.config;
   let txt, alerta = false;
-  if (!s.configurado) { txt = '👉 Comece cadastrando os freezers (➕ Novo freezer) e depois os produtos de cada um, na ordem em que ficam lá dentro.'; alerta = true; }
+  // [DEPURAÇÃO] freezer cadastrado mas sem produto: o checklist não tem o que marcar (o app não pede o checklist)
+  if (!s.configurado) { txt = s.expositores ? '👉 Agora ponha os <b>produtos</b> em cada freezer: clique no freezer, adicione os produtos na ordem em que ficam lá dentro e clique em <b>💾 Salvar produtos</b>. Sem produto, o app não tem o que marcar no checklist.'
+                                           : '👉 Comece cadastrando os freezers (➕ Novo freezer) e depois os produtos de cada um, na ordem em que ficam lá dentro.'; alerta = true; }
   else if (!s.ultimo) { txt = `Nenhum checklist feito ainda. O repositor faz no app de Compras (celular, com PIN): aba <b>Estoque › 🧊 Checklist da frente</b>.`; alerta = true; }
   else {
-    txt = `Último checklist: <b>${esc(s.ultimo.data)}</b> por ${esc(s.ultimo.nome)} (há ${s.ultimo.dias} dia${s.ultimo.dias === 1 ? '' : 's'})`;
+    txt = `Último checklist: <b>${esc(s.ultimo.data)}</b> por ${esc(s.ultimo.nome)} (${s.ultimo.dias > 0 ? `há ${s.ultimo.dias} dia${s.ultimo.dias === 1 ? '' : 's'}` : 'hoje'})`;
     if (s.ultimo.pendentes) { txt += ` · <b>${s.ultimo.pendentes} reposição(ões) ainda não feitas</b>`; alerta = true; }
     if (s.atrasado) { txt += ` · ⏰ está na hora de outro (a cada ${cfg.dias} dias)`; alerta = true; }
   }
@@ -125,7 +127,7 @@ function desenharLista() {
     const est = e.produtos.filter(p => p.campeao).length;
     return `<div class="fz ${e.id === F.sel ? 'sel' : ''}" data-a="escolher" data-id="${e.id}" tabindex="0" role="button" aria-pressed="${e.id === F.sel}">
       <div><div class="n">${e.tipo === 'vertical' ? '🚪' : '🧊'} ${esc(e.nome)}</div>
-        <div class="mini suave">${e.produtos.length} produto${e.produtos.length === 1 ? '' : 's'}${e.capacidade ? ` · cabem ${e.capacidade} caixas` : ' · capacidade não informada'}${est ? ` · ⭐ ${est}` : ''}</div></div>
+        <div class="mini suave">${e.produtos.length ? `${e.produtos.length} produto${e.produtos.length === 1 ? '' : 's'}` : '<b class="n-aviso">sem produtos</b>'}${e.capacidade ? ` · cabem ${e.capacidade} caixas` : ' · capacidade não informada'}${est ? ` · ⭐ ${est}` : ''}</div></div>
       <div class="bts">
         <button type="button" data-a="subir" data-id="${e.id}" title="Subir" aria-label="Subir ${esc(e.nome)}" ${k === 0 ? 'disabled' : ''}>▲</button>
         <button type="button" data-a="descer" data-id="${e.id}" title="Descer" aria-label="Descer ${esc(e.nome)}" ${k === exps.length - 1 ? 'disabled' : ''}>▼</button>

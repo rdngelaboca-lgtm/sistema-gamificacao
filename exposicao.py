@@ -13,7 +13,8 @@
 #       🔁 sem espaço: tirar 1 caixa de um produto repetido (ex.: Groselha com 2) para pôr o que faltou;
 #          se não houver repetido e quem faltou é campeão, sai uma caixa do que menos vende;
 #       ➕ sobrou espaço: mais 1 caixa dos campeões;
-#       ⚠️ chegou produto que não está em nenhum freezer: avisar o gestor.
+#       ⚠️ chegou produto que não está em nenhum freezer: avisar o gestor (só das CATEGORIAS que já estão nos
+#          freezers, ex.: Picolés/Sorvetes — açúcar, copo, detergente nunca vão para a frente).
 #     O repositor marca cada ação: ✅ feito / 🚫 não tem na câmara (vira aviso de compra para o gestor).
 #   - ⭐ CAMPEÕES (nunca podem faltar): os que mais vendem em cada freezer — pelo volume COMPRADO nas notas dos
 #     últimos 90 dias (a loja compra o que vende; é o mesmo critério do 🍦 Top Sabores) — mais os marcados à mão.
@@ -34,6 +35,7 @@ DIAS_NOVO = 30
 DIAS_CHEGADA_SEM_CHECKLIST = 14
 DIAS_PROTEGIDO = 14                     # chegou há menos disto: não é o escolhido para sair da frente
 MAX_CAIXAS = 3                          # o botão "3+" grava 3
+CATEGORIAS_GENERICAS = {'', 'geral'}    # não dizem nada do produto: não servem para o aviso "chegou e não está em nenhum freezer"
 
 _tabelas_ok = False
 
@@ -226,7 +228,7 @@ def vendas(dias=90, hoje=None):
                        JOIN ProdutosFornecedor PF ON PF.ProdutoFornecedorID = I.ProdutoFornecedorID
                        JOIN NotasFiscaisEntrada NF ON NF.NotaID = I.NotaID
                        WHERE NF.DataEmissao >= ? AND PF.ProdutoID IS NOT NULL
-                       GROUP BY PF.ProdutoID""", (hoje - timedelta(days=dias)).isoformat())
+                       GROUP BY PF.ProdutoID""", hoje - timedelta(days=dias))   # date, não texto (ver _desde)
         return {int(pid): float(q or 0) for pid, q in cur.fetchall()}
     finally:
         conn.close()
@@ -243,7 +245,7 @@ def chegadas(desde, hoje=None):
                        JOIN ProdutosFornecedor PF ON PF.ProdutoFornecedorID = I.ProdutoFornecedorID
                        JOIN NotasFiscaisEntrada NF ON NF.NotaID = I.NotaID
                        WHERE NF.DataEmissao >= ? AND PF.ProdutoID IS NOT NULL
-                       GROUP BY PF.ProdutoID""", desde.isoformat())
+                       GROUP BY PF.ProdutoID""", desde)
         saida = {int(pid): {'ultima': _data(d), 'novo': False} for pid, d in cur.fetchall()}
         if saida:
             ids = list(saida)
@@ -271,8 +273,27 @@ def _ultimo_checklist(cur):
 
 
 def _desde(ult, hoje):
-    """O que chegou desde o último checklist (sem checklist: as últimas 2 semanas)."""
+    """
+    O que chegou desde o último checklist (sem checklist: as últimas 2 semanas).
+    [DEPURAÇÃO] Vai para o SQL como `date` (nunca como texto 'AAAA-MM-DD'): no SQL Server em português o texto
+    comparado com DATETIME é lido como ano-DIA-mês (do dia 13 em diante dá erro; até o dia 12 pega a data errada).
+    """
     return ult['fim'].date() if ult and ult['fim'] else hoje - timedelta(days=DIAS_CHEGADA_SEM_CHECKLIST)
+
+
+def _agora():
+    """[DEPURAÇÃO] Fim do checklist e hora do ✅ pelo relógio do servidor do sistema (o mesmo do "hoje" daqui),
+    não pelo GETDATE() do banco: se o relógio do banco estiver em outro fuso, o "há N dias" e o tempo do checklist erravam."""
+    return datetime.now().replace(microsecond=0)
+
+
+def _categoria(c):
+    return ' '.join(str(c or '').split()).lower()
+
+
+def _freezer_com_produto(e, prods):
+    """O freezer tem pelo menos 1 produto ativo do cadastro (sem isso não dá para fazer o checklist)."""
+    return any((prods.get(p['id']) or {}).get('ativo') for p in e['produtos'])
 
 
 def campeoes(expositores, venda, pct):
@@ -292,16 +313,22 @@ def campeoes(expositores, venda, pct):
 # ------------------------------------------------------------------------------
 # App (repositor): o que precisa para fazer o checklist
 # ------------------------------------------------------------------------------
-def situacao(hoje=None):
-    """Para o Início/Estoque do app: último checklist, se está atrasado e o que chegou desde então."""
+def situacao(hoje=None, prods=None):
+    """
+    Para o Início/Estoque do app: último checklist, se está atrasado e o que chegou desde então.
+    [DEPURAÇÃO] 'configurado' = tem freezer COM PRODUTO. Antes bastava ter um freezer cadastrado: com os freezers ainda
+    vazios o Início pedia "Hora do checklist da frente" e o checklist não tinha nada para marcar (não terminava nunca).
+    """
     hoje = hoje or date.today()
     cfg = config()
+    prods = _produtos() if prods is None else prods
     conn = _conexao()
     try:
         cur = conn.cursor()
         ult = _ultimo_checklist(cur)
-        cur.execute("SELECT COUNT(1) FROM ExpositoresLoja WHERE Ativo = 1")
-        n_exp = int(cur.fetchone()[0] or 0)
+        exps = _expositores(cur)
+        n_exp = len(exps)
+        n_prontos = sum(1 for e in exps if _freezer_com_produto(e, prods))
         pend = 0
         if ult:
             cur.execute("SELECT COUNT(1) FROM FrenteAcoes WHERE ChecklistID = ? AND Situacao = 'pendente' AND Tipo IN ('buscar', 'trocar')",
@@ -309,11 +336,11 @@ def situacao(hoje=None):
             pend = int(cur.fetchone()[0] or 0)
     finally:
         conn.close()
-    dias = (hoje - ult['fim'].date()).days if ult and ult['fim'] else None
-    return {'configurado': n_exp > 0, 'expositores': n_exp, 'dias_entre': cfg['dias'],
+    dias = max(0, (hoje - ult['fim'].date()).days) if ult and ult['fim'] else None
+    return {'configurado': n_prontos > 0, 'expositores': n_exp, 'com_produtos': n_prontos, 'dias_entre': cfg['dias'],
             'ultimo': {'data': ult['fim'].strftime('%d/%m'), 'nome': ult['nome'], 'dias': dias, 'pendentes': pend,
                        'id': ult['id']} if ult else None,
-            'atrasado': n_exp > 0 and (dias is None or dias >= cfg['dias'])}
+            'atrasado': n_prontos > 0 and (dias is None or dias >= cfg['dias'])}
 
 
 def para_checklist(hoje=None):
@@ -347,8 +374,12 @@ def para_checklist(hoje=None):
                           'chegou': c['ultima'].strftime('%d/%m') if c and c['ultima'] else '', 'novo': bool(c and c['novo'])})
         saida.append({'id': e['id'], 'nome': e['nome'], 'tipo': e['tipo'], 'capacidade': e['capacidade'], 'itens': itens})
     em_algum = {p['id'] for e in exps for p in e['produtos']}
+    # [DEPURAÇÃO] só avisa o que é da mesma CATEGORIA dos produtos da frente (ex.: Picolés): antes avisava tudo o que
+    # chegou na nota e não estava em freezer (açúcar, creme de leite, água...), e a lista do que repor ficava cheia de aviso
+    cats = {_categoria(prods[pid]['categoria']) for pid in em_algum if pid in prods and prods[pid]['ativo']} - CATEGORIAS_GENERICAS
     sem_lugar = sorted(({'id': pid, 'nome': prods[pid]['nome'], 'chegou': c['ultima'].strftime('%d/%m') if c['ultima'] else ''}
-                        for pid, c in cheg.items() if pid not in em_algum and pid in prods and prods[pid]['ativo']),
+                        for pid, c in cheg.items() if pid not in em_algum and pid in prods and prods[pid]['ativo']
+                        and _categoria(prods[pid]['categoria']) in cats),
                        key=lambda x: x['nome'].lower())
     return {'expositores': saida, 'sem_lugar': sem_lugar, 'desde': desde.strftime('%d/%m'),
             'ultimo': {'data': ult['fim'].strftime('%d/%m/%Y'), 'nome': ult['nome']} if ult and ult['fim'] else None}
@@ -447,6 +478,8 @@ def concluir(dados, usuario, hoje=None):
         raise ErroFrente("Marcações inválidas. Atualize o app.")
     info = para_checklist(hoje)
     validos = {(e['id'], it['id']) for e in info['expositores'] for it in e['itens']}
+    if not validos:
+        raise ErroFrente("Os freezers ainda não têm produtos. O gestor põe os produtos em Gestão › 🧊 Frente (no computador).")
     marcas, marcados = {}, set()
     for m in marcas_brutas:
         chave = (_id((m or {}).get('expositor_id'), "o freezer"), _id((m or {}).get('produto_id'), "o produto"))
@@ -472,9 +505,9 @@ def concluir(dados, usuario, hoje=None):
     conn = _conexao()
     try:
         cur = conn.cursor()
-        cur.execute("INSERT INTO FrenteChecklists (Codigo, FuncionarioID, NomeFuncionario, Inicio, Fim) VALUES (?, ?, ?, ?, GETDATE()); "
+        cur.execute("INSERT INTO FrenteChecklists (Codigo, FuncionarioID, NomeFuncionario, Inicio, Fim) VALUES (?, ?, ?, ?, ?); "
                     "SELECT SCOPE_IDENTITY();", codigo, (usuario or {}).get('id'), ((usuario or {}).get('nome') or '')[:150],
-                    inicio.replace(microsecond=0) if inicio else None)
+                    inicio.replace(microsecond=0) if inicio else None, _agora())
         cur.nextset()                         # SQL Server: o 1º resultado é o do INSERT; o ID vem no seguinte
         cid = int(cur.fetchone()[0])
         for (eid, pid) in validos:
@@ -540,8 +573,9 @@ def marcar_acao(acao_id, dados, usuario):
             raise ErroFrente("Ação não encontrada. Atualize.", 404)
         if r[1] not in ('buscar', 'trocar'):
             raise ErroFrente("Esta linha é só um aviso.")
-        cur.execute("UPDATE FrenteAcoes SET Situacao = ?, FeitaEm = " + ("NULL" if sit == 'pendente' else "GETDATE()")
-                    + ", FeitaPor = ? WHERE AcaoID = ?", sit, None if sit == 'pendente' else ((usuario or {}).get('nome') or '')[:150], int(acao_id))
+        cur.execute("UPDATE FrenteAcoes SET Situacao = ?, FeitaEm = ?, FeitaPor = ? WHERE AcaoID = ?", sit,
+                    None if sit == 'pendente' else _agora(), None if sit == 'pendente' else ((usuario or {}).get('nome') or '')[:150],
+                    int(acao_id))
         conn.commit()
         cid = int(r[0])
     finally:
@@ -575,7 +609,7 @@ def painel(hoje=None):
     categorias = sorted({p['categoria'] for p in prods.values() if p['ativo'] and p['categoria']})
     produtos = sorted(({'id': pid, 'nome': p['nome'], 'categoria': p['categoria'], 'em_freezer': pid in em_algum}
                        for pid, p in prods.items() if p['ativo']), key=lambda x: x['nome'].lower())
-    sit = situacao(hoje)
+    sit = situacao(hoje, prods)
     historico = [resultado(i) for i, _ in chks]
     # 🚫 o repositor não achou na câmara: o gestor vê os dos últimos 14 dias (com a data), para comprar
     sem_estoque = [f"{c['data'][:5]} · {a['texto']}" for c, (_, fim) in zip(historico, chks)
