@@ -1476,6 +1476,22 @@ quantos dias?**:
   numa transação só (se outro celular finalizou/cancelou a lista no mesmo instante, nada muda). Coluna nova
   `CompraListaItens.QtdManual` (1 = quantidade mudada à mão), **criada sozinha** no primeiro uso; as linhas antigas ficam
   vazias e valem pela regra "diferente da conta". No log: quem trocou, de quantos para quantos dias e quantos itens mudaram.
+- **A conta refeita** usa os números como o banco guarda (estoque e mínimo com 3 casas, consumo com 4) e grava a sugestão
+  com 3 casas. Antes de subir para o inteiro (ou para a caixa) tira uma **folga** de 0,00005 por dia (prazo + dias) +
+  0,001: sem ela, 2 picolés certinhos em 14 dias (0,1429/dia) virariam 2,001 e a lista pediria 3 ao voltar para 14 dias.
+  Peso e volume (KG, L…) sem caixa não têm folga (3 casas). Celular (`folgaDias`/`pedidoRefeito`) e servidor
+  (`_folga_refeita`/`_pedido_refeito`) fazem a mesma conta: o teste de paridade compara os dois em 4.000 listas sorteadas.
+- **"Mudado à mão"** = a quantidade é diferente da que a conta dá com a sugestão gravada (mesma regra nos dois lados:
+  `marcarAjuste`/`_ajuste_manual`; um "+1" em cima de uma sugestão redonda continua "à mão"). Nos itens que **ficam**
+  (mantidos e carrinho) a marca é congelada na troca: fica 1 só se o item já era mudado à mão antes.
+- Celular com lista guardada **antes da versão 46** (sem a marca): o app descobre os mudados à mão pela mesma regra do
+  servidor antes de mostrar a prévia (`completarAjustes`).
+- Janela **aberta** enquanto a lista chega do servidor (outro celular trocou os dias, a fila foi enviada): a prévia se refaz
+  com a lista nova ("Agora · N dias" certo; quem não tinha escolhido outro número não desfaz a troca do outro). Se a lista não
+  pode mais mudar (finalizada/cancelada em outro celular), a janela fecha e avisa.
+- **Correção na criação da lista** (valia antes desta versão): com consumo "redondo" a conta com Decimal deixava um resto
+  (ex.: 41 em 30 dias × 30 dias = 41,00000000000000000000000001) e a lista pedia **1 a mais** (19 em vez de 18). Agora
+  `arredondar_pedido` tira esse resto (`_FIO`), como o celular já fazia sem internet.
 - Versão **46** no rodapé do Início; cache do app `gb-compras-v59`.
 
 ## 4. Gestão de Pessoas — RH (`gestao_pessoas_main.py` — 1.800 linhas)

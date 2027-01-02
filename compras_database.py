@@ -27,7 +27,7 @@ import math
 import re
 import secrets
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 import database
 from database import get_db_connection, _como_data, _dec
@@ -43,6 +43,7 @@ PIN_BLOQUEIO_MINUTOS = 15       # ...por 15 minutos (impede "chutar" o PIN pela 
 PRECO_VALIDO_DIAS = 365         # preços mais velhos que isso não entram na comparação
 DIAS_COBERTURA_MAX = 90
 UNIDADES_FRACIONADAS = {'KG', 'G', 'GR', 'L', 'LT', 'ML', 'M'}
+_FIO = Decimal('1e-9')                     # resto de conta que não é consumo de verdade (arredondar_pedido)
 
 # Situação da lista
 ST_AGUARDANDO = 'aguardando'    # funcionário contou: falta o gestor aprovar
@@ -180,12 +181,14 @@ def arredondar_pedido(sugestao, unidade, fator):
     if s <= 0:
         return Decimal('0'), None
     f = _dec(fator)
+    # a conta com Decimal deixa um "fio" (41 em 30 dias x 30 dias = 41,00000000000000000000000001): sem tirar o fio
+    # a lista pediria 42. O app do celular faz igual (arredondar: - 1e-9).
     if f > 1:
-        caixas = Decimal(math.ceil(s / f))
+        caixas = Decimal(math.ceil(s / f - _FIO))
         return caixas * f, caixas
     if str(unidade or '').strip().upper() in UNIDADES_FRACIONADAS:
         return s.quantize(Decimal('0.001')), None
-    return Decimal(math.ceil(s)), None
+    return Decimal(math.ceil(s - _FIO)), None
 
 
 def escolher_fornecedor(precos, permitidos=None):
@@ -221,19 +224,64 @@ def calcular_item(produto, estoque, consumo_dia, minimo, dias, prazo, preco):
     return {'QtdSugerida': sugestao, 'QtdPedido': qtd, 'Caixas': caixas, 'Fator': fator}
 
 
-def _ajuste_manual(marca, sugerida, pedido, unidade, fator):
+def _folga_refeita(prazo_mais_dias):
+    """
+    [DIAS DA LISTA] Quanto a conta refeita com os dados GRAVADOS no item pode passar só por arredondamento: o consumo
+    por dia fica com 4 casas (até 0,00005 por dia), o estoque com 3 (até 0,0005) e a própria sugestão com 3 (até 0,0005).
+    Sem esta folga, 2 picolés certinhos em 14 dias (0,142857.../dia, gravado 0,1429) viram 2,0006 (2,001 com 3 casas)
+    e a lista pediria 3 ao voltar para 14 dias. O app do celular usa a mesma folga (folgaDias).
+    """
+    return Decimal('0.00005') * max(int(prazo_mais_dias or 0), 0) + Decimal('0.001')
+
+
+def _fator_caixa(fator):
+    return _dec(fator) if fator is not None and _dec(fator) > 1 else Decimal('1')
+
+
+def _peso_sem_caixa(unidade, fator):
+    return fator <= 1 and str(unidade or '').strip().upper() in UNIDADES_FRACIONADAS
+
+
+def _pedido_refeito(sugestao, unidade, fator, prazo_mais_dias):
+    """[DIAS DA LISTA] quanto comprar de uma sugestão refeita com os dados gravados (o app faz a mesma conta: pedidoRefeito)."""
+    f, s = _fator_caixa(fator), _dec(sugestao)
+    if _peso_sem_caixa(unidade, f):
+        return arredondar_pedido(s, unidade, f)[0]             # peso/volume: 3 casas (a folga só mudaria a 3ª casa)
+    return arredondar_pedido(max(s - _folga_refeita(prazo_mais_dias), Decimal('0')), unidade, f)[0]
+
+
+def _ajuste_manual(marca, sugerida, pedido, unidade, fator, prazo_mais_dias):
     """
     [DIAS DA LISTA] O item está com a quantidade "mudada à mão"?
       marca 0 = ninguém mexeu desde que a lista foi feita (ou refeita);
       marca 1 = alguém mudou a quantidade;  NULL = item de antes desta marca existir.
-    Com 1 ou NULL só conta se a quantidade ainda for diferente da sugestão arredondada
-    (mexeu e voltou para o mesmo número = não mudou). O app do celular usa a mesma regra.
+    Com 1 ou NULL só conta se a quantidade for diferente da que a conta dá com a sugestão gravada
+    (_pedido_refeito, com os dias da lista: prazo_mais_dias). Mexeu e voltou para o mesmo número = não mudou.
+    (De propósito sem mais folga: um "+1" em cima de uma sugestão redonda, 12 -> 13, tem que continuar "à mão".)
+    O app do celular usa a mesma regra (marcarAjuste).
     """
     if marca is not None and not marca:
         return False
-    f = _dec(fator) if fator is not None and _dec(fator) > 1 else Decimal('1')
-    auto, _ = arredondar_pedido(_dec(sugerida), unidade, f)
-    return abs(_dec(pedido) - auto) > Decimal('0.0005')
+    return abs(_dec(pedido) - _pedido_refeito(sugerida, unidade, fator, prazo_mais_dias)) > Decimal('0.0005')
+
+
+def _refazer_item(un, est, cons, minimo, sug, ped, fator, sit, marca, dias, prazo, pd_antes, manter_ajustes):
+    """
+    [DIAS DA LISTA] A conta de UM item na troca de dias (o app do celular faz a mesma: recalcularDias).
+    Devolve (tipo, sugestão nova, quantidade, marca):
+      'recalculados' = a quantidade sai da conta nova (marca 0);
+      'mantidos' / 'carrinho' = a quantidade fica; a marca fica como era ANTES da troca (senão um item do
+      carrinho passaria a parecer "mudado à mão" só porque a sugestão mudou).
+    """
+    q3, q4 = Decimal('0.001'), Decimal('0.0001')
+    # os números com as casas que o banco guarda (e que o celular recebe): a prévia do celular dá igual
+    est, cons, minimo = (_dec(v).quantize(c, rounding=ROUND_HALF_UP) for v, c in ((est, q3), (cons, q4), (minimo, q3)))
+    conta = calcular_item({'Unidade': un}, est, cons, minimo, dias, prazo, {'Fator': fator})
+    sug_nova = conta['QtdSugerida'].quantize(q3, rounding=ROUND_HALF_UP)       # o banco guarda 3 casas
+    manual = _ajuste_manual(marca, sug, ped, un, fator, pd_antes)              # (com a sugestão e os dias de ANTES)
+    if sit or (manter_ajustes and manual):
+        return ('carrinho' if sit else 'mantidos'), sug_nova, _dec(ped), 1 if manual else 0
+    return 'recalculados', sug_nova, _pedido_refeito(sug_nova, un, conta['Fator'], int(prazo) + int(dias)), 0
 
 
 # ==============================================================================
@@ -1566,6 +1614,7 @@ def obter_lista(codigo):
     cab = _buscar_lista_cabecalho(codigo)
     if not cab or cab['status'] == ST_PROCESSANDO:
         raise ErroCompras("Lista não encontrada.")
+    pd_lista = int(cab.get('prazo_dias') or 0) + int(cab.get('dias_cobertura') or 0)   # [DIAS DA LISTA] prazo + dias
     conn = _conectar()
     try:
         cur = conn.cursor()
@@ -1584,7 +1633,7 @@ def obter_lista(codigo):
                           'fornecedor_id': r[12], 'fornecedor': r[13], 'custo': _num(r[14], 4),
                           'data_preco': _iso(_como_data(r[15])), 'situacao': r[16] or '', 'alerta': r[17],
                           # [DIAS DA LISTA] quantidade mudada à mão (incluído na mão não conta: o sistema nem calculou)
-                          'ajuste_manual': r[6] is not None and _ajuste_manual(r[18], r[9], r[10], r[4], r[11])})
+                          'ajuste_manual': r[6] is not None and _ajuste_manual(r[18], r[9], r[10], r[4], r[11], pd_lista)})
     finally:
         conn.close()
     cab.pop('lista_id', None)
@@ -1751,6 +1800,7 @@ def mudar_dias_lista(codigo, dias, usuario, manter_ajustes=True):
     if cab['status'] not in (ST_AGUARDANDO, ST_APROVADA):
         raise ErroCompras(f"Esta lista já está {cab['status']} e não pode mais mudar.")
     prazo = int(cab['prazo_dias'] or 0)
+    pd_antes = prazo + int(cab['dias_cobertura'] or 0)
     resumo = {'dias_antes': cab['dias_cobertura'], 'dias': dias, 'recalculados': 0, 'mantidos': 0, 'carrinho': 0, 'na_mao': 0}
     conn = _conectar()
     try:
@@ -1767,16 +1817,15 @@ def mudar_dias_lista(codigo, dias, usuario, manter_ajustes=True):
             if est is None:                              # incluído na mão: não tem conta para refazer
                 resumo['na_mao'] += 1
                 continue
-            conta = calcular_item({'Unidade': un}, est, cons or 0, minimo or 0, dias, prazo, {'Fator': fator})
-            if sit or (manter_ajustes and _ajuste_manual(marca, sug, ped, un, fator)):
-                resumo['carrinho' if sit else 'mantidos'] += 1   # a quantidade fica; só a sugestão (a conta) muda
-                cur.execute("UPDATE CompraListaItens SET QtdSugerida = ? WHERE ListaID = ? AND ProdutoID = ?",
-                            (conta['QtdSugerida'], cab['lista_id'], pid))
-            else:
-                resumo['recalculados'] += 1
+            tipo, sug_nova, qtd, marca_nova = _refazer_item(un, est, cons, minimo, sug, ped, fator, sit, marca,
+                                                            dias, prazo, pd_antes, manter_ajustes)
+            resumo[tipo] += 1
+            if tipo == 'recalculados':
                 cur.execute("""UPDATE CompraListaItens SET QtdSugerida = ?, QtdPedido = ?, QtdManual = 0
-                               WHERE ListaID = ? AND ProdutoID = ?""",
-                            (conta['QtdSugerida'], conta['QtdPedido'], cab['lista_id'], pid))
+                               WHERE ListaID = ? AND ProdutoID = ?""", (sug_nova, qtd, cab['lista_id'], pid))
+            else:                                        # a quantidade fica: só a sugestão (a conta) muda
+                cur.execute("UPDATE CompraListaItens SET QtdSugerida = ?, QtdManual = ? WHERE ListaID = ? AND ProdutoID = ?",
+                            (sug_nova, marca_nova, cab['lista_id'], pid))
         cur.execute("SELECT QtdPedido, CustoUnid FROM CompraListaItens WHERE ListaID = ?", (cab['lista_id'],))
         valor = sum((_dec(q) * _dec(c) for q, c in cur.fetchall() if c is not None), Decimal('0'))
         cur.execute("UPDATE CompraListas SET ValorEstimado = ? WHERE ListaID = ?", (valor.quantize(Decimal('0.01')), cab['lista_id']))

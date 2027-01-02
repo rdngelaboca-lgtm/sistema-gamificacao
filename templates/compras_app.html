@@ -620,7 +620,7 @@ function guardarLista(lista, doServidor) {
     t.corpo.itens.forEach(m => {
       const it = lista.itens.find(i => i.produto_id === m.produto_id);
       if (it && 'situacao' in m) it.situacao = m.situacao;
-      if (it && 'qtd_pedido' in m) { it.qtd_pedido = num(m.qtd_pedido) || 0; marcarAjuste(it); }
+      if (it && 'qtd_pedido' in m) { it.qtd_pedido = num(m.qtd_pedido) || 0; marcarAjuste(it, folgaDias(lista, lista.dias_cobertura)); }
     });
   });
   if (antiga && antiga.local_status && E.fila.some(t => t.codigo === lista.codigo && t.tipo === 'status')) lista.status = antiga.local_status;
@@ -644,6 +644,18 @@ async function atualizarLista(codigo, silencioso) {
 function redesenharSePreciso() {
   // não redesenha a contagem (perderia o que a pessoa está digitando)
   if (T.nome === 'contagem') redesenharContagem(); else desenhar();
+  // [DIAS DA LISTA] a janela "Comprar para quantos dias?" aberta: refaz a prévia com a lista que acabou de chegar
+  const st = T.p && T.p.dias;
+  if (st && document.getElementById('dias-previa')) {
+    const l = E.listas[st.codigo];
+    if (!podeTrocarDias(l)) { T.p.dias = null; fecharModal(); toast('A lista mudou em outro celular: não dá mais para trocar os dias.'); return; }
+    // outro celular trocou os dias: quem ainda não tinha escolhido outro número continua "sem mudar" (não desfaz a troca do outro)
+    if (st.n === st.base && l.dias_cobertura !== st.base) {
+      st.n = st.chip = st.base = l.dias_cobertura;
+      const inp = document.getElementById('dias-lista'); if (inp) inp.value = '';
+    }
+    desenharDias();
+  }
 }
 window.addEventListener('online', () => { online = true; sincronizar(); atualizarFaixaRede(); });
 window.addEventListener('offline', () => { online = false; atualizarFaixaRede(); });
@@ -769,7 +781,8 @@ function calcularListaLocal(preparo, ida) {
             qtd_contada: contado == null ? null : contado, estoque, consumo_dia: it.consumo_dia, estoque_minimo: it.estoque_minimo,
             qtd_sugerida: sug, qtd_pedido: qtd, fator, caixas: fator > 1 ? qtd / fator : null,
             fornecedor_id: preco ? preco.fornecedor_id : null, fornecedor: preco ? preco.fornecedor : null,
-            custo: preco ? preco.custo : null, data_preco: preco ? preco.data : null, situacao: '', alerta: alertas.join(' · ') || null};
+            custo: preco ? preco.custo : null, data_preco: preco ? preco.data : null, situacao: '', alerta: alertas.join(' · ') || null,
+            ajuste_manual: false};
   });
   const valor = itens.reduce((s, i) => s + (i.custo && i.qtd_pedido ? i.custo * i.qtd_pedido : 0), 0);
   return {codigo: ida.codigo, rotina_id: preparo.id, rotina: preparo.nome, funcionario: E.usuario.nome, funcionario_id: E.usuario.id,
@@ -1740,7 +1753,7 @@ function mudarItensLista(codigo, mudancas, descricao) {
     const it = l.itens.find(i => i.produto_id === m.produto_id);
     if (!it) return;
     if ('situacao' in m) it.situacao = m.situacao;
-    if ('qtd_pedido' in m) { it.qtd_pedido = m.qtd_pedido; marcarAjuste(it); }
+    if ('qtd_pedido' in m) { it.qtd_pedido = m.qtd_pedido; marcarAjuste(it, folgaDias(l, l.dias_cobertura)); }
   });
   l.valor_estimado = Math.round(l.itens.reduce((s, i) => s + (i.custo && i.qtd_pedido ? i.custo * i.qtd_pedido : 0), 0) * 100) / 100;
   enfileirar({tipo: 'itens', codigo, metodo: 'PATCH', url: `/api/compras/listas/${encodeURIComponent(codigo)}/itens`, corpo: {itens: mudancas}, descricao});
@@ -1757,25 +1770,42 @@ function podeTrocarDias(l) {
   return !!(E.usuario && E.usuario.gestor && l && l.itens && ['aguardando', 'aprovada'].includes(l.status) && l.itens.some(i => !ehNaMao(i)));
 }
 function ehNaMao(i) { return i.estoque == null; }          // incluído na mão: o sistema não calculou sugestão para ele
-// quantidade diferente da sugestão = mudada à mão (o servidor usa a mesma regra)
-function marcarAjuste(i) {
-  if (ehNaMao(i)) return;
-  i.ajuste_manual = Math.abs((i.qtd_pedido || 0) - arredondar(i.qtd_sugerida || 0, i.unidade, passoDe(i))) > 1e-6;
+// A conta refeita usa os dados gravados no item, arredondados (consumo com 4 casas, estoque e sugestão com 3): a folga
+// evita pedir 1 a mais só por isso (2 picolés certinhos em 14 dias viram 2,001). O servidor usa a mesma (compras_database._folga_refeita).
+function folgaDias(l, dias) { return 0.00005 * Math.max((l.prazo_dias || 0) + (dias || 0), 0) + 0.001; }
+function pedidoRefeito(sug, i, folga) {
+  const f = passoDe(i);
+  if (f <= 1 && ehFracionada(i.unidade)) return arredondar(sug, i.unidade, 1);     // peso/volume: 3 casas
+  return arredondar(Math.max(sug - folga, 0), i.unidade, f);
+}
+// quantidade diferente da que a conta dá com a sugestão gravada = mudada à mão (o servidor usa a mesma regra: _ajuste_manual)
+function marcarAjuste(i, folga) {
+  if (!ehNaMao(i)) i.ajuste_manual = Math.abs((i.qtd_pedido || 0) - pedidoRefeito(i.qtd_sugerida || 0, i, folga)) > 0.0005;
+}
+// lista guardada no celular antes da versão 46 (sem a marca): a mesma regra que o servidor usa para os itens antigos
+function completarAjustes(l) {
+  const folga = folgaDias(l, l.dias_cobertura);
+  l.itens.forEach(i => { if (i.ajuste_manual === undefined && !ehNaMao(i)) marcarAjuste(i, folga); });
 }
 // A MESMA conta do servidor (compras_database.mudar_dias_lista). gravar=false só simula (prévia da janela).
 function recalcularDias(l, dias, manter, gravar) {
+  completarAjustes(l);
+  const folga = folgaDias(l, dias);
   const r = {itens: 0, valor: 0, mantidos: [], carrinho: 0, naMao: 0, recalculados: 0};
   for (const i of l.itens) {
     let qtd = i.qtd_pedido || 0;
     if (ehNaMao(i)) r.naMao++;
     else {
-      const sug = Math.max((i.consumo_dia || 0) * ((l.prazo_dias || 0) + dias) + (i.estoque_minimo || 0) - (i.estoque || 0), 0);
+      // os números chegam com até 4 casas: a conta em décimos de milésimo tira o "ruído" do JavaScript (4,0005 × 1000 = 4000,4999...)
+      const k = Math.round(Math.max((i.consumo_dia || 0) * ((l.prazo_dias || 0) + dias) + (i.estoque_minimo || 0) - (i.estoque || 0), 0) * 10000);
+      const sug = Math.round(k / 10) / 1000;                         // 3 casas, metade para cima: como o servidor guarda
       if (i.situacao) r.carrinho++;                                  // já marcado no carrinho: não muda
       else if (manter && i.ajuste_manual) r.mantidos.push(i.nome);  // mudado à mão: fica como está
-      else { qtd = arredondar(sug, i.unidade, passoDe(i)); r.recalculados++; if (gravar) i.ajuste_manual = false; }
+      else { qtd = pedidoRefeito(sug, i, folga); r.recalculados++; if (gravar) i.ajuste_manual = false; }
       if (gravar) {
         i.qtd_sugerida = sug; i.qtd_pedido = qtd; i.caixas = passoDe(i) > 1 ? qtd / passoDe(i) : null;
-        if (i.ajuste_manual) marcarAjuste(i);   // ficou como estava: só continua "mudado à mão" se ainda for diferente da conta nova
+        // a marca fica como era antes da troca; a que era "mudado à mão" só continua se ainda for diferente da conta nova
+        if (i.ajuste_manual) marcarAjuste(i, folga);
       }
     }
     if (qtd > 0) { r.itens++; if (i.custo) r.valor += i.custo * qtd; }
@@ -1797,7 +1827,7 @@ function botaoDias(l) {
 function modalDiasLista(codigo) {
   const l = E.listas[codigo];
   if (!podeTrocarDias(l)) return;
-  T.p.dias = {codigo, n: l.dias_cobertura, chip: l.dias_cobertura, manter: true};
+  T.p.dias = {codigo, n: l.dias_cobertura, chip: l.dias_cobertura, base: l.dias_cobertura, manter: true};
   abrirModal(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
       <div><div class="titulo-sec">Comprar para quantos dias?</div>
         <div class="mini suave">A contagem continua a mesma: o app só refaz as quantidades.</div></div>
