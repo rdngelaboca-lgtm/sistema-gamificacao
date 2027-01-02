@@ -1328,6 +1328,7 @@ Para o produto que chega e fica esquecido na câmara fria (o repositor não rep�
   - **Início**: passou do prazo → "Hora do checklist da frente" mesmo com a lista anterior ainda sem marcar (antes a lista
     velha escondia o aviso para sempre; ela continua na tela do checklist); terminado sem internet → "Checklist da frente
     terminado · vai quando a internet voltar" (sem pedir outro); "há 1 dia" / "hoje" (antes "há 1 dias" / "há 0 dias").
+  - ✅ Instalado e conferido pelo Rodrigo em 01/2027 (`.bak145`, app versão 47).
 
 ### Novo (só na Web) — 📊 Linha do tempo da escala e 2ª pausa (12/2026: Gestão › 🗓️ Escala › 📊 Linha do tempo)
 A escala continua por posição (mapa, fixos, regras e envios iguais); a linha do tempo é outro jeito de VER e ajustar o dia.
